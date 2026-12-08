@@ -14,3 +14,13 @@ data/trace_*.json
 data/latest_trace.json
 cache/
 backend/cache/
+.env
+.env.*
+!.env.example
+__pycache__/
+.venv/
+node_modules/
+data/raw/
+*.tif
+.DS_Store
+verification/evidence/

@@ -1,0 +1,20 @@
+{
+  "name": "tagamoa-flood-ops-devtools",
+  "private": true,
+  "description": "Dev-only tooling (lint, OpenSpec). The app itself is Python + static frontend; nothing here ships in the Docker image.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.20.0"
+  },
+  "scripts": {
+    "lint": "oxlint .",
+    "spec": "openspec",
+    "spec:validate": "openspec validate --all"
+  },
+  "devDependencies": {
+    "@cloudflare/oxlint-config": "0.2.0",
+    "@fission-ai/openspec": "2.3.0",
+    "oxlint": "1.97.0",
+    "tsrs": "7.1.0-rc.2"
+  }
+}

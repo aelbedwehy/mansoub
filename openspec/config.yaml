@@ -1,0 +1,48 @@
+schema: spec-driven
+
+context: |
+  Mansoub: an agentic flood operations room for New Cairo (Fifth Settlement), forked from WeatherFall (MIT).
+  Hackathon: AOU AI Summit 2026, Agentic AI track. Application deadline 2026-12-10, finals 28-29 Dec.
+  Inputs: docs/05-strategy.md (thesis), docs/09-fork-plan.md (keep/cut/add), docs/10-transformation-plan.md (steps).
+  Stack: FastAPI on Python 3.12 + static vanilla JS/Leaflet frontend. Keep it; no React rewrite, no new infra.
+  Every New Cairo fact in seed/UI must be labelled sourced (with source) or assumed.
+  UI copy is Egyptian-Arabic-friendly Arabic, RTL. Specs and code in English.
+  Verification uses the verify-mansoub skill; evidence in verification/evidence/.
+
+rules:
+  proposal:
+    - State what is out of scope, and which hackathon judging criterion the change serves.
+  tasks:
+    - Keep tasks at or under 2 hours each; the timeline is about 40 hours.
+    - End every change with a verify-mansoub run task listing the expected evidence.
+
+# Project context (optional)
+# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Include constraints an agent cannot infer by reading the code.
+# Keep general project documentation and discoverable codebase facts out.
+# Example:
+#   context: |
+#     Designs and tasks must cover Windows, macOS, and Linux
+#     Write all artifacts in Spanish
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
