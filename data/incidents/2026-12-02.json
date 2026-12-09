@@ -1,0 +1,19 @@
+{
+  "id": "2026-12-02",
+  "title_ar": "أمطار التجمع الخامس — ٢ ديسمبر ٢٠٢٦",
+  "note": "Reports are RECONSTRUCTED from news accounts, not real posts. Places come from the sources; wording and timing are ours (assumed). Real anonymized posts are added by the report-eval change.",
+  "sources": {
+    "youm7": "https://www.youm7.com/story/2026/12/2/%D9%86%D8%A7%D8%A6%D8%A8-%D9%88%D8%B2%D9%8A%D8%B1-%D8%A7%D9%84%D8%A5%D8%B3%D9%83%D8%A7%D9%86-%D8%AA%D8%AC%D9%85%D8%B9%D8%A7%D8%AA-%D8%A7%D9%84%D8%A3%D9%85%D8%B7%D8%A7%D8%B1-%D8%A8%D8%A7%D9%84%D9%82%D8%A7%D9%87%D8%B1%D8%A9-%D8%A7%D9%84%D8%AC%D8%AF%D9%8A%D8%AF%D8%A9-%D8%A3%D8%B2%D9%85%D8%A9-%D8%B9%D8%A7%D8%B1%D8%B6%D8%A9-%D9%84%D9%86/7641201",
+    "masrawy": "https://www.masrawy.com/news/news_egypt/details/2026/12/4/3089147/%D8%A7%D9%84%D8%A5%D8%B3%D9%83%D8%A7%D9%86-%D8%AA%D9%83%D8%B4%D9%81-%D8%B3%D8%A8%D8%A8-%D8%BA%D8%B1%D9%82-4-%D9%85%D9%86%D8%A7%D8%B7%D9%82-%D8%A8%D8%B4%D8%A7%D8%B1%D8%B9-%D8%A7%D9%84%D8%AA%D8%B3%D8%B9%D9%8A%D9%86-%D9%81%D9%8A-%D8%A7%D9%84%D8%AA%D8%AC%D9%85%D8%B9-%D8%A7%D9%84%D8%AE%D8%A7%D9%85%D8%B3"
+  },
+  "reports": [
+    {"id": "R-001", "t_offset_min": 0,  "text": "المية بدأت تتجمع قدام الجامعة الأمريكية والعربيات ماشية بالعافية", "place_source": "both", "provenance": "reconstructed", "timing": "assumed"},
+    {"id": "R-002", "t_offset_min": 4,  "text": "جنوب الأكاديمية الشارع غرقان والمية لحد الكاوتش", "place_source": "both", "provenance": "reconstructed", "timing": "assumed"},
+    {"id": "R-003", "t_offset_min": 7,  "text": "حد يقول للمسؤولين.. عند النائب العام المية وصلت للركبة", "place_source": "both", "provenance": "reconstructed", "timing": "assumed"},
+    {"id": "R-004", "t_offset_min": 9,  "text": "الدنيا بتمطر جامد والطريق واقف خالص", "place_source": "none", "provenance": "reconstructed", "timing": "assumed"},
+    {"id": "R-005", "t_offset_min": 11, "text": "تقاطع النائب العام مقفول والمية داخلة جوه العربيات لحد الكراسي", "place_source": "both", "provenance": "reconstructed", "timing": "assumed"},
+    {"id": "R-006", "t_offset_min": 14, "text": "AUC gate flooded, water up to the tires", "place_source": "both", "provenance": "reconstructed", "timing": "assumed"},
+    {"id": "R-007", "t_offset_min": 16, "text": "منطقة المستثمرين فيها مية كتير على الأسفلت", "place_source": "masrawy_only", "provenance": "reconstructed", "timing": "assumed"},
+    {"id": "R-008", "t_offset_min": 18, "text": "الطريق عند مستشفى القوات الجوية فيه تجمعات مية", "place_source": "youm7_only", "provenance": "reconstructed", "timing": "assumed"}
+  ]
+}
