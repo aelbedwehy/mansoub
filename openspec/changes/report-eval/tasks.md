@@ -11,13 +11,13 @@
 
 ## 2. Endpoint and card
 
-- [ ] 2.1 `GET /api/v1/eval/latest` in `api.py`, at 60/minute, with a 404 when the file is missing. Add a `TestClient` test.
+- [x] 2.1 `GET /api/v1/eval/latest` in `api.py`, at 60/minute, with a 404 when the file is missing. Add a `TestClient` test.
   - Verify: the test passes.
-- [ ] 2.2 The ops-room card (design §4), with the empty, insufficient and normal states.
+- [x] 2.2 The ops-room card (design §4), with the empty, insufficient and normal states.
   - Verify: one screenshot of each state, made by swapping a temporary `latest.json`. Restore it afterwards.
 
 ## 3. Docs and integration
 
 - [x] 3.1 `docs/13-eval-method.md`: one page covering the data, the labelling, the metrics and the limitations.
-- [ ] 3.2 verify-mansoub run. Evidence goes in `verification/evidence/<date>-report-eval/`: `latest.json` (fixture or real), a screenshot of the card, and `NOTES.md`.
-- [ ] 3.3 Quality gates: pytest, ruff on `backend/mansoub`, compileall, and `npm run lint`.
+- [x] 3.2 verify-mansoub run. Evidence goes in `verification/evidence/<date>-report-eval/`: `latest.json` (fixture or real), a screenshot of the card, and `NOTES.md`.
+- [x] 3.3 Quality gates: pytest, ruff on `backend/mansoub`, compileall, and `npm run lint`.

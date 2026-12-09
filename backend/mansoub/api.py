@@ -35,6 +35,18 @@ mansoub_router = APIRouter()
 _INCIDENT_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
+_PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__))
+_REPO_ROOT = os.path.dirname(os.path.dirname(_PACKAGE_DIR))
+_EVAL_RESULTS_ENV = "MANSOUB_EVAL_RESULTS_DIR"
+
+
+def _eval_latest_path() -> str:
+    """Latest evaluation result; ``MANSOUB_EVAL_RESULTS_DIR`` overrides the repo default (tests)."""
+    raw = os.getenv(_EVAL_RESULTS_ENV, "").strip()
+    results_dir = raw or os.path.join(_REPO_ROOT, "data", "eval", "results")
+    return os.path.join(results_dir, "latest.json")
+
+
 class TriageRequest(BaseModel):
     text: str = Field(min_length=1, max_length=1000)
 
@@ -120,6 +132,16 @@ def _read_json(path: str):
 
 
 _EMPTY_COLLECTION = {"type": "FeatureCollection", "features": []}
+
+
+@mansoub_router.get("/api/v1/eval/latest")
+@limiter.limit("60/minute")
+async def get_eval_latest(request: Request) -> dict:
+    """Latest triage-evaluation result, or 404 when no run exists yet."""
+    path = _eval_latest_path()
+    if not os.path.isfile(path):
+        raise HTTPException(status_code=404, detail="no evaluation yet")
+    return _read_json(path)
 
 
 @mansoub_router.get("/api/v1/network")

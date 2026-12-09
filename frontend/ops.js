@@ -48,6 +48,20 @@ const T = {
   planCrew: "توجيه طاقم الصيانة:",
   planConfidence: "الثقة",
   planNoCrew: "مفيش توزيع عربيات شفط حالياً",
+  evalTitle: "تقييم الترياج",
+  evalNone: "لم يتم التقييم بعد",
+  evalSmall: "بيانات غير كافية",
+  evalOnN: "على",
+  evalInsufficientNoun: "بلاغ مصنف",
+  evalLlmOff: "الوكيل غير مفعّل في هذا التشغيل",
+  evalLabelPrefix: "التصنيف:",
+  evalLabelHuman: "بشري",
+  evalLabelAI: "آلي",
+  evalMethodNote: "راجع طريقة التقييم",
+  evalMethodDoc: "docs/13-eval-method.md",
+  evalKappaPrefix: "اتفاق المُصنِّفَين",
+  evalPlaceWord: "المكان",
+  evalSevWord: "العمق",
   planTable: ["الموقع", "عربيات الشفط", "الأولوية"],
   assumptionsTitle: "الافتراضات",
   assumptionLabels: {
@@ -628,6 +642,91 @@ function setModeBadge(method) {
   else badge.textContent = T.modeRules;
 }
 
+/* ---------- evaluation card ---------- */
+
+function fmtPctAr(frac) {
+  if (typeof frac !== "number" || !Number.isFinite(frac)) return "";
+  return frac.toLocaleString("ar-EG", { style: "percent" });
+}
+
+function fmtKappaAr(value) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return "";
+  return value.toLocaleString("ar-EG", { maximumFractionDigits: 2 });
+}
+
+function evalLabelName(value) {
+  if (value === "human") return T.evalLabelHuman;
+  if (value === "AI") return T.evalLabelAI;
+  return String(value);
+}
+
+function renderEval(payload) {
+  const body = document.getElementById("eval-body");
+  if (!body) return;
+  body.replaceChildren();
+  body.appendChild(el("h3", "eval-title", T.evalTitle));
+  if (!payload) {
+    body.appendChild(el("p", "empty-note", T.evalNone));
+    return;
+  }
+  const n = payload.n_scored;
+  if (typeof n !== "number" || n < 20) {
+    body.appendChild(el("p", "empty-note", T.evalSmall));
+    if (typeof n === "number") {
+      body.appendChild(el("p", "eval-sub", T.evalOnN + " " + fmtNum(n) + " " + T.evalInsufficientNoun));
+    }
+    return;
+  }
+  const rules = payload.rules && typeof payload.rules === "object" ? payload.rules : {};
+  const llm = payload.llm && typeof payload.llm === "object" ? payload.llm : {};
+  const llmOk = llm.status === "ok";
+  const head = el("p", "eval-line");
+  if (llmOk) {
+    head.textContent = "دقة تحديد المكان: الوكيل " + fmtPctAr(llm.location_exact_accuracy)
+      + " مقابل القواعد " + fmtPctAr(rules.location_exact_accuracy)
+      + " — على " + fmtNum(n) + " بلاغ حقيقي";
+  } else {
+    head.textContent = "دقة تحديد المكان (القواعد): " + fmtPctAr(rules.location_exact_accuracy)
+      + " — على " + fmtNum(n) + " بلاغ حقيقي";
+  }
+  body.appendChild(head);
+  const chipLine = el("p", "eval-line");
+  chipLine.appendChild(chip("real"));
+  body.appendChild(chipLine);
+  if (!llmOk) {
+    body.appendChild(el("p", "eval-sub", T.evalLlmOff));
+  }
+  const sev = el("p", "eval-line");
+  if (llmOk) {
+    sev.textContent = "دقة تحديد العمق: الوكيل " + fmtPctAr(llm.severity_accuracy)
+      + " مقابل القواعد " + fmtPctAr(rules.severity_accuracy);
+  } else {
+    sev.textContent = "دقة تحديد العمق (القواعد): " + fmtPctAr(rules.severity_accuracy);
+  }
+  body.appendChild(sev);
+  const agreement = payload.agreement && typeof payload.agreement === "object" ? payload.agreement : {};
+  body.appendChild(el("p", "eval-line",
+    T.evalKappaPrefix + " — " + T.evalPlaceWord + ": " + fmtKappaAr(agreement.place_kappa)
+    + "، " + T.evalSevWord + ": " + fmtKappaAr(agreement.severity_kappa)));
+  body.appendChild(el("p", "eval-sub",
+    T.evalLabelPrefix + " " + evalLabelName(payload.labelled_by)
+    + " — " + T.evalMethodNote + " (" + T.evalMethodDoc + ")"));
+}
+
+async function loadEval() {
+  try {
+    const res = await fetch("/api/v1/eval/latest");
+    if (res.status === 404) {
+      renderEval(null);
+      return;
+    }
+    if (!res.ok) return;
+    renderEval(await res.json());
+  } catch (err) {
+    /* Leave the card empty; replay still works. */
+  }
+}
+
 /* ---------- map overlays for replay / live ---------- */
 
 function addPin(item) {
@@ -898,6 +997,7 @@ async function loadNetwork() {
 async function main() {
   initMap();
   wireControls();
+  loadEval();
   await loadNetwork();
   const params = new URLSearchParams(window.location.search);
   if (params.get("debug") === "station") {

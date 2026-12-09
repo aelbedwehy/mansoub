@@ -259,6 +259,30 @@ body {
 .chip-assumed { border-style: dotted; }
 .chip-reconstructed { border-style: double; border-width: 3px; }
 
+/* Evaluation card: small results block at the end of the plan panel */
+.eval-card {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+
+.eval-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+
+.eval-line {
+  font-size: 13px;
+  margin: 0 0 6px;
+}
+
+.eval-sub {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 6px;
+}
+
 .chip a { color: inherit; }
 
 /* Trace */

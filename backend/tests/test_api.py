@@ -145,6 +145,32 @@ def test_network_detail_empty_for_fixture(client):
     assert body["manholes"] == {"type": "FeatureCollection", "features": []}
 
 
+def test_eval_latest_returns_fixture_run(client, monkeypatch, tmp_path):
+    from mansoub.eval import run_eval
+
+    out = tmp_path / "results"
+    run_eval(
+        posts_path=os.path.join(
+            os.path.dirname(os.path.abspath(__file__)), "fixtures", "eval", "posts-4row.csv"
+        ),
+        results_dir=str(out),
+    )
+    monkeypatch.setenv("MANSOUB_EVAL_RESULTS_DIR", str(out))
+    response = client.get("/api/v1/eval/latest")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["n_scored"] == 3
+    assert body["rules"]["location_exact_accuracy"] == 0.667
+    assert body["llm"] == {"status": "not_configured"}
+    assert body["labelled_by"] == "human"
+
+
+def test_eval_latest_missing_is_404(client, monkeypatch, tmp_path):
+    monkeypatch.setenv("MANSOUB_EVAL_RESULTS_DIR", str(tmp_path / "empty"))
+    response = client.get("/api/v1/eval/latest")
+    assert response.status_code == 404
+
+
 def test_network_detail_returns_files_when_present(monkeypatch, tmp_path):
     for name in ("stations.geojson", "catchments.geojson", "landmarks.json"):
         shutil.copy(os.path.join(FIXTURE_DIR, name), tmp_path / name)

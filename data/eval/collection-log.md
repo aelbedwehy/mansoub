@@ -59,3 +59,23 @@ All `label_*` columns are empty (blind labelling step).
   (7-digit numbers in the file are news-article IDs inside `source_url`, not phones.)
 - FJ-P wording could not be re-verified with a full page fetch (blocked); flag P-017–P-030
   for the labeller to spot-check against the article URL before labelling.
+
+
+## Verification pass (Gemini 4 Neon, 2026-12-09)
+
+Kept 27 of 41 rows. Dropped (unverifiable source or journalist voice):
+- P-017: Listed fj-p.com URL fails DNS resolution and is absent from public search index; phrase searches found no reachable publ
+- P-018: Listed fj-p.com URL fails DNS resolution and is absent from public search index; phrase searches found no reachable publ
+- P-020: Listed fj-p.com URL fails DNS resolution and is absent from public search index; phrase searches found no reachable publ
+- P-022: Listed fj-p.com URL fails DNS resolution and is absent from public search index; phrase searches found no reachable publ
+- P-023: Listed fj-p.com URL fails DNS resolution and is absent from public search index; phrase searches found no reachable publ
+- P-024: Listed fj-p.com URL fails DNS resolution and is absent from public search index; phrase searches found no reachable publ
+- P-025: Listed fj-p.com URL fails DNS resolution and is absent from public search index; phrase searches found no reachable publ
+- P-026: Listed fj-p.com URL fails DNS resolution and is absent from public search index; phrase searches found no reachable publ
+- P-027: Listed fj-p.com URL fails DNS resolution and is absent from public search index; phrase searches found no reachable publ
+- P-028: Listed fj-p.com URL fails DNS resolution and is absent from public search index; phrase searches found no reachable publ
+- P-029: Listed fj-p.com URL fails DNS resolution and is absent from public search index; phrase searches found no reachable publ
+- P-030: Listed fj-p.com URL fails DNS resolution and is absent from public search index; phrase searches found no reachable publ
+- P-036: Exact substring in VetoGate 5782748 (2026-12-02 11:52), but clearly a journalist's MSA rewrite/paraphrase of P-001 from 
+- P-037: Exact text of embedded X post (2026-12-02) in VetoGate 5782748, but author (@AdelMallah, Adel El-Mallah) is a profession
+Corrected verbatim text: P-039 (restored the joke context), P-019 and P-021 (re-sourced to twaslnews1 / RT Arabic syndication). Details are in verification.csv.

@@ -124,6 +124,14 @@ def test_kappa_unit_cases():
     assert cohens_kappa(["a", "b"], ["a", "b"]) == 1.0
 
 
+def test_labelled_by_defaults_to_human_and_is_overridable(tmp_path):
+    assert run_eval(posts_path=POSTS_4ROW, results_dir=str(tmp_path))["labelled_by"] == "human"
+    assert (
+        run_eval(posts_path=POSTS_4ROW, results_dir=str(tmp_path), labelled_by="AI")["labelled_by"]
+        == "AI"
+    )
+
+
 def test_no_alias_comes_only_from_eval_posts(monkeypatch):
     """No gazetteer alias may be a leak against the collected posts.
 

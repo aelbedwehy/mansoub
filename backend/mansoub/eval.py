@@ -320,7 +320,11 @@ def score_method(scored: list, predictions: list, fallbacks=()) -> dict:
     }
 
 
-def run_eval(posts_path: str = DEFAULT_POSTS_PATH, results_dir: str = DEFAULT_RESULTS_DIR) -> dict:
+def run_eval(
+    posts_path: str = DEFAULT_POSTS_PATH,
+    results_dir: str = DEFAULT_RESULTS_DIR,
+    labelled_by: str = "human",
+) -> dict:
     """Run the full evaluation, write the result files atomically, return the payload."""
     rows = load_rows(posts_path)
     check_personal_data(rows)
@@ -350,6 +354,7 @@ def run_eval(posts_path: str = DEFAULT_POSTS_PATH, results_dir: str = DEFAULT_RE
     payload = {
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "posts_csv": posts_ref,
+        "labelled_by": labelled_by,
         "n_rows": len(rows),
         "n_scored": len(scored),
         "excluded": excluded,
@@ -384,13 +389,14 @@ def run_eval(posts_path: str = DEFAULT_POSTS_PATH, results_dir: str = DEFAULT_RE
 
 
 def main(argv: list | None = None) -> int:
-    """CLI entry: ``python -m mansoub.eval [--posts PATH] [--results-dir DIR]``."""
+    """CLI entry: ``python -m mansoub.eval [--posts PATH] [--results-dir DIR] [--labelled-by human|AI]``."""
     parser = argparse.ArgumentParser(description="Score triage (rules + LLM) on human-labelled posts.")
     parser.add_argument("--posts", default=DEFAULT_POSTS_PATH)
     parser.add_argument("--results-dir", default=DEFAULT_RESULTS_DIR)
+    parser.add_argument("--labelled-by", default="human")
     args = parser.parse_args(argv)
     try:
-        run_eval(posts_path=args.posts, results_dir=args.results_dir)
+        run_eval(posts_path=args.posts, results_dir=args.results_dir, labelled_by=args.labelled_by)
     except EvalError as exc:
         print(f"[ERROR] eval {exc}")
         return 1
