@@ -38,19 +38,19 @@
 
 ## 5. API
 
-- [ ] 5.1 `backend/mansoub/api.py` router with the 4 endpoints and their rate limits (design §6), wired into `main.py` with one `include_router` line. Record which limiter approach you chose.
+- [x] 5.1 `backend/mansoub/api.py` router with the 4 endpoints and their rate limits (design §6), wired into `main.py` with one `include_router` line. Limiter approach: `api.py` reuses the shared `main.limiter` (same `get_real_client_ip` key function); no second `Limiter` instance. The router import sits after the limiter definition in `main.py` so the circular reference always resolves.
   - Verify: tests using FastAPI `TestClient` cover:
     - `POST /api/v1/triage` with the AUC text;
     - 422 for empty text;
     - 422 for `{"incident": "../x"}`;
     - 404 for `2020-01-01`;
     - a replay of `2026-12-02` giving `station_fault` at the City Center station, with no LLM key.
-- [ ] 5.2 `.env.example` gains `LLM_BASE_URL`, `LLM_API_KEY=`, `LLM_MODEL=`, `LLM_TIMEOUT_S=20`, `LLM_CACHE_MODE=off`, `TRUCKS_AVAILABLE=25` and `MANSOUB_DATA_DIR=`, each with a one-line comment. `.gitignore` gains `data/llm_cache/*` and `!data/llm_cache/demo/`.
+- [x] 5.2 `.env.example` gains `LLM_BASE_URL`, `LLM_API_KEY=`, `LLM_MODEL=`, `LLM_TIMEOUT_S=20`, `LLM_CACHE_MODE=off`, `TRUCKS_AVAILABLE=25` and `MANSOUB_DATA_DIR=`, each with a one-line comment. `.gitignore` gains `data/llm_cache/*` and `!data/llm_cache/demo/`.
   - Verify: `git check-ignore data/llm_cache/x.json` matches, and `git check-ignore data/llm_cache/demo/x.json` does not.
 
 ## 6. Integration check (verify-mansoub)
 
-- [ ] 6.1 Launch the app with the verify-mansoub flow, with no LLM env vars, and run:
+- [x] 6.1 Launch the app with the verify-mansoub flow, with no LLM env vars, and run:
   - `curl -s -X POST :8020/api/v1/incidents/replay -d '{"incident":"2026-12-02"}' -H 'content-type: application/json'`
   - `curl` triage with the text `المية لحد الكاوتش قدام الأمريكية`
   - `GET /api/v1/network`
@@ -62,7 +62,7 @@
   - `network.json`
   - `api.log`, containing the fixture warning and no tracebacks
   - `NOTES.md`, listing each command and its result
-- [ ] 6.2 Quality gates:
+- [x] 6.2 Quality gates:
   - `.venv/bin/python -m pytest backend/tests -q` passes;
   - `uvx ruff@0.17.6 check backend/mansoub backend/tests` gives 0 findings;
   - `.venv/bin/python -m compileall -q backend` passes;

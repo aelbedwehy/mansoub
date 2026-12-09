@@ -25,3 +25,6 @@ data/raw/
 *.tif
 .DS_Store
 verification/evidence/
+data/llm_cache/*
+!data/llm_cache/demo/
+.env.deploy

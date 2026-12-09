@@ -105,7 +105,7 @@ New package `backend/mansoub/`:
     | `stations_upstream_of` | `station_id` | Upstream station ids |
     | `submit_diagnosis` | `{hypothesis, station_id, confidence, summary_ar}` | — |
 
-  - The loop is capped at 8 tool calls and `LLM_TIMEOUT_S` overall.
+  - The loop is capped at 12 inspection tool calls (`submit_diagnosis` does not count) and `LLM_TIMEOUT_S` overall; the reports are given in the first user message, so `get_reports` is optional.
 - **Guardrail:**
   - Compute `diagnose_rules` on the same triaged input.
   - Accept the agent's answer if its hypothesis and station match the rules.
@@ -180,3 +180,16 @@ Draw the rectangles so that AUC, Police Academy south and Public Prosecutor fall
 ## Migration Plan
 
 Additive only. Rollback is removing the `include_router` line.
+
+## Revision (2026-12-09): diagnosis over downstream chains, which overrides §4 "Rules"
+
+The research shows the confirmed flood areas span 9–10 km, and each neighbourhood likely has its own station. The rule therefore attributes each located report to **every lift station on its drainage chain**: its catchment's station, followed by that station's `downstream_id` chain, excluding treatment plants.
+
+- **Choosing the station:** a station qualifies when `n >= 3`, `k >= 2` and `share >= 0.6`, computed over the reports that drain through it. Among the qualifying stations, pick the **most upstream** one: no other qualifying station is upstream of it. Ties are broken by station id.
+- **Confidence:** the formula stays the same, using that station's `n`, `k` and `share`.
+- **Trace:** for each report, show `catchment_of`, then `stations_upstream_of` / the chain walk for the chosen station.
+- **The agent guardrail:** it compares the agent's answer with this rule.
+- **Tests:**
+  - a fixture variant where the three landmarks sit in 2 catchments, `LS-A` and `LS-CITY-CENTER`, with `LS-A.downstream_id = LS-CITY-CENTER`, gives a `LS-CITY-CENTER` fault;
+  - the scattered case, where all stations drain straight to `TP-MAIN`, gives no fault;
+  - with a chain `LS-A → LS-B → TP` and all reports in `LS-A`, the result is `LS-A`, not `LS-B`.

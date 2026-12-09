@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>منسوب — غرفة عمليات التجمع</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <link rel="stylesheet" href="/static/ops.css">
+</head>
+<body>
+  <header class="ops-header">
+    <h1 class="brand">منسوب — غرفة عمليات التجمع</h1>
+    <div class="header-actions">
+      <button type="button" id="replay-btn" class="btn-primary">تشغيل إعادة ٢ ديسمبر</button>
+      <span id="mode-badge" class="mode-badge" role="status" aria-live="polite">بانتظار التشغيل</span>
+      <button type="button" id="legend-toggle" class="btn-ghost" aria-expanded="true" aria-controls="legend">مفتاح الخريطة</button>
+      <a class="cascade-link" href="/cascade">محاكاة الانهيار المتسلسل</a>
+    </div>
+  </header>
+
+  <div class="ops-layout">
+    <aside class="ops-panel" aria-label="لوحات غرفة العمليات">
+      <section class="panel-section" aria-labelledby="reports-heading">
+        <h2 id="reports-heading" class="section-title">البلاغات</h2>
+        <form id="live-form" class="live-form">
+          <label class="live-label" for="live-input">بلاغ جديد</label>
+          <textarea id="live-input" rows="2" maxlength="1000" placeholder="اكتب البلاغ هنا، مثال: المية لحد الكاوتش قدام الأمريكية"></textarea>
+          <button type="submit" id="live-submit" class="btn-primary">تحليل البلاغ</button>
+          <p id="live-error" class="live-error" role="alert" hidden></p>
+        </form>
+        <ol id="reports-feed" class="reports-feed"></ol>
+        <p id="reports-empty" class="empty-note">لا بلاغات بعد — شغّل إعادة ٢ ديسمبر أو اكتب بلاغًا.</p>
+      </section>
+
+      <section class="panel-section" aria-labelledby="trace-heading">
+        <h2 id="trace-heading" class="section-title">تفكير الوكيل</h2>
+        <ol id="trace-list" class="trace-list"></ol>
+        <p id="trace-empty" class="empty-note">لا يوجد تفكير بعد — شغّل إعادة ٢ ديسمبر.</p>
+      </section>
+
+      <section class="panel-section" aria-labelledby="plan-heading">
+        <h2 id="plan-heading" class="section-title">خطة التحرك</h2>
+        <div id="plan-body"></div>
+        <p id="plan-empty" class="empty-note">لا خطة بعد — شغّل إعادة ٢ ديسمبر.</p>
+      </section>
+    </aside>
+
+    <main class="ops-map-wrap">
+      <div id="map" aria-label="خريطة التجمع الخامس وشبكة الصرف"></div>
+      <p id="map-error" class="map-error" role="alert" hidden></p>
+      <div id="legend" class="legend" aria-label="مفتاح الخريطة">
+        <h2 class="legend-title">مفتاح الخريطة</h2>
+        <div class="legend-group" aria-label="مصدر البيانات">
+          <span class="chip chip-sourced">مصدر</span>
+          <span class="chip chip-derived">مشتق</span>
+          <span class="chip chip-assumed">افتراض</span>
+          <span class="chip chip-reconstructed">معاد بناؤه</span>
+        </div>
+        <p class="legend-note">كل رقم على الشاشة يحمل شارة تقول من أين جاء.</p>
+        <ul class="legend-symbols">
+          <li><span class="sym sym-station" aria-hidden="true"></span>محطة رفع</li>
+          <li><span class="sym sym-plant" aria-hidden="true"></span>محطة معالجة</li>
+          <li><span class="sym sym-landmark" aria-hidden="true"></span>علامة أرضية</li>
+          <li><span class="sym sym-pin" aria-hidden="true"></span>بلاغ (اللون = عمق المية)</li>
+          <li><span class="sym sym-truck" aria-hidden="true">🚛</span>عربيات شفط</li>
+        </ul>
+      </div>
+    </main>
+  </div>
+
+  <script src="/static/ops.js"></script>
+</body>
+</html>

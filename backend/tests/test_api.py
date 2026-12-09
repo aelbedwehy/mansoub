@@ -1,0 +1,137 @@
+"""Router tests (task 5.1): the four endpoints through the real app. No network."""
+
+import asyncio
+import json
+import os
+import shutil
+import time
+
+import httpx
+import mansoub.triage as triage_mod
+import pytest
+from fastapi.testclient import TestClient
+from mansoub.llm import LLMUnavailable
+
+FIXTURE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "new_cairo")
+
+
+@pytest.fixture()
+def client(monkeypatch):
+    monkeypatch.setenv("MANSOUB_DATA_DIR", FIXTURE_DIR)
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    monkeypatch.delenv("LLM_MODEL", raising=False)
+    monkeypatch.setenv("LLM_CACHE_MODE", "off")
+    from main import app
+
+    return TestClient(app)
+
+
+def test_triage_auc_text(client):
+    response = client.post("/api/v1/triage", json={"text": "المية لحد الكاوتش قدام الأمريكية"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["landmark_id"] == "LM-AUC"
+    assert body["severity"] == "tire"
+    assert body["catchment_id"] == "C-CITY-1"
+
+
+def test_triage_empty_text_is_422(client):
+    response = client.post("/api/v1/triage", json={"text": ""})
+    assert response.status_code == 422
+
+
+def test_replay_path_traversal_is_422(client):
+    response = client.post("/api/v1/incidents/replay", json={"incident": "../x"})
+    assert response.status_code == 422
+
+
+def test_replay_unknown_date_is_404(client):
+    response = client.post("/api/v1/incidents/replay", json={"incident": "2020-01-01"})
+    assert response.status_code == 404
+
+
+def test_replay_dec_returns_station_fault_with_rules(client):
+    response = client.post("/api/v1/incidents/replay", json={"incident": "2026-12-02"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["diagnosis"]["hypothesis"] == "station_fault"
+    assert body["diagnosis"]["station_id"] == "LS-CITY-CENTER"
+    assert body["diagnosis"]["method"] == "rules"
+    assert len(body["reports"]) == 8
+    assert body["plan"]["station_crew"] == "LS-CITY-CENTER"
+
+
+def test_slow_llm_does_not_block_network(monkeypatch):
+    monkeypatch.setenv("MANSOUB_DATA_DIR", FIXTURE_DIR)
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+
+    def _slow_chat(messages, tools=None, json_mode=False, timeout_s=None):
+        time.sleep(0.5)
+        raise LLMUnavailable("slow test double")
+
+    monkeypatch.setattr(triage_mod, "chat", _slow_chat)
+    import asyncio as asyncio_mod
+
+    real_to_thread = asyncio_mod.to_thread
+    offloaded = []
+
+    async def _spy(func, /, *args, **kwargs):
+        offloaded.append(getattr(func, "__name__", repr(func)))
+        return await real_to_thread(func, *args, **kwargs)
+
+    monkeypatch.setattr(asyncio_mod, "to_thread", _spy)
+    from main import app
+
+    async def _run():
+        order = []
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as ac:
+
+            async def _triage():
+                response = await ac.post("/api/v1/triage", json={"text": "المية لحد الكاوتش"})
+                order.append("triage")
+                return response
+
+            async def _network():
+                response = await ac.get("/api/v1/network")
+                order.append("network")
+                return response
+
+            triage_response, network_response = await asyncio.gather(_triage(), _network())
+        return triage_response, network_response, order
+
+    triage_response, network_response, order = asyncio.run(_run())
+    assert triage_response.status_code == 200
+    assert network_response.status_code == 200
+    assert "triage" in offloaded
+    assert order == ["network", "triage"]
+
+
+def test_network_returns_empty_pipes_for_fixture(client):
+    response = client.get("/api/v1/network")
+    assert response.status_code == 200
+    assert response.json()["pipes"] == {"type": "FeatureCollection", "features": []}
+
+
+def test_network_returns_pipes_when_present(monkeypatch, tmp_path):
+    for name in ("stations.geojson", "catchments.geojson", "landmarks.json"):
+        shutil.copy(os.path.join(FIXTURE_DIR, name), tmp_path / name)
+    pipes = {
+        "type": "FeatureCollection",
+        "features": [
+            {
+                "type": "Feature",
+                "geometry": {"type": "LineString", "coordinates": [[31.44, 30.014], [31.45, 30.03]]},
+                "properties": {"id": "P-1", "kind": "force_main", "provenance": "assumed", "source": "test"},
+            }
+        ],
+    }
+    with open(tmp_path / "pipes.geojson", "w", encoding="utf-8") as fh:
+        json.dump(pipes, fh)
+    monkeypatch.setenv("MANSOUB_DATA_DIR", str(tmp_path))
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    from main import app
+
+    response = TestClient(app).get("/api/v1/network")
+    assert response.status_code == 200
+    assert response.json()["pipes"] == pipes

@@ -1,0 +1,5 @@
+id,text,source_kind,source_url,posted_at,label_place_a,label_severity_a,label_place_b,label_severity_b,gold_place,gold_severity,notes
+F-001,المية لحد الكاوتش قدام الأمريكية,facebook_public,,2026-12-02 18:40,LM-AUC,tire,LM-AUC,tire,,,
+F-002,الميه لحد الركبه عند النائب العام,facebook_public,,2026-12-02 19:05,LM-PROS,knee,LM-PROS,tire,LM-PROS,knee,severity resolved after discussion
+F-003,المية لحد الكاوتش عند النائب العام وجنوب الأكاديمية,x,,2026-12-02 19:20,LM-POLICE-SOUTH,tire,LM-POLICE-SOUTH,tire,,,rules picks the longer alias
+F-004,المية لحد الكاوتش,news_quote,,2026-12-02 20:00,LM-AUC,tire,LM-POLICE-SOUTH,tire,,,no gold: stays excluded

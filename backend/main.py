@@ -530,7 +530,12 @@ async def rebuild_topology_cache(db: AsyncSession) -> nx.DiGraph:
 # ─── Static pages ────────────────────────────────────────────────────────
 
 @app.get("/")
-async def serve_index() -> FileResponse:
+async def serve_ops_room() -> FileResponse:
+    return FileResponse(os.path.join(FRONTEND_DIR, "ops.html"))
+
+
+@app.get("/cascade")
+async def serve_cascade() -> FileResponse:
     return FileResponse(os.path.join(FRONTEND_DIR, "index.html"))
 
 
@@ -660,6 +665,17 @@ async def me(
             path="/",
         )
     return user
+
+
+# ─── Mansoub incident diagnosis ──────────────────────────────────────────
+# Placed after `limiter` is defined: mansoub.api reuses main.limiter (no second instance).
+
+try:
+    from .mansoub.api import mansoub_router
+except ImportError:
+    from mansoub.api import mansoub_router
+
+app.include_router(mansoub_router)
 
 
 # ─── Topology ────────────────────────────────────────────────────────────
