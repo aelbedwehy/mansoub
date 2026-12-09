@@ -1,5 +1,5 @@
 /* غرفة عمليات منسوب — Arabic operations room. Plain ES, no build step.
- * Never assign API/report text through innerHTML: textContent only. */
+ * Never assign API/user text through innerHTML: textContent only. */
 "use strict";
 
 /* All Arabic UI copy lives here. */
@@ -9,13 +9,15 @@ const T = {
   modeWaiting: "بانتظار التشغيل",
   modeAgent: "وكيل",
   modeRules: "قواعد",
-  modeReplay: "معاد بناؤه",
+  modeReplay: "محفوظ",
   noLocation: "بدون موقع",
   reconstructedLabel: "بلاغ مُعاد بناؤه من الأخبار",
   realLabel: "بلاغ حقيقي",
-  assumedReport: "افتراض",
   triageError: "تعذّر تحليل البلاغ، حاول تاني",
-  networkError: "تعذّر تحميل الشبكة، حاول تحديث الصفحة",
+  networkError: "مقدرناش نحمّل شبكة الصرف — حدّث الصفحة وحاول تاني",
+  zoomIn: "تكبير",
+  zoomOut: "تصغير",
+  tooltipFault: "عطل محتمل",
   severity: {
     ankle: "لحد الكعب",
     tire: "لحد الكاوتش",
@@ -28,6 +30,14 @@ const T = {
     local_blockage: "انسداد موضعي",
     insufficient_evidence: "البلاغات غير كافية",
   },
+  traceTools: {
+    get_reports: "قراءة البلاغات",
+    catchment_of: "تحديد الحوض",
+    station_status: "فحص المحطة",
+    stations_upstream_of: "فحص المنبع",
+    submit_diagnosis: "تقديم التشخيص",
+    guardrail: "مراجعة الحارس",
+  },
   provenance: {
     sourced: "مصدر",
     derived: "مشتق",
@@ -35,32 +45,61 @@ const T = {
     reconstructed: "معاد بناؤه",
     real: "مصدر",
   },
-  planCrew: "طاقم الصيانة:",
-  planNoCrew: "بدون طاقم صيانة ثابت",
+  planCrew: "توجيه طاقم الصيانة:",
   planConfidence: "الثقة",
+  planNoCrew: "مفيش توزيع عربيات شفط حالياً",
   planTable: ["الموقع", "عربيات الشفط", "الأولوية"],
   assumptionsTitle: "الافتراضات",
-  sourceLink: "المصدر",
-  pumps: "الطلمبات",
+  assumptionLabels: {
+    TRUCKS_AVAILABLE: "عربيات الشفط المتاحة",
+    severity_ranks: "ترتيب درجات العمق",
+    severity_weight: "وزن عمق المية",
+    report_weight: "وزن عدد البلاغات",
+    critical_bonus: "أولوية إضافية للمنشآت الحرجة",
+    critical_radius_m: "نطاق المنشآت الحرجة (متر)",
+  },
+  pumps: "عدد الطلمبات",
   location: "الموقع",
   kind: "النوع",
   kindStation: "محطة رفع",
   kindPlant: "محطة معالجة",
-  critical: "حرجة",
+  critical: "حرج",
+  detailPipe: "ماسورة صرف",
+  detailManhole: "غرفة تفتيش",
+  pipeLabels: {
+    diameter: "القطر (مم)",
+    slope: "الميل",
+    depth: "العمق (م)",
+    flow: "التدفق",
+  },
 };
 
 const SEVERITY_SET = new Set(["ankle", "tire", "knee", "car_seat", "unknown"]);
 const REPLAY_INCIDENT = "2026-12-02";
-/* 1 simulated minute = 0.5 s; design §4 gaps. */
-const REPLAY_MIN_MS = 500;
+/* 1 sim-minute = 0.35 s; trace steps every 150 ms: replay ends in ~9 s. */
+const REPLAY_MIN_MS = 350;
 const STEP_CATCHMENT_MS = 800;
 const STEP_STATION_MS = 800;
 const STEP_PLAN_MS = 800;
-const TRACE_STEP_MS = 250;
+const TRACE_STEP_MS = 150;
+const DETAIL_MIN_ZOOM = 15;
+const AR_DIGITS = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+
+/* Leaflet setStyle colours come from the CSS tokens; hexes are the fallback. */
+let LINE_COLOR = "#8b98a9";
+let FAULT_COLOR = "#ff5a5a";
 
 const state = {
   map: null,
-  layers: { catchments: null, pipes: null, stations: null, landmarks: null, pins: null, trucks: null },
+  canvasRenderer: null,
+  layers: { catchments: null, stations: null, landmarks: null, pins: null, trucks: null },
+  trunkLayer: null,
+  detailLayer: null,
+  manholesLayer: null,
+  showTrunks: true,
+  showDetail: true,
+  showManholes: true,
+  detailPromise: null,
   catchmentLayerById: new Map(),
   stationMarkerById: new Map(),
   stationPropsById: new Map(),
@@ -70,7 +109,6 @@ const state = {
   timers: [],
   replayToken: 0,
   localSeq: 0,
-  reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
 };
 
 /* ---------- tiny DOM helpers (textContent only) ---------- */
@@ -92,6 +130,10 @@ function fmtPct(confidence) {
   return fmtNum(Math.round(confidence * 100)) + "٪";
 }
 
+function arabicDigits(text) {
+  return String(text).replace(/[0-9]/g, (d) => AR_DIGITS[Number(d)]);
+}
+
 /* Outlined provenance pill; sources become links when they are URLs. */
 function chip(provenance, source) {
   const key = provenance === "real" ? "real" : (T.provenance[provenance] ? provenance : "assumed");
@@ -101,7 +143,7 @@ function chip(provenance, source) {
     const link = el("a", null, label);
     link.href = source;
     link.target = "_blank";
-    link.rel = "noopener";
+    link.rel = "noopener noreferrer";
     node.appendChild(link);
   } else {
     node.textContent = label;
@@ -117,30 +159,98 @@ function later(ms, fn, token) {
   return id;
 }
 
+function stationVisual(marker) {
+  const root = marker.getElement();
+  return root ? root.querySelector(".station-marker, .plant-marker") : null;
+}
+
+function resetMapOverlays() {
+  for (const layer of state.catchmentLayerById.values()) {
+    layer.setStyle({ color: LINE_COLOR, weight: 1 });
+  }
+  for (const marker of state.stationMarkerById.values()) {
+    const visual = stationVisual(marker);
+    if (visual) visual.classList.remove("station-fault");
+    marker.unbindTooltip();
+  }
+  if (state.layers.trucks) state.layers.trucks.clearLayers();
+  if (state.map) state.map.closePopup();
+}
+
+/* Public for live re-diagnosis: wipe the old diagnosis, keep pins + feed. */
+function resetDiagnosisOverlays() {
+  resetMapOverlays();
+}
+
 function clearReplay() {
   state.replayToken += 1;
   for (const id of state.timers) window.clearTimeout(id);
   state.timers = [];
+  resetMapOverlays();
   if (state.layers.pins) state.layers.pins.clearLayers();
-  if (state.layers.trucks) state.layers.trucks.clearLayers();
-  for (const layer of state.catchmentLayerById.values()) {
-    layer.setStyle({ color: "#8b98a9", weight: 1 });
-  }
-  for (const marker of state.stationMarkerById.values()) {
-    const icon = marker.getElement();
-    if (icon && icon.firstChild) icon.firstChild.classList.remove("station-fault");
+  renderTrace([]);
+  renderPlan(null, null);
+  const errBox = document.getElementById("map-error");
+  errBox.hidden = true;
+}
+
+function readCssColors() {
+  try {
+    const cs = getComputedStyle(document.documentElement);
+    const line = cs.getPropertyValue("--line").trim();
+    const fault = cs.getPropertyValue("--fault").trim();
+    if (line) LINE_COLOR = line;
+    if (fault) FAULT_COLOR = fault;
+  } catch (err) {
+    /* keep the hex fallbacks */
   }
 }
 
 /* ---------- map ---------- */
 
+function toggleLayer(layer, on) {
+  if (!layer || !state.map) return;
+  if (on) {
+    if (!state.map.hasLayer(layer)) layer.addTo(state.map);
+  } else {
+    state.map.removeLayer(layer);
+  }
+}
+
+function applyDetailVisibility() {
+  if (!state.detailLayer || !state.map) return;
+  const visible = state.showDetail && state.map.getZoom() >= DETAIL_MIN_ZOOM;
+  toggleLayer(state.detailLayer, visible);
+}
+
+function applyLayerVisibility() {
+  toggleLayer(state.trunkLayer, state.showTrunks);
+  toggleLayer(state.manholesLayer, state.showManholes);
+  applyDetailVisibility();
+}
+
 function initMap() {
-  state.map = L.map("map", { zoomControl: true }).setView([30.022, 31.47], 12);
-  /* No raster basemap: CARTO dark_all now watermarks keyless tiles with
-   * "API KEY REQUIRED", so vectors draw over the dark panel background
-   * (the design's own no-tiles fallback). */
+  readCssColors();
+  state.map = L.map("map", { zoomControl: true, zoomSnap: 0.25 }).setView([30.022, 31.47], 12);
+  state.canvasRenderer = L.canvas({ padding: 0.5 });
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">مساهمو OpenStreetMap</a>',
+  }).addTo(state.map);
+  const zin = document.querySelector(".leaflet-control-zoom-in");
+  if (zin) {
+    zin.title = T.zoomIn;
+    zin.setAttribute("aria-label", T.zoomIn);
+  }
+  const zout = document.querySelector(".leaflet-control-zoom-out");
+  if (zout) {
+    zout.title = T.zoomOut;
+    zout.setAttribute("aria-label", T.zoomOut);
+  }
   state.layers.pins = L.layerGroup().addTo(state.map);
   state.layers.trucks = L.layerGroup().addTo(state.map);
+  state.trunkLayer = L.layerGroup().addTo(state.map);
+  state.map.on("zoomend", applyDetailVisibility);
 }
 
 function asFeatures(value) {
@@ -150,7 +260,7 @@ function asFeatures(value) {
   return [];
 }
 
-/* Landmarks arrive either as a gazetteer array or as a FeatureCollection. */
+/* Landmarks arrive as a gazetteer array or as a FeatureCollection. */
 function asLandmarks(value) {
   const features = asFeatures(value);
   if (features.length > 0 && features[0].geometry) {
@@ -183,6 +293,40 @@ function addPopupFacts(root, rows) {
   root.appendChild(dl);
 }
 
+function pipeWeight(props) {
+  const d = Number(props.diameter_mm ?? props.diameter ?? 300);
+  if (!Number.isFinite(d)) return 2;
+  return Math.min(6, Math.max(1.5, d / 250));
+}
+
+function pipeStyle(feature) {
+  return {
+    color: "#9fb3c8",
+    weight: pipeWeight((feature && feature.properties) || {}),
+    opacity: 0.8,
+    renderer: state.canvasRenderer,
+  };
+}
+
+function pipePopup(feature) {
+  const props = (feature && feature.properties) || {};
+  const root = popupRoot();
+  const title = el("h3", null, props.id || T.detailPipe);
+  title.appendChild(el("span", null, " "));
+  title.appendChild(chip("derived", props.source));
+  root.appendChild(title);
+  const rows = [];
+  const d = props.diameter_mm ?? props.diameter;
+  if (d !== null && d !== undefined) rows.push([T.pipeLabels.diameter, el("span", null, fmtNum(Number(d)))]);
+  if (props.slope !== null && props.slope !== undefined) rows.push([T.pipeLabels.slope, el("span", null, fmtNum(Number(props.slope)))]);
+  const depth = props.depth_m ?? props.depth;
+  if (depth !== null && depth !== undefined) rows.push([T.pipeLabels.depth, el("span", null, fmtNum(Number(depth)))]);
+  const flow = props.flow_m3s ?? props.flow;
+  if (flow !== null && flow !== undefined) rows.push([T.pipeLabels.flow, el("span", null, fmtNum(Number(flow)))]);
+  if (rows.length > 0) addPopupFacts(root, rows);
+  return root;
+}
+
 function drawNetwork(network) {
   const stations = asFeatures(network.stations);
   const catchments = asFeatures(network.catchments);
@@ -190,7 +334,7 @@ function drawNetwork(network) {
   const pipes = asFeatures(network.pipes);
 
   state.layers.catchments = L.geoJSON(catchments, {
-    style: { color: "#8b98a9", weight: 1, fillOpacity: 0.08 },
+    style: { color: LINE_COLOR, weight: 1, fillOpacity: 0.08 },
     onEachFeature: (feature, layer) => {
       const props = feature.properties || {};
       if (props.id) state.catchmentLayerById.set(props.id, layer);
@@ -206,10 +350,14 @@ function drawNetwork(network) {
     },
   }).addTo(state.map);
 
+  state.trunkLayer.clearLayers();
   if (pipes.length > 0) {
-    state.layers.pipes = L.geoJSON(pipes, {
-      style: { color: "#8b98a9", weight: 1, opacity: 0.35 },
-    }).addTo(state.map);
+    L.geoJSON(pipes, {
+      style: pipeStyle,
+      onEachFeature: (feature, layer) => {
+        layer.bindPopup(() => pipePopup(feature));
+      },
+    }).addTo(state.trunkLayer);
   }
 
   for (const feature of stations) {
@@ -221,8 +369,9 @@ function drawNetwork(network) {
     const isPlant = props.kind === "treatment_plant";
     const icon = L.divIcon({
       className: "",
-      html: '<div class="' + (isPlant ? "plant-marker" : "station-marker") + '"></div>',
-      iconSize: isPlant ? [16, 16] : [14, 14],
+      html: '<div class="hit24"><div class="' + (isPlant ? "plant-marker" : "station-marker") + '"></div></div>',
+      iconSize: [24, 24],
+      iconAnchor: [12, 12],
     });
     const marker = L.marker([lat, lon], { icon, title: props.name_ar || props.id, keyboard: true }).addTo(state.map);
     marker.bindPopup(() => {
@@ -233,9 +382,8 @@ function drawNetwork(network) {
         [T.location, chip(props.provenance, props.source)],
       ];
       if (props.pumps !== null && props.pumps !== undefined) {
-        const pumpsCell = el("span");
-        pumpsCell.appendChild(el("span", null, fmtNum(props.pumps) + " "));
-        pumpsCell.appendChild(chip(props.provenance, props.source));
+        const pumpsCell = el("span", null, fmtNum(props.pumps) + " ");
+        pumpsCell.appendChild(chip(props.pumps_provenance || props.provenance, props.pumps_source || props.source));
         rows.push([T.pumps, pumpsCell]);
       }
       addPopupFacts(root, rows);
@@ -250,7 +398,12 @@ function drawNetwork(network) {
   for (const lm of landmarks) {
     if (!Number.isFinite(lm.lat) || !Number.isFinite(lm.lon)) continue;
     if (lm.id) state.landmarkById.set(lm.id, lm);
-    const icon = L.divIcon({ className: "", html: '<div class="landmark-dot"></div>', iconSize: [6, 6] });
+    const icon = L.divIcon({
+      className: "",
+      html: '<div class="hit24"><div class="landmark-dot"></div></div>',
+      iconSize: [24, 24],
+      iconAnchor: [12, 12],
+    });
     const marker = L.marker([lm.lat, lm.lon], { icon, title: lm.name_ar || lm.id, keyboard: true }).addTo(state.map);
     marker.bindPopup(() => {
       const root = popupRoot();
@@ -262,8 +415,74 @@ function drawNetwork(network) {
     });
   }
 
-  const bounds = state.layers.catchments.getBounds();
-  if (bounds.isValid()) state.map.fitBounds(bounds.pad(0.1));
+  const all = state.layers.catchments.getBounds();
+  for (const marker of state.stationMarkerById.values()) all.extend(marker.getLatLng());
+  for (const lm of state.landmarkById.values()) {
+    if (Number.isFinite(lm.lat) && Number.isFinite(lm.lon)) all.extend([lm.lat, lm.lon]);
+  }
+  if (all.isValid()) {
+    state.map.fitBounds(all, {
+      paddingTopLeft: L.point(20, 20),
+      paddingBottomRight: L.point(20, 230),
+    });
+  }
+}
+
+/* Detail pipes + manholes: fetched once, shown at close zoom only. */
+function buildDetailLayers(data) {
+  if (state.detailLayer) state.map.removeLayer(state.detailLayer);
+  if (state.manholesLayer) state.map.removeLayer(state.manholesLayer);
+  state.detailLayer = L.layerGroup();
+  state.manholesLayer = L.layerGroup();
+  for (const feature of asFeatures(data && data.pipes)) {
+    const geom = feature.geometry || {};
+    if (geom.type !== "LineString" && geom.type !== "MultiLineString") continue;
+    L.geoJSON(feature, {
+      style: pipeStyle,
+      onEachFeature: (f, layer) => {
+        layer.bindPopup(() => pipePopup(f));
+      },
+    }).addTo(state.detailLayer);
+  }
+  for (const feature of asFeatures(data && data.manholes)) {
+    const coords = ((feature.geometry || {}).coordinates) || [];
+    const lat = coords[1];
+    const lon = coords[0];
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    const props = feature.properties || {};
+    const icon = L.divIcon({
+      className: "",
+      html: '<div class="manhole-dot"></div>',
+      iconSize: [8, 8],
+    });
+    const marker = L.marker([lat, lon], { icon, keyboard: false, title: props.id || T.detailManhole });
+    marker.bindPopup(() => {
+      const root = popupRoot();
+      const title = el("h3", null, props.id || T.detailManhole);
+      title.appendChild(el("span", null, " "));
+      title.appendChild(chip(props.provenance || "derived", props.source));
+      root.appendChild(title);
+      return root;
+    });
+    marker.addTo(state.manholesLayer);
+  }
+  applyLayerVisibility();
+}
+
+function loadDetail() {
+  if (!state.detailPromise) {
+    state.detailPromise = fetch("/api/v1/network/detail")
+      .then((res) => {
+        if (!res.ok) return null;
+        return res.json();
+      })
+      .then((data) => {
+        if (data) buildDetailLayers(data);
+        return data;
+      })
+      .catch(() => null);
+  }
+  return state.detailPromise;
 }
 
 /* ---------- panels ---------- */
@@ -294,6 +513,7 @@ function renderReports() {
   const feed = document.getElementById("reports-feed");
   feed.replaceChildren();
   for (const item of state.reports) feed.appendChild(renderReportItem(item));
+  feed.scrollTop = feed.scrollHeight;
   document.getElementById("reports-empty").hidden = state.reports.length > 0;
 }
 
@@ -303,11 +523,34 @@ function renderTrace(trace, upto) {
   const steps = Array.isArray(trace) ? trace.slice(0, upto === undefined ? trace.length : upto) : [];
   for (const step of steps) {
     const li = el("li", "trace-step");
-    li.appendChild(el("span", "trace-tool", String(step.tool)));
-    li.appendChild(el("span", null, " — " + String(step.result_summary || "")));
+    li.appendChild(el("span", "trace-tool", T.traceTools[step.tool] || String(step.tool)));
+    li.appendChild(el("span", null, " — "));
+    li.appendChild(el("bdi", null, String(step.result_summary || "")));
     list.appendChild(li);
   }
+  list.scrollTop = list.scrollHeight;
   document.getElementById("trace-empty").hidden = steps.length > 0;
+}
+
+function formatExplanation(text) {
+  let out = arabicDigits(String(text));
+  for (const [id, props] of state.stationPropsById) {
+    if (props && props.name_ar && out.includes(id)) out = out.split(id).join(props.name_ar);
+  }
+  return out;
+}
+
+function formatAssumptionValue(param, value) {
+  if (param === "severity_ranks" && value && typeof value === "object") {
+    return Object.entries(value)
+      .map(([sev, rank]) => (T.severity[sev] || sev) + ": " + fmtNum(rank))
+      .join("، ");
+  }
+  if (typeof value === "number") return fmtNum(value);
+  if (value && typeof value === "object") {
+    return Object.entries(value).map(([k, v]) => k + ": " + fmtNum(v)).join("، ");
+  }
+  return arabicDigits(String(value));
 }
 
 function renderPlan(diagnosis, plan) {
@@ -320,47 +563,57 @@ function renderPlan(diagnosis, plan) {
   }
   if (diagnosis) {
     const hypo = T.hypothesis[diagnosis.hypothesis] || diagnosis.hypothesis;
-    const title = el("p", "plan-crew", hypo);
-    body.appendChild(title);
+    body.appendChild(el("p", "plan-crew", hypo));
     if (diagnosis.method) setModeBadge(diagnosis.method);
     if (diagnosis.station_id) {
       const props = state.stationPropsById.get(diagnosis.station_id);
       const line = el("p", "plan-crew");
-      line.appendChild(el("span", null, T.planCrew + " " + (props ? (props.name_ar || diagnosis.station_id) : diagnosis.station_id) + " "));
-      line.appendChild(el("span", null, T.planConfidence + " " + fmtPct(diagnosis.confidence)));
+      line.appendChild(el("span", null, T.planCrew + " " + (props ? (props.name_ar || diagnosis.station_id) : diagnosis.station_id) + " — " + T.planConfidence + " " + fmtPct(diagnosis.confidence) + " "));
+      line.appendChild(chip("derived"));
       body.appendChild(line);
     }
   }
   if (plan && Array.isArray(plan.truck_assignments) && plan.truck_assignments.length > 0) {
     const table = document.createElement("table");
     table.className = "plan-table";
-    const thead = document.createElement("tr");
-    for (const h of T.planTable) thead.appendChild(el("th", null, h));
+    const thead = document.createElement("thead");
+    const headRow = document.createElement("tr");
+    for (const h of T.planTable) {
+      const th = el("th", null, h);
+      th.setAttribute("scope", "col");
+      headRow.appendChild(th);
+    }
+    thead.appendChild(headRow);
     table.appendChild(thead);
+    const tbody = document.createElement("tbody");
     for (const a of plan.truck_assignments) {
       const tr = document.createElement("tr");
       const lm = state.landmarkById.get(a.location_id);
       tr.appendChild(el("td", null, a.name_ar || (lm && lm.name_ar) || a.location_id));
-      tr.appendChild(el("td", null, fmtNum(a.trucks)));
-      tr.appendChild(el("td", null, fmtNum(a.priority_score)));
-      table.appendChild(tr);
+      const trucksCell = el("td", null, fmtNum(a.trucks) + " ");
+      trucksCell.appendChild(chip("derived"));
+      tr.appendChild(trucksCell);
+      const prioCell = el("td", null, fmtNum(a.priority_score) + " ");
+      prioCell.appendChild(chip("derived"));
+      tr.appendChild(prioCell);
+      tbody.appendChild(tr);
     }
+    table.appendChild(tbody);
     body.appendChild(table);
   } else if (plan) {
     body.appendChild(el("p", "plan-explain", T.planNoCrew));
   }
   if (plan && typeof plan.explanation_ar === "string" && plan.explanation_ar) {
-    body.appendChild(el("p", "plan-explain", plan.explanation_ar));
+    body.appendChild(el("p", "plan-explain", formatExplanation(plan.explanation_ar)));
   } else if (plan && typeof plan.explanation === "string" && plan.explanation) {
-    body.appendChild(el("p", "plan-explain", plan.explanation));
+    body.appendChild(el("p", "plan-explain", formatExplanation(plan.explanation)));
   }
   if (plan && Array.isArray(plan.assumptions) && plan.assumptions.length > 0) {
     body.appendChild(el("h3", "plan-explain", T.assumptionsTitle));
     const ul = el("ul", "assumptions");
     for (const a of plan.assumptions) {
       const li = document.createElement("li");
-      const value = typeof a.value === "object" ? JSON.stringify(a.value) : String(a.value);
-      li.appendChild(el("span", null, String(a.parameter) + ": " + value + " "));
+      li.appendChild(el("span", null, (T.assumptionLabels[a.parameter] || String(a.parameter)) + ": " + formatAssumptionValue(a.parameter, a.value) + " "));
       li.appendChild(chip(a.source && String(a.source).startsWith("sourced") ? "sourced" : "assumed", a.source));
       ul.appendChild(li);
     }
@@ -385,13 +638,13 @@ function addPin(item) {
     html: '<div class="pin pin-sev-' + sev + '"></div>',
     iconSize: [12, 12],
   });
-  L.marker([item.lat, item.lon], { icon, title: item.text }).addTo(state.layers.pins);
+  L.marker([item.lat, item.lon], { icon, title: item.text, keyboard: false }).addTo(state.layers.pins);
 }
 
 function highlightCatchments(ids) {
   for (const id of ids || []) {
     const layer = state.catchmentLayerById.get(id);
-    if (layer) layer.setStyle({ color: "#ff5a5a", weight: 2 });
+    if (layer) layer.setStyle({ color: FAULT_COLOR, weight: 2 });
   }
 }
 
@@ -399,9 +652,16 @@ function markFaultStation(stationId) {
   if (!stationId) return;
   const marker = state.stationMarkerById.get(stationId);
   if (!marker) return;
-  const icon = marker.getElement();
-  if (icon && icon.firstChild) icon.firstChild.classList.add("station-fault");
-  marker.openPopup();
+  const visual = stationVisual(marker);
+  if (visual) visual.classList.add("station-fault");
+  if (!marker.getTooltip()) {
+    marker.bindTooltip(T.tooltipFault, {
+      permanent: true,
+      direction: "top",
+      className: "fault-tip",
+      opacity: 1,
+    });
+  }
 }
 
 function showTrucks(assignments) {
@@ -415,6 +675,7 @@ function showTrucks(assignments) {
     });
     const marker = L.marker([a.lat, a.lon], {
       icon,
+      keyboard: false,
       title: a.name_ar || (lm && lm.name_ar) || a.location_id,
     }).addTo(state.layers.trucks);
     const node = marker.getElement();
@@ -425,7 +686,7 @@ function showTrucks(assignments) {
 /* ---------- replay ---------- */
 
 function replayPayloadToItems(payload) {
-  /* Reports carry t_offset_min plus triage fields, flat or nested under `triage`. */
+  /* Reports carry t_offset_min plus triage fields, nested under `triage`. */
   return (payload.reports || []).map((r, i) => {
     const tri = r.triage && typeof r.triage === "object" ? r.triage : r;
     return {
@@ -443,10 +704,14 @@ function replayPayloadToItems(payload) {
   }).sort((a, b) => a.t_offset_min - b.t_offset_min);
 }
 
-async function runReplay() {
+function setReplayButton(running) {
   const btn = document.getElementById("replay-btn");
-  btn.disabled = true;
-  btn.textContent = T.replaying;
+  btn.disabled = running;
+  btn.textContent = running ? T.replaying : T.replay;
+}
+
+async function runReplay() {
+  setReplayButton(true);
   clearReplay();
   document.body.dataset.replayDone = "";
   const token = state.replayToken;
@@ -463,14 +728,8 @@ async function runReplay() {
     const errBox = document.getElementById("map-error");
     errBox.textContent = T.triageError;
     errBox.hidden = false;
-    btn.disabled = false;
-    btn.textContent = T.replay;
+    if (token === state.replayToken) setReplayButton(false);
     return;
-  } finally {
-    if (token === state.replayToken) {
-      btn.disabled = false;
-      btn.textContent = T.replay;
-    }
   }
   if (token !== state.replayToken) return;
 
@@ -479,8 +738,9 @@ async function runReplay() {
   const diagnosis = payload.diagnosis || null;
   const plan = payload.plan || null;
   const trace = (diagnosis && diagnosis.trace) || [];
+  if (diagnosis && diagnosis.method) setModeBadge(diagnosis.method);
 
-  /* 1. Reports drop onto the map at t_offset_min * 500 ms. */
+  /* 1. Reports drop onto the map at t_offset_min * 0.35 s. */
   const feed = document.getElementById("reports-feed");
   feed.replaceChildren();
   document.getElementById("reports-empty").hidden = true;
@@ -490,6 +750,7 @@ async function runReplay() {
     lastT = Math.max(lastT, at);
     later(at, () => {
       feed.appendChild(renderReportItem(item));
+      feed.scrollTop = feed.scrollHeight;
       addPin(item);
     }, token);
   }
@@ -516,6 +777,7 @@ async function runReplay() {
     renderPlan(diagnosis, plan);
     showTrucks(assignments);
     document.body.dataset.replayDone = "1";
+    setReplayButton(false);
   }, token);
 }
 
@@ -529,6 +791,7 @@ async function submitLive(text) {
   if (!value) return false;
   btn.disabled = true;
   errBox.hidden = true;
+  input.setAttribute("aria-invalid", "false");
   try {
     const triRes = await fetch("/api/v1/triage", {
       method: "POST",
@@ -537,9 +800,8 @@ async function submitLive(text) {
     });
     if (!triRes.ok) throw new Error("triage " + triRes.status);
     const tri = await triRes.json();
-    state.localSeq += 1;
     const item = {
-      id: tri.report_id || ("LIVE-" + state.localSeq),
+      id: tri.report_id || ("LIVE-" + (state.localSeq + 1)),
       text: value,
       t_offset_min: 0,
       provenance: tri.provenance || "assumed",
@@ -550,51 +812,44 @@ async function submitLive(text) {
       lon: tri.lon !== undefined ? tri.lon : null,
       catchment_id: tri.catchment_id || null,
     };
-    state.reports.push(item);
-    renderReports();
-    addPin(item);
-
+    /* Commit to the screen only once the re-diagnosis succeeds. */
+    const nextReports = [...state.reports, item];
     const diagRes = await fetch("/api/v1/incidents/diagnose", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reports: state.reports.map((r) => ({ id: r.id, text: r.text })) }),
+      body: JSON.stringify({ reports: nextReports.map((r) => ({ id: r.id, text: r.text })) }),
     });
     if (!diagRes.ok) throw new Error("diagnose " + diagRes.status);
     const diag = await diagRes.json();
+    state.localSeq += 1;
+    state.reports = nextReports;
+    renderReports();
+    addPin(item);
+    resetDiagnosisOverlays();
     renderTrace((diag.diagnosis && diag.diagnosis.trace) || []);
     renderPlan(diag.diagnosis || null, diag.plan || null);
     highlightCatchments((diag.diagnosis && diag.diagnosis.affected_catchments) || []);
     markFaultStation(diag.diagnosis && diag.diagnosis.station_id);
-    showTrucksRefresh(diag.plan);
+    if (state.layers.trucks) state.layers.trucks.clearLayers();
+    showTrucks(diag.plan && diag.plan.truck_assignments);
     input.value = "";
     return true;
   } catch (err) {
     errBox.textContent = T.triageError;
     errBox.hidden = false;
+    input.setAttribute("aria-invalid", "true");
     return false;
   } finally {
     btn.disabled = false;
   }
 }
 
-function showTrucksRefresh(plan) {
-  if (state.layers.trucks) state.layers.trucks.clearLayers();
-  showTrucks(plan && plan.truck_assignments);
-}
-
 /* ---------- boot ---------- */
 
-async function loadNetwork() {
-  const errBox = document.getElementById("map-error");
-  try {
-    const res = await fetch("/api/v1/network");
-    if (!res.ok) throw new Error("network " + res.status);
-    const network = await res.json();
-    drawNetwork(network);
-    errBox.hidden = true;
-  } catch (err) {
-    errBox.textContent = T.networkError;
-    errBox.hidden = false;
+function wireLayerToggle(id, apply) {
+  const box = document.getElementById(id);
+  if (box) {
+    box.addEventListener("change", () => apply(box.checked));
   }
 }
 
@@ -611,6 +866,33 @@ function wireControls() {
     legend.hidden = !hidden;
     toggle.setAttribute("aria-expanded", String(hidden));
   });
+  wireLayerToggle("toggle-trunks", (on) => {
+    state.showTrunks = on;
+    applyLayerVisibility();
+  });
+  wireLayerToggle("toggle-detail", (on) => {
+    state.showDetail = on;
+    applyDetailVisibility();
+  });
+  wireLayerToggle("toggle-manholes", (on) => {
+    state.showManholes = on;
+    applyLayerVisibility();
+  });
+}
+
+async function loadNetwork() {
+  const errBox = document.getElementById("map-error");
+  try {
+    const res = await fetch("/api/v1/network");
+    if (!res.ok) throw new Error("network " + res.status);
+    const network = await res.json();
+    drawNetwork(network);
+    errBox.hidden = true;
+    loadDetail();
+  } catch (err) {
+    errBox.textContent = T.networkError;
+    errBox.hidden = false;
+  }
 }
 
 async function main() {
@@ -627,7 +909,7 @@ async function main() {
   }
 }
 
-/* Test hook for headless verification (task 4.1): resolves true on success. */
+/* Test hook for headless verification: resolves true on success. */
 window.__mansoub = { submit: submitLive, replay: runReplay };
 
 if (document.readyState === "loading") {

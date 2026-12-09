@@ -135,3 +135,49 @@ def test_network_returns_pipes_when_present(monkeypatch, tmp_path):
     response = TestClient(app).get("/api/v1/network")
     assert response.status_code == 200
     assert response.json()["pipes"] == pipes
+
+
+def test_network_detail_empty_for_fixture(client):
+    response = client.get("/api/v1/network/detail")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["pipes"] == {"type": "FeatureCollection", "features": []}
+    assert body["manholes"] == {"type": "FeatureCollection", "features": []}
+
+
+def test_network_detail_returns_files_when_present(monkeypatch, tmp_path):
+    for name in ("stations.geojson", "catchments.geojson", "landmarks.json"):
+        shutil.copy(os.path.join(FIXTURE_DIR, name), tmp_path / name)
+    detail = {
+        "type": "FeatureCollection",
+        "features": [
+            {
+                "type": "Feature",
+                "geometry": {"type": "LineString", "coordinates": [[31.44, 30.014], [31.45, 30.03]]},
+                "properties": {"id": "PD-1", "diameter_mm": 600, "slope": 0.004, "provenance": "derived", "source": "gen"},
+            }
+        ],
+    }
+    manholes = {
+        "type": "FeatureCollection",
+        "features": [
+            {
+                "type": "Feature",
+                "geometry": {"type": "Point", "coordinates": [31.44, 30.014]},
+                "properties": {"id": "MH-1", "provenance": "derived", "source": "gen"}
+            }
+        ],
+    }
+    with open(tmp_path / "pipes_detail.geojson", "w", encoding="utf-8") as fh:
+        json.dump(detail, fh)
+    with open(tmp_path / "manholes.geojson", "w", encoding="utf-8") as fh:
+        json.dump(manholes, fh)
+    monkeypatch.setenv("MANSOUB_DATA_DIR", str(tmp_path))
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    from main import app
+
+    response = TestClient(app).get("/api/v1/network/detail")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["pipes"] == detail
+    assert body["manholes"] == manholes

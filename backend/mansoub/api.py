@@ -153,3 +153,15 @@ async def get_network(request: Request) -> dict:
         "landmarks": {"type": "FeatureCollection", "features": landmark_features},
         "pipes": pipes,
     }
+
+
+@mansoub_router.get("/api/v1/network/detail")
+@limiter.limit("60/minute")
+async def get_network_detail(request: Request) -> dict:
+    """Every gravity pipe + manholes for close-zoom display (empty until the generator runs)."""
+    base = data_dir()
+    detail_path = os.path.join(base, "pipes_detail.geojson")
+    manholes_path = os.path.join(base, "manholes.geojson")
+    detail = _read_json(detail_path) if os.path.isfile(detail_path) else _EMPTY_COLLECTION
+    manholes = _read_json(manholes_path) if os.path.isfile(manholes_path) else _EMPTY_COLLECTION
+    return {"pipes": detail, "manholes": manholes}

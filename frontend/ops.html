@@ -28,24 +28,24 @@
         <h2 id="reports-heading" class="section-title">البلاغات</h2>
         <form id="live-form" class="live-form">
           <label class="live-label" for="live-input">بلاغ جديد</label>
-          <textarea id="live-input" rows="2" maxlength="1000" placeholder="اكتب البلاغ هنا، مثال: المية لحد الكاوتش قدام الأمريكية"></textarea>
-          <button type="submit" id="live-submit" class="btn-primary">تحليل البلاغ</button>
+          <textarea id="live-input" rows="2" maxlength="1000" aria-describedby="live-error" aria-invalid="false" placeholder="مثال: المية لحد الكاوتش قدام الجامعة الأمريكية"></textarea>
+          <button type="submit" id="live-submit" class="btn-secondary">تحليل البلاغ</button>
           <p id="live-error" class="live-error" role="alert" hidden></p>
         </form>
         <ol id="reports-feed" class="reports-feed"></ol>
-        <p id="reports-empty" class="empty-note">لا بلاغات بعد — شغّل إعادة ٢ ديسمبر أو اكتب بلاغًا.</p>
+        <p id="reports-empty" class="empty-note">مفيش بلاغات لسه — شغّل إعادة ٢ ديسمبر أو اكتب بلاغ فوق.</p>
       </section>
 
       <section class="panel-section" aria-labelledby="trace-heading">
         <h2 id="trace-heading" class="section-title">تفكير الوكيل</h2>
         <ol id="trace-list" class="trace-list"></ol>
-        <p id="trace-empty" class="empty-note">لا يوجد تفكير بعد — شغّل إعادة ٢ ديسمبر.</p>
+        <p id="trace-empty" class="empty-note">لسه مفيش خطوات تحليل — شغّل إعادة ٢ ديسمبر.</p>
       </section>
 
       <section class="panel-section" aria-labelledby="plan-heading">
         <h2 id="plan-heading" class="section-title">خطة التحرك</h2>
         <div id="plan-body"></div>
-        <p id="plan-empty" class="empty-note">لا خطة بعد — شغّل إعادة ٢ ديسمبر.</p>
+        <p id="plan-empty" class="empty-note">لسه مفيش خطة تحرك — شغّل إعادة ٢ ديسمبر.</p>
       </section>
     </aside>
 
@@ -60,14 +60,19 @@
           <span class="chip chip-assumed">افتراض</span>
           <span class="chip chip-reconstructed">معاد بناؤه</span>
         </div>
-        <p class="legend-note">كل رقم على الشاشة يحمل شارة تقول من أين جاء.</p>
+        <p class="legend-note">كل رقم على الشاشة جنبه شارة بتوضح مصدره.</p>
         <ul class="legend-symbols">
           <li><span class="sym sym-station" aria-hidden="true"></span>محطة رفع</li>
           <li><span class="sym sym-plant" aria-hidden="true"></span>محطة معالجة</li>
-          <li><span class="sym sym-landmark" aria-hidden="true"></span>علامة أرضية</li>
-          <li><span class="sym sym-pin" aria-hidden="true"></span>بلاغ (اللون = عمق المية)</li>
+          <li><span class="sym sym-landmark" aria-hidden="true"></span>معلم رئيسي</li>
+          <li><span class="sym sym-pin" aria-hidden="true"></span>بلاغ (الأغمق = مية أعمق)</li>
           <li><span class="sym sym-truck" aria-hidden="true">🚛</span>عربيات شفط</li>
         </ul>
+        <div class="legend-layers" role="group" aria-label="طبقات الخريطة">
+          <label class="layer-toggle"><input type="checkbox" id="toggle-trunks" checked>المواسير الرئيسية</label>
+          <label class="layer-toggle"><input type="checkbox" id="toggle-detail" checked>كل المواسير (عند التقريب)</label>
+          <label class="layer-toggle"><input type="checkbox" id="toggle-manholes" checked>غرف التفتيش</label>
+        </div>
       </div>
     </main>
   </div>
