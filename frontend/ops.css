@@ -307,6 +307,12 @@ body {
 
 .trace-step .trace-tool { color: var(--text); font-weight: 600; }
 
+/* Muted bidi-isolated technical ids inside Arabic trace sentences */
+.trace-id {
+  color: var(--muted);
+  font-size: 12px;
+}
+
 /* Plan */
 .plan-table {
   width: 100%;
@@ -505,6 +511,14 @@ body {
 }
 
 .layer-toggle input { width: 16px; height: 16px; accent-color: var(--action); }
+
+.legend-source {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 8px 0 0;
+}
+
+.legend-source a { color: inherit; }
 
 .sym { display: inline-block; flex: 0 0 auto; }
 .sym-station { width: 14px; height: 14px; background: var(--muted); }

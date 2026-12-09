@@ -38,6 +38,15 @@ const T = {
     submit_diagnosis: "تقديم التشخيص",
     guardrail: "مراجعة الحارس",
   },
+  traceReport: "البلاغ",
+  traceCatchment: "منطقة صرف",
+  traceNoCatchment: "بدون منطقة صرف",
+  traceUpstream: "محطات قبلها:",
+  traceNone: "لا يوجد",
+  traceDrains: "بلاغات بتصرّف من خلالها",
+  traceGuardrail: "الحارس رفض اقتراح الوكيل:",
+  traceReportsRead: "عدد البلاغات المقروءة:",
+  traceSubmit: "تقديم التشخيص:",
   provenance: {
     sourced: "مصدر",
     derived: "مشتق",
@@ -48,7 +57,7 @@ const T = {
   planCrew: "توجيه طاقم الصيانة:",
   planConfidence: "الثقة",
   planNoCrew: "مفيش توزيع عربيات شفط حالياً",
-  evalTitle: "تقييم الترياج",
+  evalTitle: "دقة فرز البلاغات",
   evalNone: "لم يتم التقييم بعد",
   evalSmall: "بيانات غير كافية",
   evalOnN: "على",
@@ -56,7 +65,7 @@ const T = {
   evalLlmOff: "الوكيل غير مفعّل في هذا التشغيل",
   evalLabelPrefix: "التصنيف:",
   evalLabelHuman: "بشري",
-  evalLabelAI: "آلي",
+  evalLabelAI: "نموذجين ذكاء اصطناعي مستقلين",
   evalMethodNote: "راجع طريقة التقييم",
   evalMethodDoc: "docs/13-eval-method.md",
   evalKappaPrefix: "اتفاق المُصنِّفَين",
@@ -537,13 +546,103 @@ function renderTrace(trace, upto) {
   const steps = Array.isArray(trace) ? trace.slice(0, upto === undefined ? trace.length : upto) : [];
   for (const step of steps) {
     const li = el("li", "trace-step");
-    li.appendChild(el("span", "trace-tool", T.traceTools[step.tool] || String(step.tool)));
-    li.appendChild(el("span", null, " — "));
-    li.appendChild(el("bdi", null, String(step.result_summary || "")));
+    renderTraceStep(li, step);
     list.appendChild(li);
   }
   list.scrollTop = list.scrollHeight;
   document.getElementById("trace-empty").hidden = steps.length > 0;
+}
+
+/* Muted bidi-isolated id inside Arabic sentences. */
+function traceId(text) {
+  return el("bdi", "trace-id", String(text));
+}
+
+function stationNameAr(stationId) {
+  const props = state.stationPropsById.get(stationId);
+  return (props && props.name_ar) || String(stationId);
+}
+
+/* Each known tool renders an Arabic sentence from its structured fields;
+ * anything unknown falls back to the raw result_summary. */
+function renderTraceStep(li, step) {
+  const tool = step.tool;
+  const args = step.args && typeof step.args === "object" ? step.args : {};
+  const summary = String(step.result_summary || "");
+
+  if (tool === "catchment_of" && args.report_id) {
+    const report = state.reports.find((r) => r.id === args.report_id);
+    const catchmentId = (report && report.catchment_id) || null;
+    li.appendChild(el("span", null, T.traceReport + " "));
+    li.appendChild(traceId(args.report_id));
+    if (catchmentId) {
+      li.appendChild(el("span", null, " ← " + T.traceCatchment + " "));
+      li.appendChild(traceId(catchmentId));
+      const cprops = state.catchmentPropsById.get(catchmentId);
+      const stationId = cprops && cprops.station_id;
+      if (stationId) li.appendChild(el("span", null, " (" + stationNameAr(stationId) + ")"));
+    } else {
+      li.appendChild(el("span", null, ": " + T.traceNoCatchment));
+    }
+    return;
+  }
+
+  if (tool === "station_status" && args.station_id) {
+    const m = summary.match(/(\d+)\s+of\s+(\d+)/);
+    li.appendChild(el("span", null, stationNameAr(args.station_id) + ": "));
+    if (m) {
+      li.appendChild(el("span", null, fmtNum(Number(m[1])) + " من " + fmtNum(Number(m[2])) + " " + T.traceDrains));
+    } else {
+      li.appendChild(traceId(args.station_id));
+    }
+    return;
+  }
+
+  if (tool === "stations_upstream_of" && args.station_id) {
+    const m = summary.match(/\[(.*)\]/);
+    li.appendChild(el("span", null, stationNameAr(args.station_id) + ": " + T.traceUpstream + " "));
+    const ids = m
+      ? m[1].split(",").map((s) => s.trim().replace(/^['"]|['"]$/g, "")).filter(Boolean)
+      : null;
+    if (ids === null) {
+      li.appendChild(el("bdi", null, summary));
+    } else if (ids.length === 0) {
+      li.appendChild(el("span", null, T.traceNone));
+    } else {
+      ids.forEach((sid, i) => {
+        if (i > 0) li.appendChild(el("span", null, "، "));
+        const props = state.stationPropsById.get(sid);
+        if (props && props.name_ar) li.appendChild(el("span", null, props.name_ar + " "));
+        li.appendChild(traceId(sid));
+      });
+    }
+    return;
+  }
+
+  if (tool === "guardrail") {
+    li.appendChild(el("span", null, T.traceGuardrail + " "));
+    if (args.rejected_station) {
+      li.appendChild(el("span", null, stationNameAr(args.rejected_station) + " "));
+      li.appendChild(traceId(args.rejected_station));
+    } else {
+      li.appendChild(el("bdi", null, summary));
+    }
+    return;
+  }
+
+  if (tool === "get_reports") {
+    li.appendChild(el("span", null, T.traceReportsRead + " " + fmtNum(state.reports.length)));
+    return;
+  }
+
+  if (tool === "submit_diagnosis" && args.hypothesis) {
+    li.appendChild(el("span", null, T.traceSubmit + " " + (T.hypothesis[args.hypothesis] || String(args.hypothesis))));
+    return;
+  }
+
+  li.appendChild(el("span", "trace-tool", T.traceTools[tool] || String(tool)));
+  li.appendChild(el("span", null, " — "));
+  li.appendChild(el("bdi", null, summary));
 }
 
 function formatExplanation(text) {
