@@ -11,9 +11,8 @@ On `/`, set the hazard and resources, click **Start Simulation**, and watch the 
 
 ## Driving it with simulate.sh
 `scripts/simulate.sh "$RUN_DIR" "$EVID"`. This uses the public `POST /api/v1/simulate` plus polling, the same calls the UI makes.
-Proof (verified 2026-12-08 with an invalid key): `status completed`, 7 events (1 EPICENTER_IMPACT, 3 CRITICAL_BATTERY, 3 RECOVERY_COMPLETED), 6 events carry `agent_debate_log`. `api.log` shows the `fell back to deterministic` warnings.
+Proof (verified 2026-12-09 with no key): `status completed`, 7 events (1 EPICENTER_IMPACT, 3 CRITICAL_BATTERY, 3 RECOVERY_COMPLETED), 6 events carry `agent_debate_log`. `api.log` shows the `no GROQ_API_KEY, using deterministic fallback` warnings.
 
 ## Gotchas
-- A missing `GROQ_API_KEY` returns 500 (known bug). Use an invalid key for fallback runs.
-- The rate limit is 3 per minute.
-- Trace persistence fails if the DB URL lacks `sslmode=disable`.
+- A missing or rejected `GROQ_API_KEY` takes the deterministic fallback; the simulation still completes.
+- The rate limit is 20 per minute by default (`SIMULATE_RATE_LIMIT`).

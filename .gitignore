@@ -12,6 +12,7 @@ __pycache__/
 # Generated Simulation Traces & OSMnx Cache
 data/trace_*.json
 data/latest_trace.json
+data/*.db
 cache/
 backend/cache/
 .env

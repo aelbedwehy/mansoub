@@ -90,10 +90,8 @@ async def determine_epicenter(
     """
     groq_api_key = os.getenv("GROQ_API_KEY")
     if not groq_api_key:
-        raise ValueError(
-            "GROQ_API_KEY environment variable is missing. "
-            "Please define GROQ_API_KEY in your .env file or environment."
-        )
+        print("[WARNING] determine_epicenter: no GROQ_API_KEY, using deterministic fallback")
+        return _fallback_epicenter_by_trajectory(trajectory, available_nodes)
 
     safe_disaster = _sanitize_untrusted_llm_input(disaster_type, max_len=80)
     safe_magnitude = _sanitize_untrusted_llm_input(magnitude, max_len=100)
@@ -1733,12 +1731,8 @@ async def evaluate_batch_failures(
     if not failing_nodes_batch:
         return []
 
-    groq_api_key = os.getenv("GROQ_API_KEY")
-    if not groq_api_key:
-        raise ValueError(
-            "GROQ_API_KEY environment variable is missing. "
-            "Please define GROQ_API_KEY in your .env file or environment."
-        )
+    if not os.getenv("GROQ_API_KEY"):
+        print("[WARNING] evaluate_batch_failures: no GROQ_API_KEY, using deterministic fallback")
 
     budget_val = max(0.0, float(remaining_budget))
     crews_val = max(0, int(remaining_crews))

@@ -141,9 +141,15 @@ def get_real_client_ip(request: Request) -> str:
 # Task 1: Initialize SlowAPI Limiter
 limiter = Limiter(key_func=get_real_client_ip)
 
+SIMULATE_RATE_LIMIT: str = os.getenv("SIMULATE_RATE_LIMIT") or "20/minute"
+
 
 async def ensure_default_admin() -> None:
-    """Creates the default admin user if the users table is empty."""
+    """Creates the admin user only when ADMIN_PASSWORD is set (no default password)."""
+    password = os.getenv("ADMIN_PASSWORD")
+    if not password:
+        print("[AUTH] ADMIN_PASSWORD not set — skipping admin creation")
+        return
     try:
         async with AsyncSessionLocal() as session:
             result = await session.execute(select(User).where(User.is_admin.is_(True)))
@@ -151,7 +157,6 @@ async def ensure_default_admin() -> None:
                 return
 
             username = os.getenv("ADMIN_USERNAME", "admin")
-            password = os.getenv("ADMIN_PASSWORD", "weatherfall")
             admin = User(
                 username=username,
                 hashed_password=hash_password(password),
@@ -160,40 +165,22 @@ async def ensure_default_admin() -> None:
             )
             session.add(admin)
             await session.commit()
-            print(f"[AUTH] Default admin user created — username='{username}'")
-            print(f"[AUTH] Change the password by setting ADMIN_PASSWORD in your .env file.")
+            print(f"[AUTH] Admin user created — username='{username}'")
     except Exception as exc:
         print(f"[AUTH] Could not ensure default admin: {exc}")
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """Ensure database tables, hierarchical capacity columns, and Climate Justice SVI/population columns exist on startup."""
+    """Ensure database tables exist on startup. Failures are logged, never swallowed."""
     try:
         await init_db()
-        from sqlalchemy import text
-        try:
-            from .database import engine
-        except ImportError:
-            from database import engine
-        async with engine.begin() as conn:
-            await conn.execute(text("ALTER TABLE nodes ADD COLUMN IF NOT EXISTS tier VARCHAR(30) DEFAULT 'Secondary';"))
-            await conn.execute(text("ALTER TABLE nodes ADD COLUMN IF NOT EXISTS capacity INTEGER DEFAULT 3;"))
-            await conn.execute(
-                text("ALTER TABLE nodes ADD COLUMN IF NOT EXISTS battery_backup_hours DOUBLE PRECISION DEFAULT 24.0;")
-            )
-            await conn.execute(
-                text("ALTER TABLE nodes ADD COLUMN IF NOT EXISTS social_vulnerability_index DOUBLE PRECISION DEFAULT 0.5;")
-            )
-            await conn.execute(
-                text("ALTER TABLE nodes ADD COLUMN IF NOT EXISTS population_served INTEGER DEFAULT 25000;")
-            )
-    except Exception:
-        pass
+    except Exception as exc:
+        print(f"[STARTUP] init_db failed: {exc}")
     try:
         await ensure_default_admin()
-    except Exception:
-        pass
+    except Exception as exc:
+        print(f"[STARTUP] ensure_default_admin failed: {exc}")
     yield
 
 
@@ -1470,7 +1457,7 @@ def _compute_knapsack_capacity_value(graph: nx.DiGraph, node_name: str, node_typ
 
 
 @app.post("/api/v1/simulate", response_model=SimulationDispatchResponse)
-@limiter.limit("3/minute")
+@limiter.limit(SIMULATE_RATE_LIMIT)
 async def simulate_cascade(
     request: Request,
     sim_request: SimulationRequest,

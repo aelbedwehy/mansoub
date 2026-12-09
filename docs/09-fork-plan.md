@@ -98,10 +98,10 @@ We ran the fork locally (Python 3.12 venv via `uv`, a throwaway Postgres on :543
 - The UI renders: Miami map, control panel, timeline and Intro.js tour.
 - A simulation runs end-to-end through the in-process fallback worker: 7 events (1 `EPICENTER_IMPACT`, 3 `CRITICAL_BATTERY`, 3 `RECOVERY_COMPLETED`), and 6 of them carry an agent debate log.
 
-**Bugs found, to fix first:**
-1. If `GROQ_API_KEY` is **missing**, the simulation fails with a 500 error. The deterministic fallback only works when the key is present but rejected (for example a 401). The fix is to treat a missing key as "use fallback".
-2. Saving the trace to Postgres fails locally with "rejected SSL upgrade", because `prepare_asyncpg_url` forces SSL. This goes away once we switch to SQLite.
-3. Rate limit: `/api/v1/simulate` allows 3 requests per minute. Raise it for demo recording.
+**Bugs found, to fix first (all fixed by `clean-base`, verified 2026-12-09):**
+1. ~~If `GROQ_API_KEY` is **missing**, the simulation fails with a 500 error.~~ Fixed: a missing key now takes the same deterministic fallback as a rejected key.
+2. ~~Saving the trace to Postgres fails locally with "rejected SSL upgrade", because `prepare_asyncpg_url` forces SSL.~~ Fixed: SQLite is the default (no server, no SSL); Postgres honours the URL's `sslmode`.
+3. ~~Rate limit: `/api/v1/simulate` allows 3 requests per minute.~~ Fixed: raised to 20/minute via `SIMULATE_RATE_LIMIT` for demo recording.
 
 **Local run:**
 ```

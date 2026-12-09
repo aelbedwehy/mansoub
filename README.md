@@ -6,6 +6,15 @@ The project was inspired by the 2 December 2026 flood in the Fifth Settlement, w
 
 **Built on [WeatherFall](https://github.com/roberto3554/WeatherFall) (MIT; see `LICENSE`).** Upstream history is kept, and the remote is named `upstream`. The original README is in [docs/upstream-weatherfall-README.md](docs/upstream-weatherfall-README.md).
 
+## Run locally
+
+```
+uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r backend/requirements.txt
+cd backend && ../.venv/bin/uvicorn main:app --port 8010
+```
+
+No database, Redis, or LLM key needed: data goes to `data/mansoub.db`, simulations run in-process, and a missing `GROQ_API_KEY` takes the deterministic fallback.
+
 ## Read in this order
 
 | File | What |

@@ -1,7 +1,9 @@
 import os
 from collections.abc import AsyncGenerator
+from pathlib import Path
 from urllib.parse import urlparse, urlunparse, parse_qs, urlencode
 
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -24,6 +26,7 @@ def prepare_asyncpg_url(raw_url: str) -> tuple[str, dict]:
 
     # Normaliza el prefijo del driver
     url = raw_url.replace("postgresql://", "postgresql+asyncpg://", 1)
+    url = url.replace("postgres://", "postgresql+asyncpg://", 1)
 
     parsed = urlparse(url)
     query_params = parse_qs(parsed.query)
@@ -53,12 +56,13 @@ def prepare_asyncpg_url(raw_url: str) -> tuple[str, dict]:
     return new_url, connect_args
 
 
-RAW_DATABASE_URL: str = os.getenv(
-    "DATABASE_URL",
-    "postgresql+asyncpg://weatherfall:weatherfall_pass@localhost:5433/weatherfall_db",
-)
+def _default_sqlite_url() -> str:
+    """Local SQLite file under the repo data/ directory (no external DB needed)."""
+    data_dir = Path(__file__).resolve().parent.parent / "data"
+    return f"sqlite+aiosqlite:///{data_dir / 'mansoub.db'}"
 
-DATABASE_URL, CONNECT_ARGS = prepare_asyncpg_url(RAW_DATABASE_URL)
+
+RAW_DATABASE_URL: str = os.getenv("DATABASE_URL") or _default_sqlite_url()
 
 POOL_SIZE: int = int(os.getenv("DB_POOL_SIZE", "20"))
 MAX_OVERFLOW: int = int(os.getenv("DB_MAX_OVERFLOW", "10"))
@@ -66,16 +70,28 @@ POOL_TIMEOUT: int = int(os.getenv("DB_POOL_TIMEOUT", "30"))
 POOL_RECYCLE: int = int(os.getenv("DB_POOL_RECYCLE", "300"))
 
 
-engine: AsyncEngine = create_async_engine(
-    DATABASE_URL,
-    echo=False,
-    pool_pre_ping=True,
-    pool_size=POOL_SIZE,
-    max_overflow=MAX_OVERFLOW,
-    pool_timeout=POOL_TIMEOUT,
-    pool_recycle=POOL_RECYCLE,
-    connect_args=CONNECT_ARGS,
-)
+def _create_engine() -> AsyncEngine:
+    """Selects the driver by URL scheme: Postgres keeps asyncpg+pooling, SQLite gets a busy timeout."""
+    if RAW_DATABASE_URL.startswith(("postgresql", "postgres://")):
+        database_url, connect_args = prepare_asyncpg_url(RAW_DATABASE_URL)
+        return create_async_engine(
+            database_url,
+            echo=False,
+            pool_pre_ping=True,
+            pool_size=POOL_SIZE,
+            max_overflow=MAX_OVERFLOW,
+            pool_timeout=POOL_TIMEOUT,
+            pool_recycle=POOL_RECYCLE,
+            connect_args=connect_args,
+        )
+    return create_async_engine(
+        RAW_DATABASE_URL,
+        echo=False,
+        connect_args={"timeout": 30},
+    )
+
+
+engine: AsyncEngine = _create_engine()
 
 
 AsyncSessionLocal = async_sessionmaker(
@@ -101,5 +117,10 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 async def init_db() -> None:
     """Creates all database tables registered on Base.metadata if they do not exist."""
+    if RAW_DATABASE_URL.startswith("sqlite"):
+        db_file = make_url(RAW_DATABASE_URL).database or ""
+        parent = os.path.dirname(db_file)
+        if db_file and db_file != ":memory:" and parent:
+            os.makedirs(parent, exist_ok=True)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)

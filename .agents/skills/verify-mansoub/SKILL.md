@@ -13,11 +13,12 @@ Surface: a web UI served by FastAPI (`/`, `/admin`, `/login`) and its JSON API (
 RUN_DIR=$(.agents/skills/verify-mansoub/scripts/launch.sh | tail -1)
 ```
 
-- Creates `/tmp/verify-mansoub.XXXX` with its own Postgres (port `PG_PORT`, default 5434) and starts uvicorn on `API_PORT` (default 8020). Both ports are refused if they are busy, so an instance the user is running stays untouched.
-- **Ready means usable:** `/api/v1/topology` returns at least one node. The startup lifespan creates the tables and seeds the graph.
+- Creates `/tmp/verify-mansoub.XXXX` with its own SQLite file (`$RUN_DIR/mansoub.db`) and starts uvicorn on `API_PORT` (default 8020). The port is refused if it is busy, so an instance the user is running stays untouched.
+- **Ready means usable:** `/api/v1/topology` returns at least one node. The startup lifespan creates the tables; the Command Center falls back to the static graph on an empty database.
 - **First run** creates `.venv` with Python 3.12 via `uv` if it is missing. The machine default is Python 3.15, which lacks wheels for some dependencies.
-- **LLM:** `GROQ_API_KEY` defaults to an invalid key, so every agent takes its deterministic fallback and runs are reproducible. Export a real key before `launch.sh` to exercise the live LLM path. Never use a missing key: it currently crashes the simulation with a 500 (see Gotchas).
+- **LLM:** `GROQ_API_KEY` is unset on purpose, so every agent takes its deterministic fallback and runs are reproducible. Set `LIVE_LLM=1` (with `GROQ_API_KEY` exported) before `launch.sh` to exercise the live LLM path.
 - **Redis:** `REDIS_URL` points at a closed port, so simulations run in the in-process fallback worker. No Redis or Celery is needed.
+- **Postgres:** set `DATABASE_URL` to a Postgres URL to exercise the hosted-DB path (an empty `DATABASE_URL` still falls back to the per-run SQLite file); local Postgres needs `?sslmode=disable`.
 
 ## Doctor (read-only, run first when anything looks off)
 
@@ -36,7 +37,7 @@ This checks that the API pid is alive, that the pid owns the port, the topology 
 | Raw API | `source "$RUN_DIR/env"; curl -s "$API/api/v1/topology"`, `/api/v1/topology/validate`, `/api/v1/nodes`, `/api/v1/edges`, `/api/v1/config/map` |
 
 - **Simulate payload fields:** `disaster_type`, `magnitude` (`L1`–`L5`), `disaster_direction`, `emergency_budget`, `active_repair_crews`.
-- **Rate limit:** `/api/v1/simulate` allows 3 requests per minute per IP, so space out repeated runs.
+- **Rate limit:** `/api/v1/simulate` allows 20 requests per minute per IP by default (`SIMULATE_RATE_LIMIT`), so repeated runs in one session are fine.
 - **Browser actions** (clicking Start Simulation, watching the timeline): use headless Chrome through a CDP script, or Obscura with `OBSCURA_ALLOW_PRIVATE_NETWORK=1`. Obscura refuses localhost by default.
 - **Stable handles:** element ids in `frontend/index.html`. Prefer ids over coordinates.
 - **Feature map:** see `features/README.md`. Cover every entry the change touches.
@@ -61,12 +62,10 @@ cp "$RUN_DIR/api.log" "$EVID/api.log"   # before cleanup
 .agents/skills/verify-mansoub/scripts/cleanup.sh "$RUN_DIR"
 ```
 
-This kills only the pid launch.sh recorded, stops only that Postgres data dir, and deletes the run dir. It refuses any path that is not `/tmp/verify-mansoub.*`. Evidence in `verification/evidence/` is kept.
+This kills only the pid launch.sh recorded and deletes the run dir. It refuses any path that is not `/tmp/verify-mansoub.*`. Evidence in `verification/evidence/` is kept.
 
 ## Gotchas
 
-- **Missing key crash:** a missing `GROQ_API_KEY` makes `determine_epicenter` raise, and the simulation status returns 500. Always set a key, even an invalid one. This is a known bug, planned for fix in the clean-base change.
-- **Forced SSL:** `backend/database.py` forces `ssl=require` unless the URL carries `sslmode`. Local Postgres needs `?sslmode=disable`, which launch.sh sets.
 - **Seed:** the seed is still Miami (`backend/seed_data.py`). After the New Cairo seed lands, update the expected counts in `features/`.
 
 ## Maintenance
