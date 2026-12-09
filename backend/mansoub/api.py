@@ -9,6 +9,7 @@ import asyncio
 import json
 import os
 import re
+from concurrent.futures import ThreadPoolExecutor
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
@@ -77,9 +78,16 @@ def _with_explanation(diagnosis: dict, triaged: list) -> dict:
     return plan_out
 
 
+def _triage_batch(resolved: list) -> list:
+    """Triage reports concurrently; ``map`` preserves input order, so results match sequential runs."""
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        return list(pool.map(lambda pair: triage(pair[1], report_id=pair[0]), resolved))
+
+
 def _diagnose_sync(items: list) -> dict:
     """Sync diagnose pipeline; endpoints run it in a worker thread (never the event loop)."""
-    triaged = [triage(text, report_id=rid or f"report-{i}") for i, (rid, text) in enumerate(items)]
+    resolved = [(rid or f"report-{i}", text) for i, (rid, text) in enumerate(items)]
+    triaged = _triage_batch(resolved)
     diagnosis = diagnose_agent(triaged)
     return {"triaged": triaged, "diagnosis": diagnosis, "plan": _with_explanation(diagnosis, triaged)}
 
@@ -90,12 +98,10 @@ def _replay_sync(incident_id: str) -> dict:
         incident = load_incident(incident_id)
     except FileNotFoundError:
         raise HTTPException(status_code=404, detail=f"unknown incident: {incident_id}") from None
-    triaged = []
-    reports_out = []
-    for i, report in enumerate(incident.get("reports", [])):
-        result = triage(report.get("text", ""), report_id=report.get("id") or f"report-{i}")
-        triaged.append(result)
-        reports_out.append({**report, "triage": result})
+    reports = incident.get("reports", [])
+    resolved = [(report.get("id") or f"report-{i}", report.get("text", "")) for i, report in enumerate(reports)]
+    triaged = _triage_batch(resolved)
+    reports_out = [{**report, "triage": result} for report, result in zip(reports, triaged)]
     diagnosis = diagnose_agent(triaged)
     return {
         "incident": incident_id,

@@ -207,3 +207,37 @@ def test_network_detail_returns_files_when_present(monkeypatch, tmp_path):
     body = response.json()
     assert body["pipes"] == detail
     assert body["manholes"] == manholes
+
+
+def test_replay_triage_runs_concurrently(monkeypatch):
+    monkeypatch.setenv("MANSOUB_DATA_DIR", FIXTURE_DIR)
+    monkeypatch.setenv("LLM_API_KEY", "test-key")
+    monkeypatch.setenv("LLM_MODEL", "test-model")
+    monkeypatch.setenv("LLM_CACHE_MODE", "off")
+
+    def _slow_chat(messages, tools=None, json_mode=False, timeout_s=None):
+        time.sleep(0.3)
+        raise LLMUnavailable("slow test double")
+
+    import mansoub.diagnosis as diagnosis_mod
+    import mansoub.dispatch as dispatch_mod
+
+    monkeypatch.setattr(triage_mod, "chat", _slow_chat)
+    monkeypatch.setattr(diagnosis_mod, "chat", _slow_chat)
+    monkeypatch.setattr(dispatch_mod, "chat", _slow_chat)
+    from main import app as _app  # noqa: F401 — fully initialise main before mansoub.api
+    from mansoub.api import _replay_sync
+    from mansoub.data import load_incident
+    from mansoub.triage import triage
+
+    incident = load_incident("2026-12-02")
+    started = time.monotonic()
+    result = _replay_sync("2026-12-02")
+    elapsed = time.monotonic() - started
+    assert elapsed < 1.5
+
+    baseline = [
+        triage(report.get("text", ""), report_id=report.get("id") or f"report-{i}")
+        for i, report in enumerate(incident.get("reports", []))
+    ]
+    assert [entry["triage"] for entry in result["reports"]] == baseline
