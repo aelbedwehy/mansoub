@@ -1,0 +1,36 @@
+# Build-scoped ignore file for `docker build -f deploy/Dockerfile .`
+# (BuildKit prefers <Dockerfile>.dockerignore over the context-root
+# .dockerignore when the Dockerfile lives outside the root.)
+#
+# It mirrors the root .dockerignore EXCEPT that data/ IS included: the
+# public demo bakes in incidents + the eval template. Still excluded from
+# the image: local SQLite files, raw eval labels (posts.csv), trace dumps,
+# secrets, VCS history, and caches.
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+__pycache__/
+*.py[cod]
+*$py.class
+*.sqlite
+*.db
+data/*.db
+data/eval/posts.csv
+data/trace_*.json
+data/latest_trace.json
+data/raw/
+letsencrypt/
+acme.json
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+cache/
+backend/cache/
+node_modules/
+*.tif
+.DS_Store
+verification/evidence/
+data/llm_cache/*
+!data/llm_cache/demo/

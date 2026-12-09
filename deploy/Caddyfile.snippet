@@ -1,0 +1,27 @@
+# Mansoub public demo — paste into the existing Caddyfile on the VPS,
+# replace mansoub.example with the real domain, then `caddy reload`.
+# The app listens on loopback only (127.0.0.1:8095); Caddy terminates TLS.
+#
+# NOTE on CSP hosts: besides the required CDNs below, the frontend also
+# loads Esri tiles (server.arcgisonline.com) and queries overpass-api.de.
+# Both are allow-listed; remove them if you want a stricter policy (the
+# dark/light base map and OSM search will degrade gracefully).
+
+mansoub.example {
+	# Replace with your contact email for ACME reminders (optional).
+	# tls you@example.com
+
+	reverse_proxy 127.0.0.1:8095
+
+	encode gzip
+
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self' unpkg.com cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' unpkg.com fonts.googleapis.com cdnjs.cloudflare.com; font-src 'self' fonts.gstatic.com; img-src 'self' data: *.basemaps.cartocdn.com server.arcgisonline.com; connect-src 'self' overpass-api.de; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		-Server
+	}
+}
