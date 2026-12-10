@@ -114,7 +114,7 @@ Source: `docs/11-drainage-network-research.md`. Follow its Recommendation sectio
 2. **Bounding box.** lon 31.415–31.525, lat 30.005–30.065, about 70.7 km². Overpass goes through `https://lz4.overpass-api.de/api`, because overpass-api.de banned this machine. `network_type="drive"`. Split edges longer than 60 m to make manhole nodes. Smooth elevations with a 3×3 median on the DEM, or the neighbour median on the nodes.
 3. **Stations.**
    - The base count is `k = round(30 × area_km² / 250)`, which is 8 for this box. Pick the k sinks with a greedy spread over the largest contributing areas.
-   - **Force `LS-CITY-CENTER`** to be the street node nearest `30.0274, 31.4681` (district verified, position assumed, 12 pumps sourced), and count it as one of the k.
+   - **Force `LS-CITY-CENTER`** to the lowest street node within 1.0 km of `30.0274, 31.4681` (a lift station sits at a terrain low, not at an office; district verified, position assumed, 12 pumps sourced), and count it as one of the k. Record miss distance, ground elevation and elevation percentile.
    - Then walk each gravity line from its upstream end. **Insert an extra lift station wherever the invert depth would exceed 6.0 m** (min cover 1.0 m), and restart the line at minimum depth. Extra stations get ids `LS-X01…`.
    - Record k, the extra-station count, and the formula in the manifest.
 4. **Routing and catchments.**
@@ -131,5 +131,6 @@ Source: `docs/11-drainage-network-research.md`. Follow its Recommendation sectio
    - Check that `LM-AUC`, `LM-POLICE-SOUTH` and `LM-PROS` are hydraulically upstream of `LS-CITY-CENTER`, either directly or through the `downstream_id` chain.
    - Also report `LM-MOST` and `LM-HOSPITAL`, which are single-source.
    - No merging, and no hand edits. On failure, write the outputs with `footprint_check.pass: false` and stop for a human decision.
-7. **Diagnosis compatibility.** `incident-diagnosis` is being updated to attribute reports to every station on their downstream chain, and to pick the **most upstream station common to ≥ 60% of the located reports**. An upstream footprint is therefore enough. The reports do not need to share one catchment.
-8. **Station ids.** `LS-CITY-CENTER`, then `LS-D01…` for the other terrain sinks and `LS-X01…` for the depth-rule stations. The treatment plant stays `TP-MAIN`.
+7. **Assimilated calibration (approved 2026-12-10; see spec).** When the terrain-only check fails but the official account (Youm7 + Masrawy: the City Center blockage flooded those three areas) is confirmed by a human, the generator reroutes exactly the serving lift stations through `LS-CITY-CENTER` (force mains re-run along the shortest street path and re-sized from station peak flow; acyclicity asserted). The terrain-only result is kept verbatim as `manifest.footprint_check_uncalibrated`; the rerouted stations and force mains carry `provenance: calibrated`. Wording: "drains through City Center", never "flooded by backflow" (AUC and the Prosecutor area sit 50+ m above the station, so their flooding was local runoff with no outlet).
+8. **Diagnosis compatibility.** `incident-diagnosis` is being updated to attribute reports to every station on their downstream chain, and to pick the **most upstream station common to ≥ 60% of the located reports**. An upstream footprint is therefore enough. The reports do not need to share one catchment.
+9. **Station ids.** `LS-CITY-CENTER`, then `LS-D01…` for the other terrain sinks and `LS-X01…` for the depth-rule stations. The treatment plant stays `TP-MAIN`.

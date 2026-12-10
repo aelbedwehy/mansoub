@@ -97,7 +97,7 @@ def _validate(stations: list, catchments: list, landmarks: list) -> None:
         for feature in catchments:
             geom = feature.get("geometry") or {}
             coords = geom.get("coordinates") or []
-            if coords and point_in_polygon(landmark.get("lon"), landmark.get("lat"), coords[0]):
+            if coords and point_in_polygon(landmark.get("lon"), landmark.get("lat"), coords[0], coords[1:]):
                 hits += 1
         if hits != 1 and not landmark.get("outside_network"):
             print(f"[WARNING] landmark {landmark.get('id')} lies in {hits} catchments (expected exactly 1)")

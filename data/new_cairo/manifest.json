@@ -1,13 +1,5 @@
 {
  "boundary_ties": {
-  "LM-CONCORD": [
-   "C-CITY-CENTER-6",
-   "C-D01"
-  ],
-  "LM-MOST": [
-   "C-CITY-CENTER-6",
-   "C-D01"
-  ],
   "rule": "lowest catchment id"
  },
  "calibrated_to": "Youm7 + Masrawy 2026-12-02",
@@ -20,55 +12,60 @@
   ],
   "stations_rerouted": [
    "LS-D01",
-   "LS-D02",
-   "LS-D04"
+   "LS-D05",
+   "LS-D06"
   ],
+  "supported_by": {
+   "finding": "real New Cairo pump stations cascade station-to-station (lowest districts first, via Markaz El-Madena, to a treatment plant higher than the city), so routing stations through LS-CITY-CENTER matches the documented pattern (sec. 3.3, Fig. 11a)",
+   "source": "https://doi.org/10.3390/w14152430"
+  },
   "uncalibrated_result": "fail"
  },
  "capacity_exceeded_segments": [],
  "counts": {
-  "catchments": 67,
+  "catchments": 36,
   "extra_stations": 0,
-  "landmarks": 31,
+  "landmarks": 23,
   "lift_stations": 8,
-  "manholes": 12446,
-  "pipes": 471,
-  "pipes_detail": 19051,
+  "manholes": 12684,
+  "pipes": 297,
+  "pipes_detail": 12676,
   "stations": 9,
-  "street_nodes": 32267,
-  "street_segments": 38318,
+  "street_nodes": 21369,
+  "street_segments": 25519,
   "terrain_stations": 8
  },
  "engineering_rules": [
   "sewers run along street centrelines (standard practice; SWMManywhere/Pysewer topology rule)",
   "flow follows the downhill-weighted shortest path to the assigned station (steepest-descent neighbour)",
-  "manholes at every junction and every <=60 m (SWMManywhere 60 m V; Ten States <=120/150 m verified)",
+  "manholes at every junction and every emitted pipe run endpoint (Ten States <=120/150 m verified)",
   "diameters never decrease downstream (standard practice, enforced)",
   "slope >= minimum for the diameter; the invert is deepened to achieve it (ECP-1998 scan + Manning calc)",
-  "minimum cover 1.0 m (assumed); invert deeper than 6.0 m inserts a lift station (Pysewer tmax V)",
-  "force mains sized from station peak flow at 1.5-2.0 m/s (Hassan 2.1-2.3 verified)",
-  "footprint means drains through City Center, not flooded by its backflow (AUC/PROS sit 30-55 m above it)"
+  "minimum cover = 1.0 m + local diameter so the crown stays buried (assumed); invert deeper than 6.0 m inserts a lift station (Pysewer tmax V)",
+  "force mains sized from cumulative upstream + local station peak flow at 1.5-2.0 m/s (Hassan 2.1-2.3 verified)",
+  "footprint means drains through City Center, not flooded by its backflow (AUC/PROS sit 30-55 m above it)",
+  "display compaction: pipes_detail merges collinear consecutive same-diameter runs (<=120/150 m); every run endpoint has a manhole"
  ],
  "footprint_check": {
   "LM-AUC": {
    "chain": [
-    "LS-D01",
+    "LS-D05",
     "LS-CITY-CENTER",
     "TP-MAIN"
    ],
    "delta_to_city_m": 70.15,
    "ground_m": 322.04,
-   "station": "LS-D01",
+   "station": "LS-D05",
    "upstream_of_city_center": true
   },
   "LM-HOSPITAL": {
    "chain": [
-    "LS-D05",
+    "LS-D02",
     "TP-MAIN"
    ],
    "delta_to_city_m": 8.07,
    "ground_m": 259.96,
-   "station": "LS-D05",
+   "station": "LS-D02",
    "upstream_of_city_center": false
   },
   "LM-MOST": {
@@ -83,24 +80,24 @@
   },
   "LM-POLICE-SOUTH": {
    "chain": [
-    "LS-D02",
+    "LS-D06",
     "LS-CITY-CENTER",
     "TP-MAIN"
    ],
    "delta_to_city_m": -17.07,
    "ground_m": 234.82,
-   "station": "LS-D02",
+   "station": "LS-D06",
    "upstream_of_city_center": true
   },
   "LM-PROS": {
    "chain": [
-    "LS-D04",
+    "LS-D01",
     "LS-CITY-CENTER",
     "TP-MAIN"
    ],
    "delta_to_city_m": 51.24,
    "ground_m": 303.13,
-   "station": "LS-D04",
+   "station": "LS-D01",
    "upstream_of_city_center": true
   },
   "pass": true
@@ -108,22 +105,22 @@
  "footprint_check_uncalibrated": {
   "LM-AUC": {
    "chain": [
-    "LS-D01",
+    "LS-D05",
     "TP-MAIN"
    ],
    "delta_to_city_m": 70.15,
    "ground_m": 322.04,
-   "station": "LS-D01",
+   "station": "LS-D05",
    "upstream_of_city_center": false
   },
   "LM-HOSPITAL": {
    "chain": [
-    "LS-D05",
+    "LS-D02",
     "TP-MAIN"
    ],
    "delta_to_city_m": 8.07,
    "ground_m": 259.96,
-   "station": "LS-D05",
+   "station": "LS-D02",
    "upstream_of_city_center": false
   },
   "LM-MOST": {
@@ -138,27 +135,27 @@
   },
   "LM-POLICE-SOUTH": {
    "chain": [
-    "LS-D02",
+    "LS-D06",
     "TP-MAIN"
    ],
    "delta_to_city_m": -17.07,
    "ground_m": 234.82,
-   "station": "LS-D02",
+   "station": "LS-D06",
    "upstream_of_city_center": false
   },
   "LM-PROS": {
    "chain": [
-    "LS-D04",
+    "LS-D01",
     "TP-MAIN"
    ],
    "delta_to_city_m": 51.24,
    "ground_m": 303.13,
-   "station": "LS-D04",
+   "station": "LS-D01",
    "upstream_of_city_center": false
   },
   "pass": false
  },
- "generated_at": "2026-12-10T01:23:14+00:00",
+ "generated_at": "2026-12-10T14:36:13+00:00",
  "generator": "mansoub-new-cairo-network",
  "inputs": {
   "bbox": [
@@ -174,6 +171,7 @@
    "https://overpass.kumi.systems/api"
   ],
   "overpass_used_tp_hospitals": "https://lz4.overpass-api.de/api",
+  "served_area_km2": 63.66,
   "streets": "OpenStreetMap via osmnx graph_from_bbox (drive); fallback Geofabrik egypt-latest.osm.pbf, bbox clip",
   "streets_via": "cache",
   "study_area": "bbox",
@@ -201,7 +199,7 @@
   "city_anchor_miss_m": 995.5,
   "city_basis": "station at the terrain low point nearest the City Center district (assumed); district anchor page V, exact position U",
   "city_elev_m": 251.89,
-  "city_elev_percentile": 0.426,
+  "city_elev_percentile": 0.419,
   "design_basis": "sanitary peak: Q = PF*Qavg_share + infiltration (ECP/Harmon PF; ECP 1998 scan; current edition unverified). Storm Q reported only as rain/capacity ratio.",
   "diameter_basis": "Pysewer defaults (V); min 200 mm per Ten States 33.1 (verified)",
   "diameter_steps_mm": [
@@ -216,7 +214,7 @@
    1500
   ],
   "extra_depth_stations": 0,
-  "force_mains": "sized from station peak flow at 1.5-2.0 m/s, rounded up (Hassan reports 2.1-2.3; assumed)",
+  "force_mains": "sized from cumulative upstream + local station peak flow at 1.5-2.0 m/s, rounded up (Hassan reports 2.1-2.3; assumed)",
   "infiltration_basis": "ECP 1998 scan range 24-95; use 50",
   "infiltration_m3_day_km": 50.0,
   "k": 8,
@@ -249,102 +247,48 @@
   "velocity_basis": "v>=0.75 m/s D<=700 mm; v>=1.0 m/s above (ECP 1998 scan; Ten States 33.41 verified)"
  },
  "rain_ratio_vs_capacity": {
-  "LS-CITY-CENTER": 11.43,
-  "LS-D01": 9.88,
-  "LS-D02": 13.9,
-  "LS-D03": 11.83,
-  "LS-D04": 14.77,
-  "LS-D05": 8.54,
-  "LS-D06": 12.18,
-  "LS-D07": 14.0
+  "LS-CITY-CENTER": 17.35,
+  "LS-D01": 23.41,
+  "LS-D02": 14.02,
+  "LS-D03": 17.45,
+  "LS-D04": 21.41,
+  "LS-D05": 26.2,
+  "LS-D06": 23.56,
+  "LS-D07": 20.25
  },
  "sensitivity_k12": {
-  "footprint_pass": false,
+  "footprint_pass": true,
   "lift_stations": 12
  },
  "station_capacity_lps": {
-  "LS-CITY-CENTER": 1148.16,
-  "LS-D01": 1099.78,
-  "LS-D02": 1156.51,
-  "LS-D03": 803.82,
-  "LS-D04": 401.36,
-  "LS-D05": 961.7,
-  "LS-D06": 420.54,
-  "LS-D07": 725.29
+  "LS-CITY-CENTER": 473.21,
+  "LS-D01": 242.37,
+  "LS-D02": 334.85,
+  "LS-D03": 293.84,
+  "LS-D04": 487.47,
+  "LS-D05": 486.0,
+  "LS-D06": 258.25,
+  "LS-D07": 413.42
  },
  "street_length_share": {
-  "C-CITY-CENTER": 0.20009,
-  "C-CITY-CENTER-2": 0.20009,
-  "C-CITY-CENTER-3": 0.20009,
-  "C-CITY-CENTER-4": 0.20009,
-  "C-CITY-CENTER-5": 0.20009,
-  "C-CITY-CENTER-6": 0.20009,
-  "C-D01": 0.15219,
-  "C-D01-2": 0.15219,
-  "C-D01-3": 0.15219,
-  "C-D01-4": 0.15219,
-  "C-D01-5": 0.15219,
-  "C-D02": 0.15975,
-  "C-D02-10": 0.15975,
-  "C-D02-11": 0.15975,
-  "C-D02-12": 0.15975,
-  "C-D02-13": 0.15975,
-  "C-D02-14": 0.15975,
-  "C-D02-15": 0.15975,
-  "C-D02-16": 0.15975,
-  "C-D02-17": 0.15975,
-  "C-D02-18": 0.15975,
-  "C-D02-19": 0.15975,
-  "C-D02-2": 0.15975,
-  "C-D02-20": 0.15975,
-  "C-D02-21": 0.15975,
-  "C-D02-22": 0.15975,
-  "C-D02-23": 0.15975,
-  "C-D02-24": 0.15975,
-  "C-D02-25": 0.15975,
-  "C-D02-26": 0.15975,
-  "C-D02-27": 0.15975,
-  "C-D02-28": 0.15975,
-  "C-D02-29": 0.15975,
-  "C-D02-3": 0.15975,
-  "C-D02-30": 0.15975,
-  "C-D02-31": 0.15975,
-  "C-D02-4": 0.15975,
-  "C-D02-5": 0.15975,
-  "C-D02-6": 0.15975,
-  "C-D02-7": 0.15975,
-  "C-D02-8": 0.15975,
-  "C-D02-9": 0.15975,
-  "C-D03": 0.08828,
-  "C-D03-2": 0.08828,
-  "C-D03-3": 0.08828,
-  "C-D04": 0.05614,
-  "C-D04-2": 0.05614,
-  "C-D04-3": 0.05614,
-  "C-D04-4": 0.05614,
-  "C-D04-5": 0.05614,
-  "C-D04-6": 0.05614,
-  "C-D04-7": 0.05614,
-  "C-D05": 0.17462,
-  "C-D05-2": 0.17462,
-  "C-D05-3": 0.17462,
-  "C-D05-4": 0.17462,
-  "C-D05-5": 0.17462,
-  "C-D06": 0.06117,
-  "C-D06-2": 0.06117,
-  "C-D07": 0.10776,
-  "C-D07-2": 0.10776,
-  "C-D07-3": 0.10776,
-  "C-D07-4": 0.10776,
-  "C-D07-5": 0.10776,
-  "C-D07-6": 0.10776,
-  "C-D07-7": 0.10776,
-  "C-D07-8": 0.10776
+  "LS-CITY-CENTER": 0.187561,
+  "LS-D01": 0.072401,
+  "LS-D02": 0.130937,
+  "LS-D03": 0.083798,
+  "LS-D04": 0.165209,
+  "LS-D05": 0.130747,
+  "LS-D06": 0.078723,
+  "LS-D07": 0.150624
  },
  "street_stats": {
-  "elevation_max_m": 371.4,
-  "elevation_median_m": 260.6,
-  "elevation_min_m": 148.0
+  "elevation_max_m": 358.1,
+  "elevation_median_m": 258.9,
+  "elevation_min_m": 169.8
+ },
+ "system_type": {
+  "model_sizing": "sanitary peak + infiltration only, so modelled capacity is a lower bound for the real combined system",
+  "real": "combined wastewater + stormwater (Hassan et al. 2022, sec. 2.1)",
+  "source": "https://doi.org/10.3390/w14152430"
  },
  "version": "2.0.0"
 }

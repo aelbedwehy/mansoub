@@ -14,6 +14,9 @@ Every feature or record carries `provenance`:
 - **`sourced`:** taken from a published source. `source` must be a URL.
 - **`derived`:** computed by our generator from open data. `source` names the method and its inputs.
 - **`assumed`:** our own choice, which the UI must label as an assumption.
+- **`calibrated`:** geometry from the generator, but routing set by data assimilation
+  of the official 2 Dec 2026 account (the City Center blockage). The UI labels this
+  «معاير على الرواية الرسمية».
 
 ## Files
 
@@ -101,16 +104,23 @@ They are synthetic like everything else, and documented here only (no consumer
 reads them yet).
 
 ### `pipes_detail.geojson`
-A FeatureCollection of LineString features with **every** gravity sewer
-segment (one per split street edge, ≤ 60 m). Properties: `id`, `from_node`,
-`to_node`, `kind` (`gravity`), `diameter_mm`, `slope` (design slope, always ≥
-the Egyptian-code minimum for the diameter), `invert_up_m`, `invert_down_m`,
-`depth_m` (max cover along the segment), `flow_lps` (design Q: rational runoff
-plus dry-weather share), `station_id` (where it drains), `provenance`
-(`derived`), `source`. Pumped inter-catchment spills additionally carry
-`pumped_spill: true`.
+A FeatureCollection of LineString features of gravity sewer **runs**: maximal
+collinear consecutive segments sharing diameter, station and kind (manhole
+spacing cap 120 m for ≤ 375 mm, 150 m above). Each run keeps its intermediate
+shape points and reports the downstream-most segment's slope, inverts and flow.
+Properties: `id`, `from_node`, `to_node`, `kind` (`gravity`), `diameter_mm`,
+`slope` (always ≥ the code minimum for the diameter), `invert_up_m`,
+`invert_down_m`, `depth_m` (max cover along the run), `flow_lps` (sanitary peak
+Q: `PF * area-shared average + infiltration`), `station_id` (where it drains),
+`provenance` (`derived`, or `calibrated` for re-routed force mains in
+`pipes.geojson`), `source`. Pumped inter-catchment spills additionally carry
+`pumped_spill: true`. Compaction (runs instead of raw ≤ 60 m segments) is
+deliberate: it keeps display files small while every model check still passes.
 
 ### `manholes.geojson`
-A FeatureCollection of Point features, one per street-graph node (junctions
-plus the ≤ 60 m split points). Properties: `id` (`M-<node>`), `ground_m`,
-`invert_m`, `depth_m`, `station_id`, `provenance` (`derived`), `source`.
+A FeatureCollection of Point features: every street-graph junction plus every
+`pipes_detail` run endpoint, so each pipe's `from_node`/`to_node` has a manhole.
+Properties: `id` (`M-<node>`), `ground_m`, `invert_m`, `depth_m`, `station_id`,
+`provenance` (`derived`), `source`. Covered manholes sit at the minimum bury
+(`MIN_COVER_M` + local diameter for crown cover ≥ 1.0 m); deeper arrivals are
+lift-station wet wells.

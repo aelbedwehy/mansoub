@@ -41,18 +41,32 @@ The total size of the contract files (`stations.geojson`, `catchments.geojson`, 
 - **AND** `manifest.json` records both counts and the formula
 
 ### Requirement: Calibration to the 2 Dec footprint is explicit
-The City Center station (`LS-CITY-CENTER`) SHALL be placed at the street node nearest to the City Center district point `30.0274, 31.4681`:
-- the district is verified;
-- the exact station position is `assumed`.
+The City Center station (`LS-CITY-CENTER`) SHALL be placed at the lowest street
+node within 1.0 km of the City Center district point `30.0274, 31.4681`
+(a lift station sits at a terrain low, not at an office):
+- the district is verified; the exact station position is `assumed`;
+- the miss distance, ground elevation and elevation percentile are recorded.
 
 The generator SHALL then check that each of these landmarks is **hydraulically upstream** of `LS-CITY-CENTER`:
 - `LM-AUC`
 - `LM-POLICE-SOUTH`
 - `LM-PROS`
 
-A landmark is hydraulically upstream when its catchment's station is `LS-CITY-CENTER`, or reaches it through the `downstream_id` chain. The result SHALL be recorded in `manifest.json` under `footprint_check`, together with each landmark's chain.
+A landmark is hydraulically upstream when its catchment's station is `LS-CITY-CENTER`, or reaches it through the `downstream_id` chain. The result SHALL be recorded in `manifest.json` under `footprint_check`, together with each landmark's chain. "Upstream" means *drains through*, not *flooded by backflow*.
 
-The generator SHALL NOT move a landmark or hand-edit a `downstream_id` to make the check pass. If the check fails, the generator SHALL still write its outputs, set `footprint_check.pass: false`, and print the chains, so that a human decides.
+The generator SHALL NOT move a landmark or hand-edit a `downstream_id` to make the check pass. If the check fails, the generator SHALL still write its outputs with the uncalibrated result kept verbatim, set `footprint_check.pass: false`, and print the chains, so that a human decides.
+
+### Requirement: Assimilated calibration is disclosed, never drawn
+When the terrain-only model does not reproduce the official account (Youm7 +
+Masrawy 2026-12-02: the City Center blockage flooded AUC, south of the
+Academy and the Public Prosecutor area), a human MAY approve routing the
+serving lift stations through `LS-CITY-CENTER`. The generator SHALL then:
+- keep the terrain-only result verbatim as `manifest.footprint_check_uncalibrated`;
+- set those stations' `downstream_id` to `LS-CITY-CENTER` (re-routed force mains,
+  re-sized from station peak flow, graph still acyclic);
+- mark the re-routed stations and force mains `provenance: calibrated` with the
+  official-account source, and record the rule, station list, reason and sources
+  under `manifest.calibration`.
 
 #### Scenario: Footprint drains through City Center
 - **WHEN** the generated data has `footprint_check.pass: true` and the diagnosis replay of 2026-12-02 runs on it

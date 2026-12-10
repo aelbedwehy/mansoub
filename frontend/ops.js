@@ -1141,17 +1141,6 @@ async function main() {
     const first = state.stationMarkerById.get("LS-CITY-CENTER") || state.stationMarkerById.values().next().value;
     if (first) first.openPopup();
   }
-  if (params.get("debug") === "calibrated") {
-    /* Mock one calibrated feature so the 5th chip can be screenshotted
-     * before the generator lands. Same object the popup reads. */
-    const props = state.stationPropsById.get("LS-CITY-CENTER");
-    const marker = state.stationMarkerById.get("LS-CITY-CENTER");
-    if (props && marker) {
-      props.provenance = "calibrated";
-      props.source = "https://www.youm7.com/";
-      marker.openPopup();
-    }
-  }
   if (params.get("autoplay") === "1") {
     runReplay();
   }

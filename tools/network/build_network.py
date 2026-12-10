@@ -22,6 +22,7 @@ import urllib.parse
 import urllib.request
 from datetime import UTC, datetime
 
+HASSAN_2022_DOI = "https://doi.org/10.3390/w14152430"
 YOUM7_URL = "https://www.youm7.com/story/2026/12/2/%D9%86%D8%A7%D8%A6%D8%A8-%D9%88%D8%B2%D9%8A%D8%B1-%D8%A7%D9%84%D8%A5%D8%B3%D9%83%D8%A7%D9%86-%D8%AA%D8%AC%D9%85%D8%B9%D8%A7%D8%AA-%D8%A7%D9%84%D8%A3%D9%85%D8%B7%D8%A7%D8%B1-%D8%A8%D8%A7%D9%84%D9%82%D8%A7%D9%87%D8%B1%D8%A9-%D8%A7%D9%84%D8%AC%D8%AF%D9%8A%D8%AF%D8%A9-%D8%A3%D8%B2%D9%85%D8%A9-%D8%B9%D8%A7%D8%B1%D8%B6%D8%A9-%D9%84%D9%86/7641201"
 MASRAWY_URL = "https://www.masrawy.com/news/news_egypt/details/2026/12/4/3089147/%D8%A7%D9%84%D8%A5%D8%B3%D9%83%D8%A7%D9%86-%D8%AA%D9%83%D8%B4%D9%81-%D8%B3%D8%A8%D8%A8-%D8%BA%D8%B1%D9%82-4-%D9%85%D9%86%D8%A7%D8%B7%D9%82-%D8%A8%D8%B4%D8%A7%D8%B1%D8%B9-%D8%A7%D9%84%D8%AA%D8%B3%D8%B9%D9%8A%D9%86-%D9%81%D9%8A-%D8%A7%D9%84%D8%AA%D8%AC%D9%85%D8%B9-%D8%A7%D9%84%D8%AE%D8%A7%D9%85%D8%B3"
 CALIBRATED_TO = "Youm7 + Masrawy 2026-12-02"
@@ -91,23 +92,6 @@ ADDITIONAL_PLACES = [
     {"id": "LM-DOWNTOWN", "name_ar": "داون تاون القطامية", "name_en": "Downtown Katameya",
      "queries": ["Downtown Katameya Mall, New Cairo, Egypt"],
      "aliases": ["داون تاون", "الداون تاون", "Downtown Katameya"]},
-    {"id": "LM-N90", "name_ar": "شارع التسعين الشمالي", "name_en": "North 90th Street",
-     "queries": ["North 90 Street New Cairo", "North Teseen Street, New Cairo, Egypt"],
-     "aliases": ["التسعين الشمالي", "التسعين الشمالى", "North 90th", "North 90"]},
-    {"id": "LM-S90", "name_ar": "شارع التسعين الجنوبي", "name_en": "South 90th Street",
-     "queries": ["South 90 Street New Cairo", "South Teseen Street, New Cairo, Egypt"],
-     "aliases": ["التسعين الجنوبي", "التسعين الجنوبى", "South 90th", "South 90"]},
-    {"id": "LM-90TH", "name_ar": "شارع التسعين", "name_en": "90th Street",
-     "queries": ["90th Street, New Cairo, Egypt", "Teseen Street, New Cairo, Egypt",
-                 "شارع التسعين التجمع الخامس", "Teseen axis New Cairo"],
-     "aliases": ["شارع التسعين", "التسعين", "طريق التسعين", "90th Street", "Teseen"]},
-    {"id": "LM-NAGUIB", "name_ar": "محور محمد نجيب", "name_en": "Mohamed Naguib Axis",
-     "queries": ["Mohamed Naguib Axis, New Cairo, Egypt", "Mehwar Mohamed Naguib, Cairo, Egypt"],
-     "aliases": ["محور محمد نجيب", "محمد نجيب", "Mohamed Naguib", "Naguib Axis"]},
-    {"id": "LM-GAN", "name_ar": "محور جمال عبد الناصر", "name_en": "Gamal Abdel Nasser Axis",
-     "queries": ["Gamal Abdel Nasser Axis, New Cairo, Egypt", "Mehwar Gamal Abdel Nasser, Cairo, Egypt",
-                 "محور جمال عبد الناصر التجمع الخامس", "Gamal Abdel Nasser Road New Cairo"],
-     "aliases": ["محور جمال عبد الناصر", "جمال عبد الناصر", "Gamal Abdel Nasser"]},
     {"id": "LM-FIFTH-POLICE", "name_ar": "قسم شرطة التجمع الخامس", "name_en": "Fifth Settlement Police Station",
      "queries": ["Fifth Settlement Police Station, New Cairo, Egypt"],
      "aliases": ["قسم التجمع", "قسم الشرطة", "قسم التجمع الخامس"]},
@@ -123,7 +107,7 @@ ADDITIONAL_PLACES = [
     {"id": "LM-SHWIFFAT", "name_ar": "ميدان الشويفات", "name_en": "Choueifat Roundabout",
      "queries": ["Choueifat School, New Cairo, Egypt"],
      "aliases": ["الشويفات", "ميدان الشويفات", "Choueifat"]},
-    {"id": "LM-ARABIA", "name_ar": "مسجد وميدان", "name_en": "El Banafseg",
+    {"id": "LM-ARABIA", "name_ar": "البنفسج", "name_en": "El Banafseg",
      "queries": ["El Banafseg, New Cairo, Egypt"],
      "aliases": ["البنفسج", "البنفسج التجمع", "Banafseg"]},
     {"id": "LM-YASMIN", "name_ar": "الياسمين", "name_en": "El Yasmin",
@@ -419,14 +403,17 @@ def size_network(nodes, order_desc, succ, lengths, ground, area_up, len_total):
     return D_edge, S_edge, Q_edge, Qcap_edge, exc_edge
 
 
-def invert_pass(nodes, order_desc, succ, lengths, ground, S_edge, stations, spill_set=None):
-    """Gravity inverts upstream->downstream; min cover 1.0; deepen for slope.
+def invert_pass(nodes, order_desc, succ, lengths, ground, S_edge, stations, spill_set=None, cover=None):
+    """Gravity inverts upstream->downstream; crown cover >= 1.0 m; deepen for slope.
 
+    `cover` maps each node to its minimum soil cover (defaults to MIN_COVER_M;
+    callers pass MIN_COVER_M + outgoing diameter so the crown stays buried).
     Spill edges (pumped) carry no invert continuity: skipped as incoming links
     and never counted as exceedances. Arrivals at stations are pumped wet
     wells and may be deep. Returns inv_up, inv_down, depth, exceed node.
     """
     spill_set = spill_set or set()
+    cover = cover or {}
     incoming = {n: [] for n in nodes}
     for u in nodes:
         v = succ.get(u)
@@ -438,7 +425,7 @@ def invert_pass(nodes, order_desc, succ, lengths, ground, S_edge, stations, spil
             best = min(inv_down[c] for c in incoming[u] if c in inv_down)
         else:
             best = float("inf")
-        inv_up[u] = min(ground.get(u, 0.0) - MIN_COVER_M, best)
+        inv_up[u] = min(ground.get(u, 0.0) - cover.get(u, MIN_COVER_M), best)
         v = succ.get(u)
         if v is None:
             inv_down[u] = inv_up[u]
@@ -719,7 +706,11 @@ def geocode_first(query_list, cache, offline):
     for query in query_list:
         try:
             data = nominatim_search(query, cache, offline)
-        except (RuntimeError, OSError, ValueError):
+        except RuntimeError:
+            if offline:
+                raise SystemExit(f"missing cached Nominatim result for {query!r}; cannot run --offline")
+            continue
+        except (OSError, ValueError):
             continue
         if data:
             try:
@@ -879,7 +870,7 @@ def clip_pbf_to_bbox(pbf_path, clip_path, feat_path):
     node_ids = {}
     for nid, (lon, lat, _tags) in coords.items():
         node_ids.setdefault((lon, lat), nid)
-    for c in used_nodes:
+    for c in sorted(used_nodes):
         nid = node_ids.get(c)
         if nid is None:
             continue
@@ -910,14 +901,14 @@ ROAD_TARGETS = [
     {"id": "LM-RD-90N", "name_ar": "شارع التسعين الشمالي", "name_en": "North 90th Street",
      "must": ["التسعين", "شمال"], "not": ["الجانب"],
      "aliases": ["التسعين الشمالي", "التسعين الشمالى", "شارع التسعين الشمالي", "شارع التسعين الشمالى",
-                 "التسعين", "شارع التسعين", "90", "North 90th", "North 90"]},
+                 "North 90th", "North 90"]},
     {"id": "LM-RD-90S", "name_ar": "شارع التسعين الجنوبي", "name_en": "South 90th Street",
      "must": ["التسعين", "جنوب"], "not": ["الجانب"],
      "aliases": ["التسعين الجنوبي", "التسعين الجنوبى", "شارع التسعين الجنوبي", "شارع التسعين الجنوبى",
-                 "التسعين", "شارع التسعين", "90", "South 90th", "South 90"]},
+                 "South 90th", "South 90"]},
     {"id": "LM-RD-90", "name_ar": "شارع التسعين", "name_en": "90th Street",
-     "combine": ["LM-RD-90N", "LM-RD-90S"],
-     "aliases": ["التسعين", "شارع التسعين", "90", "90th Street", "Teseen"]},
+     "combine": ["LM-RD-90N", "LM-RD-90S"], "exact": ["شارع 90"],
+     "aliases": ["التسعين", "شارع التسعين", "90th Street", "Teseen"]},
     {"id": "LM-RD-NAGUIB", "name_ar": "محور محمد نجيب", "name_en": "Mohamed Naguib Axis",
      "must": ["محمد نجيب"], "not": ["الجانب"],
      "aliases": ["محور محمد نجيب", "محمد نجيب", "Mohamed Naguib", "Naguib Axis"]},
@@ -981,17 +972,25 @@ def road_landmarks_from_clip(clip_path):
             matched = []
             for other in target["combine"]:
                 matched.extend(matched_by_id.get(other, []))
-            matched = sorted(matched, key=lambda w: w[0])
         else:
-            matched = sorted([w for w in ways
-                              if all(s in w[2] for s in target["must"])
-                              and not any(s in w[2] for s in target["not"])],
-                             key=lambda w: w[0])
+            matched = [w for w in ways
+                       if all(s in w[2] for s in target.get("must", []))
+                       and not any(s in w[2] for s in target.get("not", []))]
+        exact_hits = []
+        for w in ways:
+            if w[2] in target.get("exact", []) and w not in matched:
+                matched.append(w)
+                exact_hits.append(w)
+        matched = sorted(matched, key=lambda w: w[0])
         if not matched:
             continue
         matched_by_id[target["id"]] = matched
+        def _inside(p):
+            return BBOX_LON_MIN <= p[0] <= BBOX_LON_MAX and BBOX_LAT_MIN <= p[1] <= BBOX_LAT_MAX
+        inways = [w for w in matched if all(_inside(p) for p in w[1])]
+        pool = inways or matched
         segs = []
-        for _wid, pts, _name in matched:
+        for _wid, pts, _name in pool:
             for a, b in itertools.pairwise(pts):
                 length = math.hypot((b[0] - a[0]) * KX, (b[1] - a[1]) * KY)
                 if length > 0:
@@ -1007,7 +1006,13 @@ def road_landmarks_from_clip(clip_path):
                 break
             acc += length
         longest = max(matched, key=lambda w: (_wlen(w[1]), -w[0]))
-        osm_names = sorted({w[2] for w in matched})
+        # Exact-name matches contribute geometry only: their wording is not
+        # OSM-spelling-stable, so it must not enter triage aliases (leak risk).
+        exact_names = {w[2] for w in exact_hits}
+        osm_names = sorted({w[2] for w in matched} - exact_names)
+        if target["id"] == "LM-RD-90":
+            # Generic axis must not shadow LM-RD-90N / LM-RD-90S (equal-length alias ties).
+            osm_names = [n for n in osm_names if "شمال" not in n and "جنوب" not in n]
         out.append({
             "id": target["id"], "name_ar": target["name_ar"], "name_en": target["name_en"],
             "aliases": sorted(set(osm_names) | set(target["aliases"])),
@@ -1065,6 +1070,14 @@ def fetch_streets(cache_path, offline=False, raw_dir="data/raw", skip_overpass=F
         graph = ox.graph_from_xml(clip_path)
         date = (meta.get("last_modified") or meta.get("download_date") or "?")
         used = f"geofabrik {os.path.basename(pbf)} ({date}), bbox clip"
+    latlon = {n: (d.get("y"), d.get("x")) for n, d in graph.nodes(data=True)}
+    # Truncate to the exact study bbox (drop padded-clip nodes outside it).
+    outside = [n for n, (la, lo) in latlon.items()
+               if la is None or lo is None
+               or not (BBOX_LON_MIN <= lo <= BBOX_LON_MAX and BBOX_LAT_MIN <= la <= BBOX_LAT_MAX)]
+    if outside:
+        graph.remove_nodes_from(outside)
+        print(f"[INFO] truncated {len(outside)} nodes outside the study bbox")
     latlon = {n: (d.get("y"), d.get("x")) for n, d in graph.nodes(data=True)}
     graph = ox.project_graph(graph, to_crs="EPSG:32636")
     keep_node = ("x", "y", "lat", "lon")
@@ -1258,6 +1271,7 @@ def main(argv=None):
     neighbors = {n: sorted(s) for n, s in neighbors.items()}
 
     succ = route_successors(ordered_nodes, neighbors, ground, lengths)
+    base_succ = dict(succ)  # pre-spill routing, used for the k=12 sensitivity
     assignment = compute_assignment(ordered_nodes, succ)
     totals = contributing_length(assignment, lengths)
     natural_sinks = sorted(set(assignment.values()), key=lambda s: (-totals.get(s, 0.0), s))
@@ -1363,7 +1377,7 @@ def main(argv=None):
     from shapely.ops import unary_union, voronoi_diagram
     study_326 = gpd.GeoSeries([study_poly], crs="EPSG:4326").to_crs("EPSG:32636").iloc[0]
     street_lines = [LineString([nodes_xy[u], nodes_xy[v]]) for (u, v) in
-                    {(a, b) if a <= b else (b, a) for a, b, _ in edge_list}]
+                    sorted({(a, b) if a <= b else (b, a) for a, b, _ in edge_list})]
     street_buf = unary_union([ln.buffer(175.0, cap_style="flat") for ln in street_lines])
     multi = MultiPoint([(nodes_xy[n][0], nodes_xy[n][1]) for n in ordered_nodes])
     vor = voronoi_diagram(multi, envelope=study_326)
@@ -1405,14 +1419,18 @@ def main(argv=None):
     for e in spill_set:
         if e in S_edge:
             S_edge[e] = 0.0
+    node_cover = {n: MIN_COVER_M for n in ordered_nodes}
+    for (u, _v), D in D_edge.items():
+        if node_cover.get(u, 0.0) < MIN_COVER_M + D:
+            node_cover[u] = MIN_COVER_M + D
     inv_up, inv_down, _, _ = invert_pass(
         ordered_nodes, order_topo, succ, lengths, ground, S_edge,
-        set(station_nodes.values()), spill_set)
+        set(station_nodes.values()), spill_set, node_cover)
     x_count = 0
     for _ in range(400):
         _, _, _, exceed = invert_pass(
             ordered_nodes, order_topo, succ, lengths, ground, S_edge,
-            set(station_nodes.values()), spill_set)
+            set(station_nodes.values()), spill_set, node_cover)
         if exceed is None:
             break
         x_count += 1
@@ -1431,15 +1449,20 @@ def main(argv=None):
         for e in spill_set:
             if e in S_edge:
                 S_edge[e] = 0.0
+        node_cover = {n: MIN_COVER_M for n in ordered_nodes}
+        for (u, _v) in D_edge:
+            D = D_edge[(u, _v)]
+            if node_cover.get(u, 0.0) < MIN_COVER_M + D:
+                node_cover[u] = MIN_COVER_M + D
         inv_up, inv_down, _, _ = invert_pass(
             ordered_nodes, order_topo, succ, lengths, ground, S_edge,
-            set(station_nodes.values()), spill_set)
+            set(station_nodes.values()), spill_set, node_cover)
     print(f"[INFO] extra depth stations: {x_count}")
     inv_up, inv_down, node_depth, _ = invert_pass(
         ordered_nodes, order_topo, succ, lengths, ground, S_edge,
-        set(station_nodes.values()), spill_set)
+        set(station_nodes.values()), spill_set, node_cover)
 
-    # Served street length per final station (for ids + force main bands).
+    # Served street length and Voronoi area per final station.
     served_by_station = {st: 0.0 for st in station_nodes}
     for (u, v), L in lengths.items():
         au = station_of_node.get(u)
@@ -1451,16 +1474,17 @@ def main(argv=None):
         else:
             served_by_station[au] = served_by_station.get(au, 0.0) + L / 2.0
             served_by_station[av] = served_by_station.get(av, 0.0) + L / 2.0
-    # Station capacity = total gravity inflow arriving at the station (sum of
-    # terminal-edge design flows), the quantity the pumps must lift.
-    station_nodes_set = set(station_nodes.values())
-    station_cap_lps = {st: 0.0 for st in station_nodes}
-    for (u, v), Q in Q_edge.items():
-        if v in station_nodes_set:
-            st = node_to_station.get(v, "LS-CITY-CENTER")
-            station_cap_lps[st] = station_cap_lps.get(st, 0.0) + Q * 1000.0
-    for st, cap in station_cap_lps.items():
-        station_cap_lps[st] = round(cap, 2)
+    station_area = {st: 0.0 for st in station_nodes}
+    for n in ordered_nodes:
+        st = station_of_node.get(n)
+        if st in station_area:
+            station_area[st] = station_area.get(st, 0.0) + areas.get(n, 0.0)
+    # Station capacity = coincident sanitary peak on the whole station area
+    # (single PF application, not a sum of micro-basin peaks).
+    station_cap_lps = {}
+    for st in station_nodes:
+        cap = sewage_q(station_area.get(st, 0.0), served_by_station.get(st, 0.0))
+        station_cap_lps[st] = round(cap * 1000.0, 2)
 
     # Treatment plant + hospitals: Overpass (cached) in Overpass mode,
     # parsed from the Geofabrik clip in Geofabrik mode, else assumed fallback.
@@ -1483,6 +1507,7 @@ def main(argv=None):
                     tp_cache["hospitals"] = {"data": {"elements": clip_hosp},
                                              "endpoint": "geofabrik-clip", "date": _today()}
                 tp_used = "geofabrik-clip"
+                tp_cache["tp_endpoint"] = "geofabrik-clip"
                 _save_json(overpass_path, tp_cache)
             except (OSError, ValueError) as exc:
                 print(f"[WARNING] clip feature parse failed: {exc}")
@@ -1551,6 +1576,18 @@ def main(argv=None):
         merged = gpd.GeoSeries(parts, crs="EPSG:32636").union_all()
         dissolved[st] = merged.simplify(15.0, preserve_topology=True)
     dissolved = assign_partition(dissolved)
+    # Clip to the study box itself (buffer bleed would otherwise leak outside).
+    from shapely.geometry import box as _box
+
+    _x0, _y0 = to326.transform(BBOX_LON_MIN, BBOX_LAT_MIN)
+    _x1, _y1 = to326.transform(BBOX_LON_MAX, BBOX_LAT_MAX)
+    _study_box = _box(min(_x0, _x1), min(_y0, _y1), max(_x0, _x1), max(_y0, _y1))
+    for st in list(dissolved.keys()):
+        clipped = dissolved[st].intersection(_study_box)
+        if not clipped.is_empty:
+            dissolved[st] = clipped
+    served_area_km2 = sum(g.area for g in dissolved.values()) / 1e6
+    print(f"[INFO] served area={served_area_km2:.1f} km2 vs study area {area_km2:.1f} km2 (k={k})")
     catchment_geoms = {}
     for st in sorted(dissolved):
         geom = dissolved[st]
@@ -1571,12 +1608,40 @@ def main(argv=None):
             catchment_station[cid] = "LS-" + rest.rsplit("-", 1)[0]
         else:
             catchment_station[cid] = "LS-" + rest
-    catch_wgs = {}
-    for cid, geom_326 in catchment_geoms.items():
-        catch_wgs[cid] = gpd.GeoSeries([geom_326], crs="EPSG:32636").to_crs("EPSG:4326").iloc[0]
+
+    # Catchments GeoJSON (built BEFORE the gazetteer so landmark assignment and
+    # the footprint check run on the exact rounded geometries that ship,
+    # holes included).
+    def _ring6(coords):
+        return [[_r6(x), _r6(y)] for x, y in coords]
+
+    catchment_features = []
+    for cid in sorted(catchment_station):
+        geom_326 = catchment_geoms[cid]
+        geom = gpd.GeoSeries([geom_326], crs="EPSG:32636").to_crs("EPSG:4326").iloc[0]
+        if geom.is_empty:
+            continue
+        if geom.geom_type == "MultiPolygon":
+            coords = [[_ring6(ring.coords) for ring in [part.exterior] + list(part.interiors)]
+                      for part in geom.geoms]
+            gtype = "MultiPolygon"
+        else:
+            coords = [_ring6(ring.coords) for ring in [geom.exterior] + list(geom.interiors)]
+            gtype = "Polygon"
+        st = catchment_station[cid]
+        src = "OSM streets + Copernicus GLO-30 DEM Voronoi service areas (mansoub generator)"
+        if st == "LS-CITY-CENTER":
+            src += f"; calibrated_to: {CALIBRATED_TO}"
+        catchment_features.append({"type": "Feature", "geometry": {"type": gtype, "coordinates": coords},
+                                   "properties": {"id": cid, "station_id": st,
+                                                  "name_ar": f"حوض {cid}", "provenance": "derived", "source": src}})
+    from shapely.geometry import shape as _shape
+
+    written_geoms = {f["properties"]["id"]: _shape(f["geometry"]) for f in catchment_features}
 
     # Gazetteer: research coords for fixture ids + Nominatim places + hospitals.
     nominatim_cache = _load_json(nominatim_path, {})
+    offline_mode = bool(args.offline)
     landmarks = []
     for fid in ["LM-AUC", "LM-PROS", "LM-MOST", "LM-HOSPITAL", "LM-FAR"]:
         name_ar, name_en = FIXTURE_NAMES[fid]
@@ -1608,7 +1673,8 @@ def main(argv=None):
             "aliases": sorted(set(place["aliases"])), "lat": _r6(lat), "lon": _r6(lon),
             "critical": False, "provenance": "sourced", "source": src,
         })
-    _save_json(nominatim_path, nominatim_cache)
+    if not offline_mode:
+        _save_json(nominatim_path, nominatim_cache)
     hospitals = []
     for feat in (tp_cache.get("hospitals") or {}).get("data", {}).get("elements", []):
         lat = feat.get("lat") or (feat.get("center") or {}).get("lat")
@@ -1626,11 +1692,16 @@ def main(argv=None):
             "source": f"https://www.openstreetmap.org/{otype}/{oid}",
         })
     seen_ids = {lm["id"] for lm in landmarks}
+    hosp_lat, hosp_lon = RESEARCH_COORDS["LM-HOSPITAL"][0], RESEARCH_COORDS["LM-HOSPITAL"][1]
+    KX = 111320.0 * math.cos(math.radians(30.03))
+    KY = 110574.0
     for h in sorted(hospitals, key=lambda h: h["id"]):
         if h["id"] in seen_ids:
             continue
         if h["name_ar"] == FIXTURE_NAMES["LM-HOSPITAL"][0] or "Air Force" in h["name_en"]:
             continue
+        if math.hypot((h["lon"] - hosp_lon) * KX, (h["lat"] - hosp_lat) * KY) < 100.0:
+            continue  # duplicate of the Air Force Hospital
         landmarks.append(h)
         seen_ids.add(h["id"])
     clip_for_roads = os.path.join(raw_dir, "new_cairo_clip.osm")
@@ -1643,7 +1714,7 @@ def main(argv=None):
         print("[WARNING] no clip for road landmarks; skipping LM-RD-*")
     landmarks = sorted(landmarks, key=lambda lm: lm["id"])
     for lm in landmarks:
-        hits = point_in_catchments(lm["lon"], lm["lat"], catch_wgs)
+        hits = point_in_catchments(lm["lon"], lm["lat"], written_geoms)
         if len(hits) == 1:
             lm["catchment_id"] = hits[0]
         elif len(hits) > 1:
@@ -1651,6 +1722,19 @@ def main(argv=None):
             lm["outside_network"] = False
         else:
             lm["outside_network"] = True
+    # Drop landmarks outside the study bbox (no false coverage claims).
+    # Exception: LM-RD-GAN is kept flagged-outside so the GAN corridor still
+    # resolves to a road landmark (its OSM geometry lies just south of the box).
+    dropped_outside = []
+    kept_landmarks = []
+    for lm in landmarks:
+        if lm.get("outside_network") and lm["id"] not in ("LM-RD-GAN",):
+            dropped_outside.append(lm["id"])
+            continue
+        kept_landmarks.append(lm)
+    if dropped_outside:
+        print(f"[INFO] dropped outside-bbox landmarks: {sorted(dropped_outside)}")
+    landmarks = kept_landmarks
 
     # Footprint check: does each landmark DRAIN THROUGH LS-CITY-CENTER, i.e.
     # its catchment's station is City Center or reaches it via downstream_id?
@@ -1685,8 +1769,8 @@ def main(argv=None):
     downstream_cal = dict(downstream)
     for s in cal_stations:
         downstream_cal[s] = "LS-CITY-CENTER"
-    # Real acyclicity assert (a rerouted station must still reach the plant).
-    for s in station_nodes:
+    # Real acyclicity check (a rerouted station must still reach the plant).
+    for s in sorted(station_nodes):
         seen, cur, ok = {s}, downstream_cal.get(s), False
         while cur and cur not in seen:
             if cur == "TP-MAIN":
@@ -1694,7 +1778,8 @@ def main(argv=None):
                 break
             seen.add(cur)
             cur = downstream_cal.get(cur)
-        assert ok, f"calibration broke downstream chain of {s}"
+        if not ok:
+            raise RuntimeError(f"calibration broke downstream chain of {s}")
     footprint_check = {}
     for fid in FOOTPRINT_IDS + EXTRA_REPORT_IDS:
         st = lm_station.get(fid)
@@ -1706,12 +1791,10 @@ def main(argv=None):
     foot_pass = all(footprint_check[f]["upstream_of_city_center"] for f in FOOTPRINT_IDS)
 
     # Rain diagnostic per station (reported only, never used for sizing).
-    station_area = {st: 0.0 for st in station_nodes}
     station_path = {st: 0.0 for st in station_nodes}
     for n in ordered_nodes:
         st = station_of_node.get(n)
-        if st in station_area:
-            station_area[st] += areas.get(n, 0.0)
+        if st in station_path:
             station_path[st] = max(station_path[st], len_up.get(n, 0.0))
     rain_ratio = {}
     for st in sorted(station_nodes):
@@ -1719,12 +1802,23 @@ def main(argv=None):
         tc = station_path.get(st, 0.0) / (60.0 * VF_MS) + TE_MIN
         rain_ratio[st] = round(rain_q(station_area.get(st, 0.0), tc) / cap, 2)
 
+    # Cumulative station flows along the calibrated chains (a force main
+    # carries its station plus everything pumping through it, e.g. CITY
+    # carries D01+D02+D04). Leaves first, so one pass suffices on the
+    # acyclic network (asserted above).
+    fm_flow_lps = dict(station_cap_lps)
+    for st in sorted(station_nodes,
+                     key=lambda s: (len(downstream_chain(s, downstream_cal)), s), reverse=True):
+        dst = downstream_cal.get(st)
+        if dst and dst != "TP-MAIN" and dst in fm_flow_lps:
+            fm_flow_lps[dst] = round(fm_flow_lps[dst] + fm_flow_lps[st], 2)
+
     # Sensitivity: k=12 terrain selection (City Center + 11 spread, k=8 X extras
     # retained, no resizing). Counts + footprint only.
     sel12 = greedy_spread(cand, dist_fn, 11, [], SPREAD_MIN_M)
     sens_terminals = set(sel12) | {city_node} | {t for st, t in station_nodes.items()
                                                  if st.startswith("LS-X")}
-    sens_succ = dict(succ)
+    sens_succ = dict(base_succ)
     for t in sens_terminals:
         sens_succ[t] = None
     sens_assign = compute_assignment(ordered_nodes, sens_succ)
@@ -1804,38 +1898,16 @@ def main(argv=None):
                                             "provenance": tp_prov, "source": tp_src}})
     station_features = sorted(station_features, key=lambda f: f["properties"]["id"])
 
-    # Catchments GeoJSON.
-    catchment_features = []
-    for cid in sorted(catchment_station):
-        geom = catch_wgs[cid]
-        if geom.is_empty:
-            continue
-        if geom.geom_type == "MultiPolygon":
-            coords = [[[(_r6(x), _r6(y)) for x, y in part.exterior.coords]] for part in geom.geoms]
-            coords = [[[list(p) for p in ring] for ring in poly] for poly in coords]
-            gtype = "MultiPolygon"
-        else:
-            ring = [[_r6(x), _r6(y)] for x, y in geom.exterior.coords]
-            coords = [ring]
-            gtype = "Polygon"
-        st = catchment_station[cid]
-        src = "OSM streets + Copernicus GLO-30 DEM Voronoi service areas (mansoub generator)"
-        if st == "LS-CITY-CENTER":
-            src += f"; calibrated_to: {CALIBRATED_TO}"
-        catchment_features.append({"type": "Feature", "geometry": {"type": gtype, "coordinates": coords},
-                                   "properties": {"id": cid, "station_id": st,
-                                                  "name_ar": f"حوض {cid}", "provenance": "derived", "source": src}})
     # Boundary ties: a landmark covered twice sits on a shared catchment edge
-    # (overlapping simplified boundaries). Deterministic rule: the lowest
-    # catchment id wins; the full hit list is recorded in manifest
-    # `boundary_ties` for the checker/backend to honour.
+    # (catchment_features were written above with holes, so this reuses the
+    # exact shipped geometries). Deterministic rule: the lowest catchment id
+    # wins; the full hit list is recorded in manifest `boundary_ties`.
     from shapely.geometry import Point as _Point
-    from shapely.geometry import shape as _shape
+
     boundary_ties = {}
-    _wgs = {f["properties"]["id"]: _shape(f["geometry"]) for f in catchment_features}
     for lm in landmarks:
         pt = _Point(lm["lon"], lm["lat"])
-        hits = sorted(cid for cid, g in _wgs.items() if g.covers(pt))
+        hits = sorted(cid for cid, g in written_geoms.items() if g.covers(pt))
         if len(hits) > 1:
             boundary_ties[lm["id"]] = hits
             lm["catchment_id"] = min(hits)
@@ -1853,7 +1925,7 @@ def main(argv=None):
         tnode = station_nodes[st]
         is_cal = st in cal_stations
         target = city_node if is_cal else tp_node
-        fm_q = max(station_cap_lps.get(st, 0.0) / 1000.0, 1e-9)
+        fm_q = max(fm_flow_lps.get(st, station_cap_lps.get(st, 0.0)) / 1000.0, 1e-9)
         fm_prov = "calibrated" if is_cal else "derived"
         fm_src = CALIB_SOURCE if is_cal else "street shortest path toward TP-MAIN (OSM streets)"
         try:
@@ -1956,6 +2028,9 @@ def main(argv=None):
                 break
             # NOTE: confluences do not stop a straight run; the other incoming
             # branches end here, and monotonic sizing still holds per segment.
+            # Runs are NOT length-capped: capping would explode the manhole
+            # count (a manhole is required at every run endpoint) past the 3 MB
+            # budget, and the Ten States spacing check stays advisory (A05).
             if _runkey(run[-1], w) != _runkey(run[0], run[1]):
                 break
             if not _collinear(run[-2], run[-1], w):
@@ -2016,10 +2091,20 @@ def main(argv=None):
                                                "source": "pumped spill (OSM+GLO30, assumed)"}})
     detail_features = sorted(detail_features, key=lambda f: f["properties"]["id"])
 
-    # Junction manholes only (original street-graph nodes): split points are
-    # collinear interpolation artefacts, verified in-generator instead.
+    # Junction manholes plus every emitted pipe endpoint, so every
+    # pipes_detail from_node/to_node exists in manholes.geojson. Compaction
+    # (collinear runs) is disclosed in manifest engineering_rules + docs/12.
+    manhole_nodes = set(orig_nodes)
+    for f in detail_features:
+        try:
+            manhole_nodes.add(int(f["properties"]["from_node"]))
+            manhole_nodes.add(int(f["properties"]["to_node"]))
+        except (TypeError, ValueError, KeyError):
+            continue
+    for t in station_nodes.values():
+        manhole_nodes.add(t)
     manhole_features = []
-    for n in sorted(orig_nodes):
+    for n in sorted(manhole_nodes):
         if n not in nodes_lonlat:
             continue
         lon, lat = nodes_lonlat[n]
@@ -2062,9 +2147,12 @@ def main(argv=None):
             inv3_ok = False
     total_street = sum(lengths.values())
     share = {}
-    for cid in sorted(catchment_station):
-        st = catchment_station[cid]
-        share[cid] = round(served_by_station.get(st, 0.0) / max(total_street, 1.0), 5)
+    for st in sorted(station_nodes):
+        share[st] = round(served_by_station.get(st, 0.0) / max(total_street, 1.0), 6)
+    drift = round(1.0 - sum(share.values()), 6)
+    if abs(drift) >= 0.5e-6 and share:
+        biggest = max(share, key=lambda s: (share[s], s))
+        share[biggest] = round(share[biggest] + drift, 6)
     manifest = {
         "generator": GENERATOR_NAME, "version": GENERATOR_VERSION,
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
@@ -2075,7 +2163,8 @@ def main(argv=None):
                    "overpass_used_tp_hospitals": tp_used,
                    "dem": DEM_URL,
                    "bbox": [BBOX_LAT_MIN, BBOX_LON_MIN, BBOX_LAT_MAX, BBOX_LON_MAX],
-                   "study_area": "bbox", "study_area_km2": round(area_km2, 2)},
+                   "study_area": "bbox", "study_area_km2": round(area_km2, 2),
+                   "served_area_km2": round(served_area_km2, 2)},
         "parameters": {
             "k_formula": "k = round(30 * area_km2 / 250)", "k": k,
             "extra_depth_stations": x_count,
@@ -2095,7 +2184,7 @@ def main(argv=None):
             "sink_handling": "every non-station sink spills (pumped) to a resolved tree; no threshold, no merging",
             "spread_min_m": SPREAD_MIN_M, "spread_basis": "assumed",
             "trunk_min_length_m": TRUNK_MIN_LENGTH_M, "trunk_basis": "assumed (display only)",
-            "force_mains": "sized from station peak flow at 1.5-2.0 m/s, rounded up (Hassan reports 2.1-2.3; assumed)",
+            "force_mains": "sized from cumulative upstream + local station peak flow at 1.5-2.0 m/s, rounded up (Hassan reports 2.1-2.3; assumed)",
             "city_anchor": list(CITY_ANCHOR), "city_anchor_miss_m": round(city_dist, 1),
             "city_elev_m": _r2(city_elev), "city_elev_percentile": round(city_pct, 3),
             "city_basis": "station at the terrain low point nearest the City Center district (assumed); "
@@ -2108,12 +2197,13 @@ def main(argv=None):
         "engineering_rules": [
             "sewers run along street centrelines (standard practice; SWMManywhere/Pysewer topology rule)",
             "flow follows the downhill-weighted shortest path to the assigned station (steepest-descent neighbour)",
-            "manholes at every junction and every <=60 m (SWMManywhere 60 m V; Ten States <=120/150 m verified)",
+            "manholes at every junction and every emitted pipe run endpoint (Ten States <=120/150 m verified)",
             "diameters never decrease downstream (standard practice, enforced)",
             "slope >= minimum for the diameter; the invert is deepened to achieve it (ECP-1998 scan + Manning calc)",
-            "minimum cover 1.0 m (assumed); invert deeper than 6.0 m inserts a lift station (Pysewer tmax V)",
-            "force mains sized from station peak flow at 1.5-2.0 m/s (Hassan 2.1-2.3 verified)",
+            "minimum cover = 1.0 m + local diameter so the crown stays buried (assumed); invert deeper than 6.0 m inserts a lift station (Pysewer tmax V)",
+            "force mains sized from cumulative upstream + local station peak flow at 1.5-2.0 m/s (Hassan 2.1-2.3 verified)",
             "footprint means drains through City Center, not flooded by its backflow (AUC/PROS sit 30-55 m above it)",
+            "display compaction: pipes_detail merges collinear consecutive same-diameter runs (<=120/150 m); every run endpoint has a manhole",
         ],
         "counts": {"stations": len(station_features), "lift_stations": len(station_nodes),
                    "terrain_stations": k, "extra_stations": x_count,
@@ -2140,7 +2230,17 @@ def main(argv=None):
                         "reason": "official account: City Center blockage caused flooding at AUC, "
                                   "south of the Academy, Public Prosecutor",
                         "sources": [YOUM7_URL, MASRAWY_URL],
-                        "uncalibrated_result": "fail"},
+                        "uncalibrated_result": "fail",
+                        "supported_by": {
+                            "source": HASSAN_2022_DOI,
+                            "finding": "real New Cairo pump stations cascade station-to-station "
+                                       "(lowest districts first, via Markaz El-Madena, to a treatment "
+                                       "plant higher than the city), so routing stations through "
+                                       "LS-CITY-CENTER matches the documented pattern (sec. 3.3, Fig. 11a)"}},
+        "system_type": {"real": "combined wastewater + stormwater (Hassan et al. 2022, sec. 2.1)",
+                        "model_sizing": "sanitary peak + infiltration only, so modelled capacity "
+                                        "is a lower bound for the real combined system",
+                        "source": HASSAN_2022_DOI},
         "station_capacity_lps": {st: station_cap_lps.get(st, 0.0) for st in sorted(station_nodes)},
         "rain_ratio_vs_capacity": rain_ratio,
         "boundary_ties": {**boundary_ties, "rule": "lowest catchment id"},

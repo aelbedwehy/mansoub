@@ -1,0 +1,78 @@
+{
+  "generated_at": "2026-12-10T14:39:33+00:00",
+  "posts_csv": "data/eval/posts.csv",
+  "labelled_by": "AI (Gemini 4 Neon + GPT 6.1 Terra, blind)",
+  "n_rows": 27,
+  "n_scored": 26,
+  "excluded": [
+    {
+      "id": "P-038",
+      "reason": "labellers_disagree"
+    }
+  ],
+  "agreement": {
+    "place_kappa": 1.0,
+    "severity_kappa": 0.0
+  },
+  "rules": {
+    "status": "ok",
+    "n": 26,
+    "location_exact_accuracy": 1.0,
+    "location_catchment_accuracy": 1.0,
+    "severity_accuracy": 1.0,
+    "severity_macro_f1": 1.0,
+    "coverage": 0.115,
+    "per_class_counts": {
+      "true": {
+        "ankle": 0,
+        "tire": 0,
+        "knee": 0,
+        "car_seat": 0,
+        "unknown": 26
+      },
+      "predicted": {
+        "ankle": 0,
+        "tire": 0,
+        "knee": 0,
+        "car_seat": 0,
+        "unknown": 26
+      }
+    },
+    "disagreements": []
+  },
+  "llm": {
+    "status": "ok",
+    "n": 26,
+    "location_exact_accuracy": 1.0,
+    "location_catchment_accuracy": 1.0,
+    "severity_accuracy": 0.962,
+    "severity_macro_f1": 0.49,
+    "coverage": 0.115,
+    "per_class_counts": {
+      "true": {
+        "ankle": 0,
+        "tire": 0,
+        "knee": 0,
+        "car_seat": 0,
+        "unknown": 26
+      },
+      "predicted": {
+        "ankle": 0,
+        "tire": 0,
+        "knee": 0,
+        "car_seat": 1,
+        "unknown": 25
+      }
+    },
+    "disagreements": [
+      {
+        "id": "P-003",
+        "gold_place": null,
+        "gold_severity": "unknown",
+        "predicted_place": null,
+        "predicted_severity": "car_seat"
+      }
+    ],
+    "fallbacks": 0
+  }
+}

@@ -5,12 +5,12 @@
    "البنفسج",
    "البنفسج التجمع"
   ],
-  "catchment_id": "C-D01",
+  "catchment_id": "C-D03",
   "critical": false,
   "id": "LM-ARABIA",
   "lat": 30.039651,
   "lon": 31.487613,
-  "name_ar": "مسجد وميدان",
+  "name_ar": "البنفسج",
   "name_en": "El Banafseg",
   "provenance": "sourced",
   "source": "https://www.openstreetmap.org/search?query=El%20Banafseg%2C%20New%20Cairo%2C%20Egypt"
@@ -24,7 +24,7 @@
    "الجامعه الامريكيه",
    "قدام الأمريكية"
   ],
-  "catchment_id": "C-D01",
+  "catchment_id": "C-D05-2",
   "critical": false,
   "id": "LM-AUC",
   "lat": 30.0195,
@@ -39,7 +39,7 @@
    "Concord Plaza",
    "كونكورد"
   ],
-  "catchment_id": "C-CITY-CENTER-6",
+  "catchment_id": "C-CITY-CENTER-4",
   "critical": false,
   "id": "LM-CONCORD",
   "lat": 30.024912,
@@ -51,57 +51,9 @@
  },
  {
   "aliases": [
-   "Downtown Katameya",
-   "الداون تاون",
-   "داون تاون"
-  ],
-  "catchment_id": "C-D02",
-  "critical": false,
-  "id": "LM-DOWNTOWN",
-  "lat": 30.017339,
-  "lon": 31.412464,
-  "name_ar": "داون تاون القطامية",
-  "name_en": "Downtown Katameya",
-  "provenance": "sourced",
-  "source": "https://www.openstreetmap.org/search?query=Downtown%20Katameya%20Mall%2C%20New%20Cairo%2C%20Egypt"
- },
- {
-  "aliases": [
-   "First Settlement",
-   "التجمع الأول",
-   "التجمع الاول"
-  ],
-  "critical": false,
-  "id": "LM-FAR",
-  "lat": 30.05,
-  "lon": 31.55,
-  "name_ar": "التجمع الأول",
-  "name_en": "First Settlement",
-  "outside_network": true,
-  "provenance": "assumed",
-  "source": "test fixture fallback"
- },
- {
-  "aliases": [
-   "Gamal Abdel Nasser",
-   "جمال عبد الناصر",
-   "محور جمال عبد الناصر"
-  ],
-  "critical": false,
-  "id": "LM-GAN",
-  "lat": 29.990988,
-  "lon": 31.422072,
-  "name_ar": "محور جمال عبد الناصر",
-  "name_en": "Gamal Abdel Nasser Axis",
-  "outside_network": true,
-  "provenance": "sourced",
-  "source": "https://www.openstreetmap.org/search?query=%D9%85%D8%AD%D9%88%D8%B1%20%D8%AC%D9%85%D8%A7%D9%84%20%D8%B9%D8%A8%D8%AF%20%D8%A7%D9%84%D9%86%D8%A7%D8%B5%D8%B1%20%D8%A7%D9%84%D8%AA%D8%AC%D9%85%D8%B9%20%D8%A7%D9%84%D8%AE%D8%A7%D9%85%D8%B3"
- },
- {
-  "aliases": [
    "Medical Park Elite"
   ],
-  "catchment_id": "C-D07",
+  "catchment_id": "C-D04",
   "critical": true,
   "id": "LM-H-14302543296",
   "lat": 30.053749,
@@ -115,7 +67,7 @@
   "aliases": [
    "Nasaaem Medical"
   ],
-  "catchment_id": "C-D07",
+  "catchment_id": "C-D04",
   "critical": true,
   "id": "LM-H-14303484767",
   "lat": 30.054005,
@@ -129,7 +81,7 @@
   "aliases": [
    "Town Hospital"
   ],
-  "catchment_id": "C-D05",
+  "catchment_id": "C-D02",
   "critical": true,
   "id": "LM-H-14409080079",
   "lat": 30.00984,
@@ -143,7 +95,7 @@
   "aliases": [
    "مركز : علاج إدمان و طب نفسي"
   ],
-  "catchment_id": "C-D07",
+  "catchment_id": "C-D04",
   "critical": true,
   "id": "LM-H-1458329371",
   "lat": 30.060501,
@@ -152,20 +104,6 @@
   "name_en": "مركز : علاج إدمان و طب نفسي",
   "provenance": "sourced",
   "source": "https://www.openstreetmap.org/way/1458329371"
- },
- {
-  "aliases": [
-   "AlTabib Medical Center"
-  ],
-  "catchment_id": "C-D05",
-  "critical": true,
-  "id": "LM-H-3395906136",
-  "lat": 30.003997,
-  "lon": 31.422483,
-  "name_ar": "AlTabib Medical Center",
-  "name_en": "AlTabib Medical Center",
-  "provenance": "sourced",
-  "source": "https://www.openstreetmap.org/node/3395906136"
  },
  {
   "aliases": [
@@ -185,7 +123,7 @@
   "aliases": [
    "Medical Center Al-Rehab"
   ],
-  "catchment_id": "C-D07",
+  "catchment_id": "C-D04",
   "critical": true,
   "id": "LM-H-4615939994",
   "lat": 30.059392,
@@ -199,7 +137,7 @@
   "aliases": [
    "Hospital 497855286"
   ],
-  "catchment_id": "C-D07",
+  "catchment_id": "C-D04",
   "critical": true,
   "id": "LM-H-497855286",
   "lat": 30.049557,
@@ -213,7 +151,7 @@
   "aliases": [
    "Tabarak Hospital"
   ],
-  "catchment_id": "C-D05",
+  "catchment_id": "C-D02",
   "critical": true,
   "id": "LM-H-5817986010",
   "lat": 30.014746,
@@ -227,7 +165,7 @@
   "aliases": [
    "Al Salam International Hospital"
   ],
-  "catchment_id": "C-D05",
+  "catchment_id": "C-D02",
   "critical": true,
   "id": "LM-H-769942974",
   "lat": 30.007469,
@@ -239,26 +177,12 @@
  },
  {
   "aliases": [
-   "المستشفى الجوى التخصصى"
-  ],
-  "catchment_id": "C-D05",
-  "critical": true,
-  "id": "LM-H-773024488",
-  "lat": 30.017631,
-  "lon": 31.434479,
-  "name_ar": "المستشفى الجوى التخصصى",
-  "name_en": "المستشفى الجوى التخصصى",
-  "provenance": "sourced",
-  "source": "https://www.openstreetmap.org/way/773024488"
- },
- {
-  "aliases": [
    "Air Force Hospital",
    "القوات الجوية",
    "مستشفى القوات الجوية",
    "مستشفي القوات الجويه"
   ],
-  "catchment_id": "C-D05",
+  "catchment_id": "C-D02",
   "critical": true,
   "id": "LM-HOSPITAL",
   "lat": 30.0176,
@@ -270,27 +194,12 @@
  },
  {
   "aliases": [
-   "Mivida",
-   "ميفيدا"
-  ],
-  "critical": false,
-  "id": "LM-MIVIDA",
-  "lat": 30.007886,
-  "lon": 31.535491,
-  "name_ar": "ميفيدا",
-  "name_en": "Mivida Emaar",
-  "outside_network": true,
-  "provenance": "sourced",
-  "source": "https://www.openstreetmap.org/search?query=Mivida%2C%20New%20Cairo%2C%20Egypt"
- },
- {
-  "aliases": [
    "El-Mostathmerin",
    "المستثمرين",
    "المستثمرين الجنوبية",
    "منطقة المستثمرين"
   ],
-  "catchment_id": "C-CITY-CENTER-6",
+  "catchment_id": "C-CITY-CENTER-4",
   "critical": false,
   "id": "LM-MOST",
   "lat": 30.0254,
@@ -302,28 +211,11 @@
  },
  {
   "aliases": [
-   "Mohamed Naguib",
-   "Naguib Axis",
-   "محمد نجيب",
-   "محور محمد نجيب"
-  ],
-  "catchment_id": "C-D01",
-  "critical": false,
-  "id": "LM-NAGUIB",
-  "lat": 30.008262,
-  "lon": 31.471505,
-  "name_ar": "محور محمد نجيب",
-  "name_en": "Mohamed Naguib Axis",
-  "provenance": "sourced",
-  "source": "https://www.openstreetmap.org/search?query=Mohamed%20Naguib%20Axis%2C%20New%20Cairo%2C%20Egypt"
- },
- {
-  "aliases": [
    "Point 90",
    "بوينت 90",
    "بوينت تسعين"
   ],
-  "catchment_id": "C-D01",
+  "catchment_id": "C-D05-2",
   "critical": false,
   "id": "LM-POINT90",
   "lat": 30.020258,
@@ -344,7 +236,7 @@
    "جنوب الاكاديمية",
    "جنوب الاكاديميه"
   ],
-  "catchment_id": "C-D02",
+  "catchment_id": "C-D06",
   "critical": false,
   "id": "LM-POLICE-SOUTH",
   "lat": 30.0271,
@@ -363,7 +255,7 @@
    "كوبرى النائب العام",
    "كوبري النائب العام"
   ],
-  "catchment_id": "C-D04-2",
+  "catchment_id": "C-D01",
   "critical": false,
   "id": "LM-PROS",
   "lat": 30.0416,
@@ -375,20 +267,17 @@
  },
  {
   "aliases": [
-   "90",
    "90th Street",
    "Teseen",
    "التسعين",
-   "شارع التسعين",
-   "شارع التسعين الجنوبي",
-   "شارع التسعين الشمالى"
+   "شارع التسعين"
   ],
   "catchment_id": "C-D02",
   "critical": false,
   "id": "LM-RD-90",
   "kind": "road",
-  "lat": 30.021598,
-  "lon": 31.426246,
+  "lat": 30.019716,
+  "lon": 31.422954,
   "name_ar": "شارع التسعين",
   "name_en": "90th Street",
   "provenance": "sourced",
@@ -396,22 +285,19 @@
  },
  {
   "aliases": [
-   "90",
    "North 90",
    "North 90th",
-   "التسعين",
    "التسعين الشمالى",
    "التسعين الشمالي",
-   "شارع التسعين",
    "شارع التسعين الشمالى",
    "شارع التسعين الشمالي"
   ],
-  "catchment_id": "C-D02",
+  "catchment_id": "C-CITY-CENTER",
   "critical": false,
   "id": "LM-RD-90N",
   "kind": "road",
-  "lat": 30.021276,
-  "lon": 31.415709,
+  "lat": 30.029712,
+  "lon": 31.467978,
   "name_ar": "شارع التسعين الشمالي",
   "name_en": "North 90th Street",
   "provenance": "sourced",
@@ -419,22 +305,19 @@
  },
  {
   "aliases": [
-   "90",
    "South 90",
    "South 90th",
-   "التسعين",
    "التسعين الجنوبى",
    "التسعين الجنوبي",
-   "شارع التسعين",
    "شارع التسعين الجنوبى",
    "شارع التسعين الجنوبي"
   ],
-  "catchment_id": "C-D03",
+  "catchment_id": "C-CITY-CENTER-4",
   "critical": false,
   "id": "LM-RD-90S",
   "kind": "road",
-  "lat": 30.010963,
-  "lon": 31.521524,
+  "lat": 30.025221,
+  "lon": 31.481972,
   "name_ar": "شارع التسعين الجنوبي",
   "name_en": "South 90th Street",
   "provenance": "sourced",
@@ -449,12 +332,12 @@
    "محور الجامعة الأمريكية",
    "محور الجامعه الامريكيه"
   ],
-  "catchment_id": "C-D01",
+  "catchment_id": "C-D05-2",
   "critical": false,
   "id": "LM-RD-AUC",
   "kind": "road",
-  "lat": 30.015491,
-  "lon": 31.500066,
+  "lat": 30.018721,
+  "lon": 31.497106,
   "name_ar": "محور الجامعة الأمريكية",
   "name_en": "AUC Axis",
   "provenance": "sourced",
@@ -467,7 +350,6 @@
    "شارع جمال عبد الناصر",
    "محور جمال عبد الناصر"
   ],
-  "catchment_id": "C-D01",
   "critical": false,
   "id": "LM-RD-GAN",
   "kind": "road",
@@ -475,6 +357,7 @@
   "lon": 31.480025,
   "name_ar": "محور جمال عبد الناصر",
   "name_en": "Gamal Abdel Nasser Axis",
+  "outside_network": true,
   "provenance": "sourced",
   "source": "https://www.openstreetmap.org/way/679546362"
  },
@@ -485,31 +368,15 @@
    "محمد نجيب",
    "محور محمد نجيب"
   ],
-  "catchment_id": "C-D07",
+  "catchment_id": "C-D03",
   "critical": false,
   "id": "LM-RD-NAGUIB",
   "kind": "road",
-  "lat": 30.061335,
-  "lon": 31.475127,
+  "lat": 30.022317,
+  "lon": 31.474752,
   "name_ar": "محور محمد نجيب",
   "name_en": "Mohamed Naguib Axis",
   "provenance": "sourced",
   "source": "https://www.openstreetmap.org/way/652043044"
- },
- {
-  "aliases": [
-   "Choueifat",
-   "الشويفات",
-   "ميدان الشويفات"
-  ],
-  "catchment_id": "C-D05",
-  "critical": false,
-  "id": "LM-SHWIFFAT",
-  "lat": 30.002016,
-  "lon": 31.406265,
-  "name_ar": "ميدان الشويفات",
-  "name_en": "Choueifat Roundabout",
-  "provenance": "sourced",
-  "source": "https://www.openstreetmap.org/search?query=Choueifat%20School%2C%20New%20Cairo%2C%20Egypt"
  }
 ]

@@ -27,21 +27,21 @@ def _on_segment(px: float, py: float, ax: float, ay: float, bx: float, by: float
     return min(ax, bx) - 1e-9 <= px <= max(ax, bx) + 1e-9 and min(ay, by) - 1e-9 <= py <= max(ay, by) + 1e-9
 
 
-def point_in_polygon(lon: float, lat: float, ring: list) -> bool:
-    """Ray casting over the outer ring. Boundary points (edges and vertices) count as inside."""
+def _ring_hit(lon: float, lat: float, ring: list) -> tuple[bool, bool]:
+    """Ray casting over one ring. Returns (inside_including_boundary, on_boundary)."""
     pts = [(float(x), float(y)) for x, y in ring]
     if not pts:
-        return False
+        return False, False
     if pts[0] != pts[-1]:
         pts = pts + [pts[0]]
     for ax, ay in pts:
         if abs(ax - lon) < 1e-9 and abs(ay - lat) < 1e-9:
-            return True
+            return True, True
     for i in range(len(pts) - 1):
         ax, ay = pts[i]
         bx, by = pts[i + 1]
         if _on_segment(lon, lat, ax, ay, bx, by):
-            return True
+            return True, True
     inside = False
     n = len(pts) - 1
     for i in range(n):
@@ -51,7 +51,23 @@ def point_in_polygon(lon: float, lat: float, ring: list) -> bool:
             xinters = ax + (lat - ay) * (bx - ax) / (by - ay)
             if xinters > lon:
                 inside = not inside
-    return inside
+    return inside, False
+
+
+def point_in_polygon(lon: float, lat: float, ring: list, holes: list | None = None) -> bool:
+    """Ray casting over the outer ring. Boundary points (edges and vertices) count as inside.
+
+    A point strictly inside a hole counts as outside; a point on a hole's edge
+    counts as inside (it is still polygon boundary).
+    """
+    inside, _ = _ring_hit(lon, lat, ring)
+    if not inside:
+        return False
+    for hole in holes or []:
+        hole_inside, hole_boundary = _ring_hit(lon, lat, hole)
+        if hole_inside and not hole_boundary:
+            return False
+    return True
 
 
 def catchment_of(lat: float, lon: float) -> str | None:
@@ -62,7 +78,8 @@ def catchment_of(lat: float, lon: float) -> str | None:
         if not coords:
             continue
         ring = coords[0]
-        if point_in_polygon(lon, lat, ring):
+        holes = coords[1:] if isinstance(coords, list) else []
+        if point_in_polygon(lon, lat, ring, holes):
             return (feature.get("properties") or {}).get("id")
     return None
 

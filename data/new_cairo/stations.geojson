@@ -23,8 +23,8 @@
   {
    "geometry": {
     "coordinates": [
-     31.474823,
-     30.027455
+     31.517901,
+     30.058977
     ],
     "type": "Point"
    },
@@ -43,28 +43,28 @@
   {
    "geometry": {
     "coordinates": [
-     31.421149,
-     30.031247
+     31.431588,
+     30.016125
     ],
     "type": "Point"
    },
    "properties": {
-    "downstream_id": "LS-CITY-CENTER",
+    "downstream_id": "TP-MAIN",
     "id": "LS-D02",
     "kind": "lift_station",
     "name_ar": "محطة رفع D02",
     "name_en": "Lift station D02",
-    "provenance": "calibrated",
+    "provenance": "derived",
     "pumps": 6,
-    "source": "calibrated to the Youm7 + Masrawy 2026-12-02 official account: these areas flooded because the City Center station was blocked"
+    "source": "OSM streets + Copernicus GLO-30 DEM steepest-descent (mansoub generator)"
    },
    "type": "Feature"
   },
   {
    "geometry": {
     "coordinates": [
-     31.528778,
-     30.028559
+     31.474823,
+     30.027455
     ],
     "type": "Point"
    },
@@ -83,17 +83,37 @@
   {
    "geometry": {
     "coordinates": [
-     31.517901,
-     30.058977
+     31.499645,
+     30.053754
+    ],
+    "type": "Point"
+   },
+   "properties": {
+    "downstream_id": "TP-MAIN",
+    "id": "LS-D04",
+    "kind": "lift_station",
+    "name_ar": "محطة رفع D04",
+    "name_en": "Lift station D04",
+    "provenance": "derived",
+    "pumps": 6,
+    "source": "OSM streets + Copernicus GLO-30 DEM steepest-descent (mansoub generator)"
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     31.489378,
+     30.020758
     ],
     "type": "Point"
    },
    "properties": {
     "downstream_id": "LS-CITY-CENTER",
-    "id": "LS-D04",
+    "id": "LS-D05",
     "kind": "lift_station",
-    "name_ar": "محطة رفع D04",
-    "name_en": "Lift station D04",
+    "name_ar": "محطة رفع D05",
+    "name_en": "Lift station D05",
     "provenance": "calibrated",
     "pumps": 6,
     "source": "calibrated to the Youm7 + Masrawy 2026-12-02 official account: these areas flooded because the City Center station was blocked"
@@ -103,48 +123,28 @@
   {
    "geometry": {
     "coordinates": [
-     31.431588,
-     30.016125
+     31.421149,
+     30.031247
     ],
     "type": "Point"
    },
    "properties": {
-    "downstream_id": "TP-MAIN",
-    "id": "LS-D05",
-    "kind": "lift_station",
-    "name_ar": "محطة رفع D05",
-    "name_en": "Lift station D05",
-    "provenance": "derived",
-    "pumps": 6,
-    "source": "OSM streets + Copernicus GLO-30 DEM steepest-descent (mansoub generator)"
-   },
-   "type": "Feature"
-  },
-  {
-   "geometry": {
-    "coordinates": [
-     31.503539,
-     30.074869
-    ],
-    "type": "Point"
-   },
-   "properties": {
-    "downstream_id": "LS-D07",
+    "downstream_id": "LS-CITY-CENTER",
     "id": "LS-D06",
     "kind": "lift_station",
     "name_ar": "محطة رفع D06",
     "name_en": "Lift station D06",
-    "provenance": "derived",
+    "provenance": "calibrated",
     "pumps": 6,
-    "source": "OSM streets + Copernicus GLO-30 DEM steepest-descent (mansoub generator)"
+    "source": "calibrated to the Youm7 + Masrawy 2026-12-02 official account: these areas flooded because the City Center station was blocked"
    },
    "type": "Feature"
   },
   {
    "geometry": {
     "coordinates": [
-     31.499645,
-     30.053754
+     31.439289,
+     30.033041
     ],
     "type": "Point"
    },

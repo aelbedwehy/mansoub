@@ -169,3 +169,19 @@ Verdict: **plausible, but weaker than the idea suggests.**
 - The 550k m3/day trunk project (page 403), Awadallah 2017 (403), "11 stations" claim.
 - Whether the OSM `wastewater_plant` at 29.984, 31.507 is the 80k m3/day New Cairo plant.
 - SWMManywhere paper findings (sensitivity result) were read only from a search summary.
+
+## Addendum (10 Dec 2026): peer-reviewed study of New Cairo's own network
+
+Hassan, B.T., Yassine, M. & Amin, D. (2022). *Comparison of Urbanization, Climate Change, and Drainage Design Impacts on Urban Flashfloods in an Arid Region: Case Study, New Cairo, Egypt.* Water 14(15):2430. https://doi.org/10.3390/w14152430 (CC BY 4.0). The authors had as-built network data from the city authority.
+
+| Finding (section) | Use in Mansoub |
+|---|---|
+| The system is **combined** (wastewater + stormwater) (2.1) | Our sizing is sanitary + infiltration only, so modelled capacity is a lower bound; recorded in `manifest.system_type`. |
+| Each neighborhood has a pump station at its outfall; 17 neighborhoods = 53% of the urbanized area (2.4.3, 3.3) | Corroborates ~30 stations citywide and our k = round(30·A/250). |
+| Stations **cascade** station-to-station, from the lowest districts (El-Mirage, El-Banafseg) via Markaz El-Madena to Imtedad El-Mostasmreen, then to a treatment plant that is higher than the whole city (3.3, Fig. 11a) | Supports the downstream-chain diagnosis rule and the disclosed calibration through LS-CITY-CENTER (`manifest.calibration.supported_by`). |
+| Elevation 142 m (NW) to 420 m (SE) (2.1) | Consistent with our DEM (169–372 m inside the study box). |
+| 70% of the evaluated neighborhoods perform poorly at a 2-year storm; 6 pump stations cannot drain a 2-year storm; 3 cannot even carry dry-weather flow (3.3, 4) | Explains why light rain on 2 Dec could overwhelm one station. |
+| The authority relies on mobile pumping units during storms; manholes "exploded with backflow" (2.1) | Matches the dispatch of suction trucks in our plan. |
+| Rainfall: 2-yr 6.75 mm/day, 100-yr 38.8 mm/day (Cairo Airport, Table 1); ECP 102 rational coefficients (Table 4) | Reference values if storm sizing is added later. |
+
+Not used: the paper's district map is schematic, so we did not copy station locations or district boundaries from it.
