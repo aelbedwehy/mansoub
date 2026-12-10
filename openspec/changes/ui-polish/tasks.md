@@ -47,7 +47,7 @@ All six parts run in parallel against the contracts in `design.md`. Each part ow
 - [x] Owns F1, F3, F4, F11 (lab), F18, F19, F32–F36, F49.
 
 ## P5. RESILYX (branch `polish/resilyx`; Muse Spark 1.3)
-- [ ] Move `frontend/resilyx.*` into the shell:
+- [x] Move `frontend/resilyx.*` into the shell:
   - plate on the left, margin on the right;
   - one Run button;
   - the parameter rows use `.param-row` and `.field`;
@@ -58,7 +58,7 @@ All six parts run in parallel against the contracts in `design.md`. Each part ow
   - no node stripes and no overlap on mobile (F44, B10);
   - the "same council method" link (F51).
   - Keep the RESILYX tests green.
-- [ ] Owns F12, F41–F44, B10.
+- [x] Owns F12, F41–F44, B10.
 
 ## P6. Cover sheet + connections + docs (branch `polish/cover`; Muse Spark 1.3)
 - [ ] Add `frontend/home.html|css|js` and the `/` route per design §7, keeping `/?autoplay=1`.
