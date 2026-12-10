@@ -690,12 +690,15 @@ async def me(
 
 try:
     from .mansoub.api import mansoub_router
+    from .mansoub.lab_api import lab_router
     from .resilyx.api import router as resilyx_router
 except ImportError:
     from mansoub.api import mansoub_router
+    from mansoub.lab_api import lab_router
     from resilyx.api import router as resilyx_router
 
 app.include_router(mansoub_router)
+app.include_router(lab_router)
 app.include_router(resilyx_router)
 
 
