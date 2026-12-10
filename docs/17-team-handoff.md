@@ -18,6 +18,7 @@ Last updated: 10 Dec 2026, at commit `7d852da` plus this docs commit.
 | Recorded LLM runs for an offline demo | Done; the agent diagnoses LS-CITY-CENTER with no key | `data/llm_cache/demo/` |
 | Docker image + compose | Done; built and checked locally | `deploy/` |
 | Public demo deployment | **Not done** | see open tasks |
+| Cover sheet: one entry linking Ops Room, Scenario Lab, RESILYX in story order | Done (ui-polish P6) | `frontend/home.*`, `/` route in `backend/main.py` |
 
 Tests: `backend` 108 pass. `tools/network` + `backend` with the real network: 124 pass. Ruff is clean on `backend/mansoub` and `tools/`; the 168 warnings left are in old WeatherFall code in `backend/*.py`.
 
@@ -27,7 +28,7 @@ Tests: `backend` 108 pass. `tools/network` + `backend` with the real network: 12
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -r backend/requirements.txt -r backend/requirements-dev.txt
 cd backend && ../.venv/bin/uvicorn main:app --port 8010
-# open http://127.0.0.1:8010/?autoplay=1
+# open http://127.0.0.1:8010/ (cover sheet) or http://127.0.0.1:8010/?autoplay=1 (Ops replay)
 ```
 
 The three LLM modes:

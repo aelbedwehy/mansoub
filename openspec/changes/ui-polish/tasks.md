@@ -61,10 +61,10 @@ All six parts run in parallel against the contracts in `design.md`. Each part ow
 - [ ] Owns F12, F41–F44, B10.
 
 ## P6. Cover sheet + connections + docs (branch `polish/cover`; Muse Spark 1.3)
-- [ ] Add `frontend/home.html|css|js` and the `/` route per design §7, keeping `/?autoplay=1`.
-- [ ] Add a decision-log entry.
-- [ ] Update the handoff doc pages list.
-- [ ] Extend `tools/demo/build_fixtures.py` to record `/api/v1/lab/model`, keeping it tolerant when the endpoint doesn't exist yet.
+- [x] Add `frontend/home.html|css|js` and the `/` route per design §7, keeping `/?autoplay=1`.
+- [x] Add a decision-log entry.
+- [x] Update the handoff doc pages list.
+- [x] Extend `tools/demo/build_fixtures.py` to record `/api/v1/lab/model`, keeping it tolerant when the endpoint doesn't exist yet.
 
 ## Integration (Claude)
 - [ ] Merge P1, P2, then P3–P6.
