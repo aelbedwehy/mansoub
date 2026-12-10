@@ -409,7 +409,7 @@ function scheduleSim() {
   window.clearTimeout(S.autoTimer);
   if (hazardCount() === 0) { clearResults(); return; }
   if (S.last) S.wb?.setStale?.(true);
-  $("run-status").textContent = "Out of date · updating";
+  $("run-status").textContent = "out of date, updating";
   S.autoTimer = window.setTimeout(runSimulate, AUTO_MS);
 }
 
@@ -425,19 +425,19 @@ async function runSimulate() {
   S.simAbort?.abort();
   const ctrl = new AbortController();
   S.simAbort = ctrl;
-  $("run-status").textContent = "Simulating…";
+  $("run-status").textContent = "simulating…";
   try {
     const { r, body } = await postSim(payload(), ctrl.signal);
     if (seq !== S.simSeq) return false;
-    if (!r.ok) { showErr(apiErr(r.status, body)); $("run-status").textContent = "Out of date"; return false; }
+    if (!r.ok) { showErr(apiErr(r.status, body)); $("run-status").textContent = "out of date"; return false; }
     showErr("");
     demoNote(r);
     applyEngine(body);
     S.simCount += 1;
-    $("run-status").textContent = "Up to date · engine";
+    $("run-status").textContent = "up to date";
     return true;
   } catch (err) {
-    if (err?.name !== "AbortError") { showErr("Network error while running the simulation."); $("run-status").textContent = "Out of date"; }
+    if (err?.name !== "AbortError") { showErr("Network error while running the simulation."); $("run-status").textContent = "out of date"; }
     return false;
   }
 }
@@ -457,7 +457,7 @@ function clearResults() {
   S.wb?.setStale?.(false);
   S.wb?.setVerdict?.("Nothing to simulate · draw rain or lower a station's capacity");
   $("delta-strip").hidden = true;
-  $("run-status").textContent = "Idle";
+  $("run-status").textContent = "not run yet";
 }
 
 const floodedOf = (eng) => (Array.isArray(eng?.catchments) ? eng.catchments.filter((c) => c?.depth_class && c.depth_class !== "dry") : []);
@@ -684,7 +684,7 @@ function stampNodes(ev) {
     return hoverLink(c, { catchments: [f.catchment_id] });
   });
   const allBtn = fl.length > 1 && hoverLink(btn("btn btn--ghost lab-all", "Show all " + fl.length + " on the map", () => S.wb?.pulse({ catchments: fl.map((f) => f.catchment_id) }, PULSE_MS * 2)), { catchments: fl.map((f) => f.catchment_id) });
-  const link = el("a", "lab-link", "See how the agent found it from residents' reports →");
+  const link = el("a", "cross-link", "See how the agent found it from residents' reports →");
   link.href = "/flood-ops?autoplay=1";
   return [
     el("p", "section-label", "Council prediction" + (ev.agreement ? " · " + ev.agreement + " agree" : "")),
