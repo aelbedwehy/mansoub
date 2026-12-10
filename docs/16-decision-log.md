@@ -10,6 +10,7 @@ Format: **Decision**. *Why.* Evidence or where it lives.
 2. **Fork WeatherFall (MIT) instead of starting from zero.** *It already had FastAPI, Leaflet, a simulation loop and deploy files; two days were not enough to build all of that.* `docs/09-fork-plan.md`, `docs/10-transformation-plan.md`.
 3. **The Miami cascade page stays at `/cascade` but is no longer linked from the ops room.** *It is upstream code we did not need for the demo, so we hid it rather than spend time removing it.*
 4. **OpenSpec is the plan.** *One source of truth that both the AI implementers and the reviewers can check against.* `openspec/specs/` (synced), `openspec/changes/` (active and archived).
+32. **Add the RESILYX research exercise as the default demo.** The user supplied a phased Greater Cairo specification and approved implementation after the Compose baseline passed. The new demo uses a separate fictional network and retains the original flood replay at `/flood-ops` and `/?autoplay=1`. See the [change record](../openspec/changes/cairo-resilyx-demo/proposal.md) and [baseline](repository/BASELINE.md).
 
 ## Honesty rules
 
