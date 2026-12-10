@@ -506,11 +506,21 @@ def _format_duration(duration_min: float) -> int | float:
 # ─── Public API (design sections 1.2–1.4) ────────────────────────────────
 
 
-def simulate(scenario: ScenarioInput | dict[str, Any]) -> dict[str, Any]:
-    """Run the deterministic multi-hazard flood model (design section 1.2)."""
+def simulate(
+    scenario: ScenarioInput | dict[str, Any],
+    *,
+    station_capacity_overrides: dict[str, float] | None = None,
+) -> dict[str, Any]:
+    """Run the deterministic multi-hazard flood model (design section 1.2).
+
+    ``station_capacity_overrides`` (optional mapping ``station_id -> pct`` in
+    ``[0, 100]``) lets counterfactual checks such as ``min_fix`` evaluate
+    restored station capacity without mutating hazard geometry.
+    """
     model = scenario if isinstance(scenario, ScenarioInput) else ScenarioInput.model_validate(scenario)
     idx = _network_index()
     params = model.params
+    overrides = station_capacity_overrides or {}
 
     # 1. Event duration D (longest rain or outage duration; 60 min if only station faults).
     timed_durations = [
@@ -597,7 +607,10 @@ def simulate(scenario: ScenarioInput | dict[str, Any]) -> dict[str, Any]:
         else:
             power_pct = 100.0
 
-        effective_lps = st.capacity_lps * (fault_pct / 100.0) * (power_pct / 100.0)
+        if st.id in overrides:
+            effective_lps = st.capacity_lps * (max(0.0, min(100.0, float(overrides[st.id]))) / 100.0)
+        else:
+            effective_lps = st.capacity_lps * (fault_pct / 100.0) * (power_pct / 100.0)
         if effective_lps < st.capacity_lps - 1e-9:
             impaired_ids.add(st.id)
 
@@ -847,6 +860,94 @@ def sensitivity(scenario: ScenarioInput | dict[str, Any], param: str, value: flo
         }
     )
     return simulate(override)
+
+
+def min_fix(scenario: ScenarioInput | dict[str, Any]) -> dict[str, Any]:
+    """Find the smallest station-capacity intervention that makes every catchment dry.
+
+    Uses upstream-first bisection on integer percentage points over impaired
+    stations, then verifies both feasibility (all catchments dry with fixes
+    applied) and minimality (lowering any fix by 1 percentage point leaves at
+    least one catchment wet). When rain alone floods the network even at 100%
+    capacity, returns ``possible: False`` with ``blocking_stations``.
+    """
+    model = scenario if isinstance(scenario, ScenarioInput) else ScenarioInput.model_validate(scenario)
+    idx = _network_index()
+
+    baseline = simulate(model)
+    if baseline["totals"]["flooded_catchments"] == 0:
+        return {"possible": True, "fixes": [], "blocking_stations": [], "verified": True}
+
+    all_full = {st.id: 100.0 for st in idx.stations_topo}
+    full_run = simulate(model, station_capacity_overrides=all_full)
+    if full_run["totals"]["flooded_catchments"] > 0:
+        blocking = [
+            s["id"] for s in full_run["stations"] if s["status"] in ("overloaded", "failed")
+        ]
+        return {"possible": False, "fixes": [], "blocking_stations": blocking, "verified": True}
+
+    base_stations = {s["id"]: s for s in baseline["stations"]}
+    from_pct_map: dict[str, float] = {}
+    impaired_topo: list[str] = []
+    for st in idx.stations_topo:
+        s_out = base_stations[st.id]
+        pct = (s_out["effective_capacity_lps"] / s_out["capacity_lps"] * 100.0) if s_out["capacity_lps"] > 0 else 100.0
+        pct = max(0.0, min(100.0, pct))
+        from_pct_map[st.id] = pct
+        if pct < 100.0 - 1e-6:
+            impaired_topo.append(st.id)
+
+    def _is_all_dry(overrides: dict[str, float]) -> bool:
+        return simulate(model, station_capacity_overrides=overrides)["totals"]["flooded_catchments"] == 0
+
+    # Start with every impaired station restored to 100% (proven all-dry above),
+    # then bisect each station upstream-first down to its minimum sufficient pct.
+    current_overrides: dict[str, float] = {sid: 100.0 for sid in impaired_topo}
+    fixes: list[dict[str, Any]] = []
+
+    for sid in impaired_topo:
+        from_pct = from_pct_map[sid]
+        trial_without = {k: v for k, v in current_overrides.items() if k != sid}
+        if _is_all_dry(trial_without):
+            current_overrides = trial_without
+            continue
+
+        lo = min(100, math.floor(from_pct) + 1)
+        hi = 100
+        while lo < hi:
+            mid = (lo + hi) // 2
+            trial = dict(current_overrides)
+            trial[sid] = float(mid)
+            if _is_all_dry(trial):
+                hi = mid
+            else:
+                lo = mid + 1
+        current_overrides[sid] = float(lo)
+        fixes.append(
+            {
+                "station_id": sid,
+                "from_pct": round(from_pct, 1),
+                "to_pct": int(lo),
+            }
+        )
+
+    # Verify feasibility and 1-percentage-point minimality.
+    verified = _is_all_dry(current_overrides)
+    if verified:
+        for fix in fixes:
+            lowered = dict(current_overrides)
+            lowered[fix["station_id"]] = max(0.0, float(fix["to_pct"] - 1))
+            if _is_all_dry(lowered):
+                verified = False
+                break
+
+    fixes.sort(key=lambda item: item["station_id"])
+    return {
+        "possible": True,
+        "fixes": fixes,
+        "blocking_stations": [],
+        "verified": verified,
+    }
 
 
 def get_presets() -> list[dict[str, Any]]:

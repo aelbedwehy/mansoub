@@ -14,7 +14,7 @@ import os
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from mansoub import scenario
-from mansoub.scenario import simulate
+from mansoub.scenario import min_fix, simulate
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 REAL_DIR = os.path.join(REPO_ROOT, "data", "new_cairo")
@@ -157,12 +157,13 @@ def test_1000_random_scenarios_core_properties(payload):
     # 2. Bounded, finite, non-negative values everywhere.
     _assert_bounded_non_negative(res1)
 
-    # 3. Mass balance per station: inflow = pumped_out + excess (within 0.1% + 1-decimal rounding).
+    # 3. Mass balance per station: inflow = pumped_out + excess (within 0.1% + exact 1-decimal rounding bound).
     dur_s = res1["event_duration_min"] * 60.0
+    rounding_bound_lps = 0.1 + 50.0 / dur_s + 1e-6
     for st_rec in res1["stations"]:
         excess_lps = st_rec["overflow_m3"] * 1000.0 / dur_s
         reconstructed = st_rec["pumped_out_lps"] + excess_lps
-        tol = max(0.001 * max(st_rec["inflow_lps"], reconstructed), 0.15)
+        tol = max(0.001 * max(st_rec["inflow_lps"], reconstructed), rounding_bound_lps)
         assert abs(st_rec["inflow_lps"] - reconstructed) <= tol, (
             f"station {st_rec['id']} mass imbalance: inflow={st_rec['inflow_lps']} vs {reconstructed}"
         )
@@ -336,3 +337,94 @@ def test_zero_effective_rain_and_full_capacity_is_always_dry(base_flow, ponding,
     assert res["totals"]["flooded_catchments"] == 0
     assert res["totals"]["overflow_m3"] == 0.0
     assert res["root_cause_station"] is None
+
+
+@st.composite
+def _fixable_or_mixed_scenario(draw):
+    """Generates both general mixed scenarios and fault/outage-heavy fixable scenarios."""
+    kind = draw(st.sampled_from(["mixed", "fault_heavy"]))
+    if kind == "mixed":
+        return draw(_mixed_scenario())
+    bbox, station_ids = _active_bounds_and_stations()
+    count = draw(st.integers(min_value=1, max_value=min(6, len(station_ids) + 2)))
+    hazards = []
+    for i in range(count):
+        htype = draw(st.sampled_from(["station_fault", "power_outage", "tiny_rain"]))
+        if htype == "station_fault":
+            hazards.append(
+                {
+                    "id": f"F{i + 1}",
+                    "type": "station_fault",
+                    "station_id": draw(st.sampled_from(station_ids)),
+                    "capacity_pct": round(
+                        draw(st.floats(min_value=0.0, max_value=95.0, allow_nan=False, allow_infinity=False)), 1
+                    ),
+                }
+            )
+        elif htype == "power_outage":
+            shape = draw(st.one_of(_circle_shape(bbox), _convex_polygon_shape(bbox)))
+            hazards.append(
+                {
+                    "id": f"P{i + 1}",
+                    "type": "power_outage",
+                    "shape": shape,
+                    "duration_min": round(
+                        draw(st.floats(min_value=30.0, max_value=360.0, allow_nan=False, allow_infinity=False)), 1
+                    ),
+                    "backup_pct": round(
+                        draw(st.floats(min_value=0.0, max_value=95.0, allow_nan=False, allow_infinity=False)), 1
+                    ),
+                }
+            )
+        else:
+            min_lon, min_lat, max_lon, max_lat = bbox
+            hazards.append(
+                {
+                    "id": f"R{i + 1}",
+                    "type": "rain",
+                    "shape": {
+                        "kind": "circle",
+                        "lat": round(draw(st.floats(min_value=min_lat, max_value=max_lat, allow_nan=False)), 5),
+                        "lon": round(draw(st.floats(min_value=min_lon, max_value=max_lon, allow_nan=False)), 5),
+                        "radius_m": round(draw(st.floats(min_value=50.0, max_value=400.0, allow_nan=False)), 1),
+                    },
+                    "intensity_mm_h": round(draw(st.floats(min_value=0.5, max_value=2.0, allow_nan=False)), 2),
+                    "duration_min": round(draw(st.floats(min_value=5.0, max_value=60.0, allow_nan=False)), 1),
+                }
+            )
+    params = {
+        "runoff_c": round(draw(st.floats(min_value=0.1, max_value=0.95, allow_nan=False)), 3),
+        "base_flow_fraction": round(draw(st.floats(min_value=0.2, max_value=0.9, allow_nan=False)), 3),
+        "ponding_fraction": round(draw(st.floats(min_value=0.005, max_value=0.05, allow_nan=False)), 4),
+    }
+    return {"hazards": hazards, "params": params}
+
+
+@settings(max_examples=200, deadline=None)
+@given(payload=_fixable_or_mixed_scenario())
+def test_min_fix_feasibility_and_minimality_200_scenarios(payload):
+    """For 200 random scenarios, min_fix is either proven all-dry & 1%-minimal, or proven impossible."""
+    result = min_fix(payload)
+    assert result["verified"] is True
+
+    if result["possible"]:
+        overrides = {f["station_id"]: float(f["to_pct"]) for f in result["fixes"]}
+        after = simulate(payload, station_capacity_overrides=overrides)
+        assert after["totals"]["flooded_catchments"] == 0
+        assert all(c["depth_class"] == "dry" for c in after["catchments"])
+        for fix in result["fixes"]:
+            assert fix["to_pct"] > fix["from_pct"]
+            assert 0 <= fix["to_pct"] <= 100
+            lowered = dict(overrides)
+            lowered[fix["station_id"]] = max(0.0, float(fix["to_pct"] - 1))
+            check = simulate(payload, station_capacity_overrides=lowered)
+            assert check["totals"]["flooded_catchments"] > 0, (
+                f"fix {fix} was not minimal: lowering by 1% still gave all dry"
+            )
+    else:
+        assert result["fixes"] == []
+        assert len(result["blocking_stations"]) > 0
+        idx = scenario._network_index()
+        full = simulate(payload, station_capacity_overrides={s.id: 100.0 for s in idx.stations_topo})
+        assert full["totals"]["flooded_catchments"] > 0
+

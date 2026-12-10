@@ -9,7 +9,7 @@ import time
 
 import pytest
 from mansoub import scenario
-from mansoub.scenario import ScenarioInput, get_presets, sensitivity, simulate
+from mansoub.scenario import ScenarioInput, get_presets, min_fix, sensitivity, simulate
 from pydantic import ValidationError
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -322,3 +322,47 @@ def test_worst_case_12_by_200_point_polygons_p95_under_150ms(monkeypatch):
     times_ms.sort()
     p95 = times_ms[int(0.95 * len(times_ms))]
     assert p95 < 150.0, f"worst-case simulate() p95={p95:.2f}ms exceeded 150ms"
+
+
+def test_min_fix_restores_faulted_station_minimally(network_dir):
+    # Long duration fault (0% backup on LS-CITY-CENTER) floods in dry weather (base=0.4),
+    # so restoring LS-CITY-CENTER should be possible and 1%-minimal.
+    idx = scenario._network_index()
+    cc = idx.stations_by_id["LS-CITY-CENTER"]
+    lat = idx.lat0 + cc.point.y / scenario._METRES_PER_DEG
+    lon = idx.lon0 + cc.point.x / (idx.cos_lat0 * scenario._METRES_PER_DEG)
+    req = {
+        "hazards": [
+            {
+                "id": "P-CC",
+                "type": "power_outage",
+                "shape": {"kind": "circle", "lat": lat, "lon": lon, "radius_m": 200},
+                "duration_min": 600,
+                "backup_pct": 0,
+            }
+        ],
+        "params": {"runoff_c": 0.5, "base_flow_fraction": 0.6, "ponding_fraction": 0.01},
+    }
+    base = simulate(req)
+    assert base["totals"]["flooded_catchments"] > 0
+
+    fix = min_fix(req)
+    assert fix["possible"] is True
+    assert fix["verified"] is True
+    assert any(item["station_id"] == "LS-CITY-CENTER" for item in fix["fixes"])
+    overrides = {item["station_id"]: float(item["to_pct"]) for item in fix["fixes"]}
+    assert simulate(req, station_capacity_overrides=overrides)["totals"]["flooded_catchments"] == 0
+    for item in fix["fixes"]:
+        lowered = dict(overrides)
+        lowered[item["station_id"]] = max(0.0, float(item["to_pct"] - 1))
+        assert simulate(req, station_capacity_overrides=lowered)["totals"]["flooded_catchments"] > 0
+
+
+def test_min_fix_impossible_when_rain_overloads_at_100_pct(network_dir):
+    dec2 = next(p for p in get_presets() if p["id"] == "dec2-replay")
+    fix = min_fix(dec2)
+    assert fix["possible"] is False
+    assert fix["fixes"] == []
+    assert fix["verified"] is True
+    assert len(fix["blocking_stations"]) > 0
+
