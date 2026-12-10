@@ -1,10 +1,10 @@
 # RESILYX demo requirements and progress
 
-This audit maps the EgyptResilience requirements supplied for RESILYX to the existing Mansoub demo at `0344c925bf710b0b7c4b9705717af1778f5d6916`. See the [baseline](BASELINE.md) and [data inventory](data_inventory.md) for evidence and limitations.
+The baseline map below records the existing Mansoub demo at `0344c925bf710b0b7c4b9705717af1778f5d6916`. The progress manifest records the RESILYX demo now under review. See the [baseline](BASELINE.md) and [data inventory](data_inventory.md) for audit evidence and source limitations.
 
 The project blueprint defines the research goals. The end-to-end implementation requirements define the engineering phases and tests. The product and demo requirements define what judges must be able to see. The Codex message illustrates that experience with Port Said, while the product specification selects a bounded Greater Cairo pilot after a coverage and licensing review. The supplied reading list provides candidate sources. The separately referenced `EgyptResilience_Engineering_Requirements.md` was unavailable for this audit.
 
-## Requirement-to-code map
+## Requirement-to-code map at the pinned baseline
 
 “Implemented” means the current behavior satisfies the named requirement within the stated scope. “Partial” means there is related code with an outstanding acceptance criterion. “Missing” means the required behavior has no implementation in the audited scope. “Blocked” records an unmet dependency.
 
@@ -31,9 +31,11 @@ The project blueprint defines the research goals. The end-to-end implementation 
 
 | Gate | Engineering phases | Status and evidence |
 | --- | --- | --- |
-| M0 Repository baseline | PH-00 | See the [baseline run and open checks](BASELINE.md). The existing Mansoub `clean-base` change established its flood prototype, and this audit establishes the starting point for the supplied RESILYX requirements. |
-| M1 Country-pack model | PH-01, PH-02, PH-04 | Awaiting the M0 gate decision. Acceptance covers schemas, provenance, separate service and access edges, and import validation. |
-| M2 Cairo pilot and simulator | PH-03, PH-05, PH-06 | Pending. Includes a coverage and licensing decision, synthetic operational parameters, and a reproducible, causally traceable heatwave scenario. |
-| M3 Optimizer and baselines | PH-07 | Pending. Includes feasible or explicitly infeasible plans and matched B1–B4 comparisons. |
-| M4 Agent review | PH-08 | Pending. Includes six roles, evidence, bounded review, and deterministic fallback. |
-| M5 Evaluation and UI | PH-09, PH-10, PH-11 | Pending. Includes a complete UI run, exported evidence, evaluation, and reproducible release instructions. |
+| M0 Repository baseline | PH-00 | Passed. The [baseline report](BASELINE.md) links the original failure, its correction, and the passing Compose run. |
+| M1 Country-pack model | PH-01, PH-02, PH-04 | Synthetic slice implemented. The [country pack](../../backend/resilyx/cairo-synthetic-v1.json) and [validation and simulation](../../backend/resilyx/simulation.py) cover versioned fixture data, provenance, typed service edges, and separate access paths. Public source ingestion remains open. |
+| M2 Cairo pilot and simulator | PH-03, PH-05, PH-06 | Synthetic slice implemented. The simulated heat-stress event has causal transitions, seeded backup assumptions, and repair replay. The research area is schematic. An empirical coverage and licensing review remains open. |
+| M3 Optimizer and baselines | PH-07 | Synthetic slice implemented. The [planner](../../backend/resilyx/recovery.py) compares B1–B4 on a common schedule grid with independent checks, or returns explicit no-plan reasons. Larger networks and uncertain graph structures remain open. |
+| M4 Agent review | PH-08 | Deterministic six-role review implemented in [`review.py`](../../backend/resilyx/review.py). Policies receive planner-visible evidence and emit typed records. B4 is the bounded single-policy fallback. Live LLM evaluation remains open. |
+| M5 Evaluation and UI | PH-09, PH-10, PH-11 | Arabic demo and run export implemented in [the UI](../../frontend/resilyx.html). The [API](../../backend/resilyx/api.py) reports common belief draws and separate held-out seed summaries for the same synthetic network. The release benchmark, ablations, and real-world validation remain open. |
+
+The comparison uses synthetic service weights and perturbations of backup durations on a fixed fictional topology. It demonstrates deterministic software behavior and feasibility under the fixture assumptions. The results do not establish the quality of a field response or a measured causal advantage from multi-agent collaboration.

@@ -43,7 +43,7 @@ Open `http://127.0.0.1:8020/` for the Arabic ops room and start the 2 December r
 | `npm ci --no-audit --no-fund` | Installed 74 packages from the existing lockfile. |
 | `npm run lint` | Passed. |
 | `npm run spec:validate` | 9 passed, 0 failed. The existing specs emitted requirement-length warnings. |
-| `docker compose config` and stack startup | Blocked on this host. The `docker` command was unavailable, so container configuration, PostgreSQL and the Redis/Celery stack still need verification. |
+| `docker compose config` and stack startup | Passed on GitHub-hosted Ubuntu 24.04 after the separately documented development database correction. |
 | GitHub Actions | No tracked `.github/workflows/` in the audited commit. |
 
 ## Runtime evidence
@@ -59,6 +59,12 @@ Open `http://127.0.0.1:8020/` for the Arabic ops room and start the 2 December r
 
 Local verification evidence is under `verification/evidence/2026-12-10-resilyx-baseline/`. It includes `openapi.json`, `api-summary.json`, `legacy-simulate-summary.json`, `browser-recheck-summary.json`, `home-replay-complete.png`, `login-recheck.png`, the dependency snapshot, and the test outputs.
 
+## Docker Compose verification
+
+The unmodified runtime built and started, then the API's actual PostgreSQL connection failed because the driver required TLS and the bundled development PostgreSQL service rejected the upgrade. [Initial workflow run](https://github.com/mansoub-team/mansoub/actions/runs/48633358240).
+
+Commit `7080496966706228da2790f3212f8d88839fa41b` marks the bundled database connection mode explicitly in the development Compose file. The repeat run passed configuration, startup, PostgreSQL from the API container, Redis connectivity, Celery inspection, UI and login routes, topology, and incident replay. The simulation result was verified both through HTTP and through the real worker's `SUCCESS` result in Redis. [Passing workflow and artifacts](https://github.com/mansoub-team/mansoub/actions/runs/48633835991).
+
 ## Gate disposition
 
-**M0 / PH-00 is partially verified.** The existing New Cairo workflow and its evidence support the flood prototype described in the [team handoff](../17-team-handoff.md). The Compose stack remains an open check. The pilot implementation starts after the M0 gate decision.
+**M0 / PH-00 passed.** The local browser evidence and the successful Compose run cover the baseline runtime. The initial failure and its correction are preserved in GitHub Actions. The existing New Cairo workflow is described in the [team handoff](../17-team-handoff.md).
