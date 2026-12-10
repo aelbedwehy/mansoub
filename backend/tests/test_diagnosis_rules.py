@@ -31,6 +31,8 @@ def test_dec_pattern_is_city_center_station_fault():
     assert diagnosis["confidence"] >= 0.7
     assert diagnosis["method"] == "rules"
     assert len(diagnosis["trace"]) >= 8
+    assert "City Center lift station" in diagnosis["summary_en"]
+    assert "%" in diagnosis["summary_en"]
 
 
 def test_scattered_reports_are_not_station_fault():
@@ -42,6 +44,7 @@ def test_scattered_reports_are_not_station_fault():
     assert {t["catchment_id"] for t in triaged} == {"C-CITY-1", "C-NORTH-1", "C-EAST-1"}
     diagnosis = diagnose_rules(triaged)
     assert diagnosis["hypothesis"] != "station_fault"
+    assert "Local blockage" in diagnosis["summary_en"]
 
 
 def test_single_located_report_is_insufficient_evidence():
@@ -49,3 +52,4 @@ def test_single_located_report_is_insufficient_evidence():
     diagnosis = diagnose_rules(triaged)
     assert diagnosis["hypothesis"] == "insufficient_evidence"
     assert diagnosis["station_id"] is None
+    assert "Insufficient evidence" in diagnosis["summary_en"]

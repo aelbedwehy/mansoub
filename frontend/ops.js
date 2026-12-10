@@ -1,107 +1,110 @@
-/* غرفة عمليات منسوب — Arabic operations room. Plain ES, no build step.
+/* Mansoub operations room — English LTR UI. Plain ES, no build step.
  * Never assign API/user text through innerHTML: textContent only. */
 "use strict";
 
-/* All Arabic UI copy lives here. */
+/* All English UI copy lives here. */
 const T = {
-  replay: "تشغيل إعادة ٢ ديسمبر",
-  replaying: "جارٍ التشغيل…",
-  modeWaiting: "بانتظار التشغيل",
-  modeAgent: "وكيل",
-  modeRules: "قواعد",
-  modeReplay: "محفوظ",
-  noLocation: "بدون موقع",
-  reconstructedLabel: "بلاغ مُعاد بناؤه من الأخبار",
-  realLabel: "بلاغ حقيقي",
-  triageError: "تعذّر تحليل البلاغ، حاول تاني",
-  networkError: "مقدرناش نحمّل شبكة الصرف — حدّث الصفحة وحاول تاني",
-  zoomIn: "تكبير",
-  zoomOut: "تصغير",
-  tooltipFault: "عطل محتمل",
+  replay: "Run 2 Dec replay",
+  replaying: "Running…",
+  modeWaiting: "Ready",
+  modeAgent: "Agent",
+  modeRules: "Rules",
+  modeReplay: "Recorded",
+  noLocation: "No location",
+  reconstructedLabel: "Reconstructed from news",
+  realLabel: "Real report",
+  triageError: "Could not analyze the report. Please try again.",
+  networkError: "Could not load the drainage network — refresh the page and try again.",
+  zoomIn: "Zoom in",
+  zoomOut: "Zoom out",
+  tooltipFault: "Suspected fault",
   severity: {
-    ankle: "لحد الكعب",
-    tire: "لحد الكاوتش",
-    knee: "لحد الركبة",
-    car_seat: "لحد كراسي العربية",
-    unknown: "عمق غير معروف",
+    ankle: "Ankle-deep",
+    tire: "Tire-deep",
+    knee: "Knee-deep",
+    car_seat: "Car-seat-deep",
+    unknown: "Unknown",
   },
   hypothesis: {
-    station_fault: "عطل في محطة رفع",
-    local_blockage: "انسداد موضعي",
-    insufficient_evidence: "البلاغات غير كافية",
+    station_fault: "Lift station fault",
+    local_blockage: "Local blockage",
+    insufficient_evidence: "Insufficient evidence",
   },
   traceTools: {
-    get_reports: "قراءة البلاغات",
-    catchment_of: "تحديد الحوض",
-    station_status: "فحص المحطة",
-    stations_upstream_of: "فحص المنبع",
-    submit_diagnosis: "تقديم التشخيص",
-    guardrail: "مراجعة الحارس",
+    get_reports: "Read reports",
+    catchment_of: "Locate catchment",
+    station_status: "Inspect station",
+    stations_upstream_of: "Check upstream",
+    submit_diagnosis: "Submit diagnosis",
+    guardrail: "Guardrail check",
   },
-  traceReport: "البلاغ",
-  traceCatchment: "منطقة صرف",
-  traceNoCatchment: "بدون منطقة صرف",
-  traceUpstream: "محطات قبلها:",
-  traceNone: "لا يوجد",
-  traceDrains: "بلاغات بتصرّف من خلالها",
-  traceGuardrail: "الحارس رفض اقتراح الوكيل:",
-  traceReportsRead: "عدد البلاغات المقروءة:",
-  traceSubmit: "تقديم التشخيص:",
+  traceReport: "Report",
+  traceCatchment: "catchment",
+  traceNoCatchment: "no catchment",
+  traceUpstream: "upstream stations:",
+  traceNone: "none",
+  traceDrains: "reports drain through it",
+  traceGuardrail: "Guardrail rejected agent proposal:",
+  traceReportsRead: "Reports read:",
+  traceSubmit: "Submitted diagnosis:",
   provenance: {
-    sourced: "مصدر",
-    derived: "مشتق",
-    assumed: "افتراض",
-    reconstructed: "معاد بناؤه",
-    real: "مصدر",
-    calibrated: "معاير على الرواية الرسمية",
+    sourced: "Sourced",
+    derived: "Derived",
+    assumed: "Assumed",
+    reconstructed: "Reconstructed",
+    real: "Sourced",
+    calibrated: "Calibrated",
   },
   provenanceShort: {
-    calibrated: "معاير",
+    calibrated: "Calibrated",
   },
-  planCrew: "توجيه طاقم الصيانة:",
-  planConfidence: "الثقة",
-  planNoCrew: "مفيش توزيع عربيات شفط حالياً",
-  evalTitle: "دقة فرز البلاغات",
-  evalNone: "لم يتم التقييم بعد",
-  evalSmall: "بيانات غير كافية",
-  evalOnN: "على",
-  evalInsufficientNoun: "بلاغ مصنف",
-  evalLlmOff: "الوكيل غير مفعّل في هذا التشغيل",
-  evalLabelPrefix: "التصنيف:",
-  evalLabelHuman: "بشري",
-  evalLabelAI: "نموذجين ذكاء اصطناعي مستقلين",
-  evalMethodNote: "راجع طريقة التقييم",
+  planCrew: "Dispatch maintenance crew:",
+  planConfidence: "confidence",
+  planNoCrew: "No suction truck allocation currently scheduled.",
+  arOriginalSummary: "Agent's original (Arabic)",
+  evalTitle: "Report triage accuracy",
+  evalNone: "No evaluation run yet.",
+  evalSmall: "Not enough scored reports.",
+  evalOnN: "Based on",
+  evalInsufficientNoun: "labelled reports",
+  evalLlmOff: "Agent was not enabled in this run.",
+  evalLabelPrefix: "Labelled by:",
+  evalLabelHuman: "human annotators",
+  evalLabelAI: "two independent AI models",
+  evalMethodNote: "See evaluation method",
   evalMethodDoc: "docs/13-eval-method.md",
-  evalKappaPrefix: "اتفاق المُصنِّفَين",
-  evalPlaceWord: "المكان",
-  evalSevWord: "العمق",
-  planTable: ["الموقع", "عربيات الشفط", "الأولوية"],
-  assumptionsTitle: "الافتراضات",
+  evalKappaPrefix: "Labeller agreement",
+  evalPlaceWord: "location",
+  evalSevWord: "depth",
+  planTable: ["Location", "Suction trucks", "Priority"],
+  assumptionsTitle: "Assumptions",
   assumptionLabels: {
-    TRUCKS_AVAILABLE: "عربيات الشفط المتاحة",
-    severity_ranks: "ترتيب درجات العمق",
-    severity_weight: "وزن عمق المية",
-    report_weight: "وزن عدد البلاغات",
-    critical_bonus: "أولوية إضافية للمنشآت الحرجة",
-    critical_radius_m: "نطاق المنشآت الحرجة (متر)",
+    TRUCKS_AVAILABLE: "Available suction trucks",
+    severity_ranks: "Depth severity ranks",
+    severity_weight: "Water depth weight",
+    report_weight: "Report count weight",
+    critical_bonus: "Critical facility bonus",
+    critical_radius_m: "Critical facility radius (m)",
   },
-  pumps: "عدد الطلمبات",
-  location: "الموقع",
-  kind: "النوع",
-  kindStation: "محطة رفع",
-  kindPlant: "محطة معالجة",
-  critical: "حرج",
-  detailPipe: "ماسورة صرف",
-  detailManhole: "غرفة تفتيش",
+  pumps: "Pumps",
+  location: "Location",
+  kind: "Type",
+  kindStation: "Lift station",
+  kindPlant: "Treatment plant",
+  critical: "Critical",
+  catchmentPrefix: "Catchment",
+  detailPipe: "Drainage pipe",
+  detailManhole: "Manhole",
   pipeLabels: {
-    diameter: "القطر (مم)",
-    slope: "الميل",
-    depth: "العمق (م)",
-    flow: "التدفق",
+    diameter: "Diameter (mm)",
+    slope: "Slope",
+    depth: "Depth (m)",
+    flow: "Flow",
   },
 };
 
 const SEVERITY_SET = new Set(["ankle", "tire", "knee", "car_seat", "unknown"]);
+const ARABIC_CHAR_RE = /[\u0600-\u06FF\u0750-\u077F]/;
 const REPLAY_INCIDENT = "2026-12-02";
 /* 1 sim-minute = 0.35 s; trace steps every 150 ms: replay ends in ~9 s. */
 const REPLAY_MIN_MS = 350;
@@ -110,7 +113,6 @@ const STEP_STATION_MS = 800;
 const STEP_PLAN_MS = 800;
 const TRACE_STEP_MS = 150;
 const DETAIL_MIN_ZOOM = 15;
-const AR_DIGITS = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
 
 /* Leaflet setStyle colours come from the CSS tokens; hexes are the fallback. */
 let LINE_COLOR = "#8b98a9";
@@ -150,16 +152,46 @@ function el(tag, cls, text) {
 
 function fmtNum(value) {
   if (typeof value !== "number" || !Number.isFinite(value)) return String(value);
-  return value.toLocaleString("ar-EG");
+  return value.toLocaleString("en-US");
 }
 
 function fmtPct(confidence) {
   if (typeof confidence !== "number" || !Number.isFinite(confidence)) return "";
-  return fmtNum(Math.round(confidence * 100)) + "٪";
+  return fmtNum(Math.round(confidence * 100)) + "%";
 }
 
-function arabicDigits(text) {
-  return String(text).replace(/[0-9]/g, (d) => AR_DIGITS[Number(d)]);
+function cleanEnglishName(value) {
+  if (typeof value !== "string") return "";
+  const trimmed = value.trim();
+  if (!trimmed || ARABIC_CHAR_RE.test(trimmed)) return "";
+  return trimmed;
+}
+
+function stationNameEn(stationId) {
+  const props = state.stationPropsById.get(stationId);
+  return (props && cleanEnglishName(props.name_en)) || String(stationId);
+}
+
+function landmarkNameEn(lm, fallbackId) {
+  if (lm) {
+    const direct = cleanEnglishName(lm.name_en);
+    if (direct) return direct;
+    if (Array.isArray(lm.aliases)) {
+      for (const alias of lm.aliases) {
+        const clean = cleanEnglishName(alias);
+        if (clean) return clean;
+      }
+    }
+    if (lm.id) return String(lm.id);
+  }
+  return fallbackId ? String(fallbackId) : "";
+}
+
+function catchmentNameEn(props) {
+  if (!props) return "";
+  const direct = cleanEnglishName(props.name_en);
+  if (direct) return direct;
+  return props.id ? T.catchmentPrefix + " " + props.id : T.catchmentPrefix;
 }
 
 /* Outlined provenance pill; sources become links when they are URLs.
@@ -303,7 +335,7 @@ function initMap() {
   state.canvasRenderer = L.canvas({ padding: 0.5 });
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
-    attribution: '© <a href="https://www.openstreetmap.org/copyright">مساهمو OpenStreetMap</a>',
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
   }).addTo(state.map);
   const zin = document.querySelector(".leaflet-control-zoom-in");
   if (zin) {
@@ -336,7 +368,8 @@ function asLandmarks(value) {
       const props = f.properties || {};
       const coords = (f.geometry && f.geometry.coordinates) || [];
       return {
-        id: props.id, name_ar: props.name_ar, lat: coords[1], lon: coords[0],
+        id: props.id, name_en: props.name_en, name_ar: props.name_ar, aliases: props.aliases,
+        lat: coords[1], lon: coords[0],
         critical: props.critical, provenance: props.provenance, source: props.source,
       };
     });
@@ -346,7 +379,7 @@ function asLandmarks(value) {
 
 function popupRoot() {
   const root = el("div", "ops-popup");
-  root.setAttribute("dir", "rtl");
+  root.setAttribute("dir", "ltr");
   return root;
 }
 
@@ -409,7 +442,7 @@ function drawNetwork(network) {
       if (props.id) state.catchmentPropsById.set(props.id, props);
       layer.bindPopup(() => {
         const root = popupRoot();
-        root.appendChild(el("h3", null, props.name_ar || props.id));
+        root.appendChild(el("h3", null, catchmentNameEn(props)));
         addPopupFacts(root, [
           [T.location, chip(props.provenance, props.source)],
         ]);
@@ -435,16 +468,17 @@ function drawNetwork(network) {
     const lon = coords[0];
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
     const isPlant = props.kind === "treatment_plant";
+    const stationLabel = cleanEnglishName(props.name_en) || props.id;
     const icon = L.divIcon({
       className: "",
       html: '<div class="hit24"><div class="' + (isPlant ? "plant-marker" : "station-marker") + '"></div></div>',
       iconSize: [24, 24],
       iconAnchor: [12, 12],
     });
-    const marker = L.marker([lat, lon], { icon, title: props.name_ar || props.id, keyboard: true }).addTo(state.map);
+    const marker = L.marker([lat, lon], { icon, title: stationLabel, keyboard: true }).addTo(state.map);
     marker.bindPopup(() => {
       const root = popupRoot();
-      root.appendChild(el("h3", null, props.name_ar || props.id));
+      root.appendChild(el("h3", null, stationLabel));
       const rows = [
         [T.kind, el("span", null, isPlant ? T.kindPlant : T.kindStation)],
         [T.location, chip(props.provenance, props.source)],
@@ -466,16 +500,17 @@ function drawNetwork(network) {
   for (const lm of landmarks) {
     if (!Number.isFinite(lm.lat) || !Number.isFinite(lm.lon)) continue;
     if (lm.id) state.landmarkById.set(lm.id, lm);
+    const lmLabel = landmarkNameEn(lm, lm.id);
     const icon = L.divIcon({
       className: "",
       html: '<div class="hit24"><div class="landmark-dot"></div></div>',
       iconSize: [24, 24],
       iconAnchor: [12, 12],
     });
-    const marker = L.marker([lm.lat, lm.lon], { icon, title: lm.name_ar || lm.id, keyboard: true }).addTo(state.map);
+    const marker = L.marker([lm.lat, lm.lon], { icon, title: lmLabel, keyboard: true }).addTo(state.map);
     marker.bindPopup(() => {
       const root = popupRoot();
-      let title = lm.name_ar || lm.id;
+      let title = lmLabel;
       if (lm.critical) title += " (" + T.critical + ")";
       root.appendChild(el("h3", null, title));
       addPopupFacts(root, [[T.location, chip(lm.provenance, lm.source)]]);
@@ -548,7 +583,12 @@ function buildManholes(data) {
 
 function renderReportItem(item) {
   const li = el("li", "report-item");
-  li.appendChild(el("p", "report-text", item.text));
+  const p = el("p", "report-text");
+  const span = el("span", null, item.text);
+  span.setAttribute("lang", "ar");
+  span.setAttribute("dir", "rtl");
+  p.appendChild(span);
+  li.appendChild(p);
   const meta = el("div", "report-meta");
   const sev = SEVERITY_SET.has(item.severity) ? item.severity : "unknown";
   if (item.lat !== null && item.lat !== undefined) {
@@ -591,17 +631,12 @@ function renderTrace(trace, upto) {
   document.getElementById("trace-empty").hidden = steps.length > 0;
 }
 
-/* Muted bidi-isolated id inside Arabic sentences. */
+/* Muted bidi-isolated technical id inside trace sentences. */
 function traceId(text) {
   return el("bdi", "trace-id", String(text));
 }
 
-function stationNameAr(stationId) {
-  const props = state.stationPropsById.get(stationId);
-  return (props && props.name_ar) || String(stationId);
-}
-
-/* Each known tool renders an Arabic sentence from its structured fields;
+/* Each known tool renders an English sentence from its structured fields;
  * anything unknown falls back to the raw result_summary. */
 function renderTraceStep(li, step) {
   const tool = step.tool;
@@ -614,11 +649,11 @@ function renderTraceStep(li, step) {
     li.appendChild(el("span", null, T.traceReport + " "));
     li.appendChild(traceId(args.report_id));
     if (catchmentId) {
-      li.appendChild(el("span", null, " ← " + T.traceCatchment + " "));
+      li.appendChild(el("span", null, " → " + T.traceCatchment + " "));
       li.appendChild(traceId(catchmentId));
       const cprops = state.catchmentPropsById.get(catchmentId);
       const stationId = cprops && cprops.station_id;
-      if (stationId) li.appendChild(el("span", null, " (" + stationNameAr(stationId) + ")"));
+      if (stationId) li.appendChild(el("span", null, " (" + stationNameEn(stationId) + ")"));
     } else {
       li.appendChild(el("span", null, ": " + T.traceNoCatchment));
     }
@@ -627,9 +662,9 @@ function renderTraceStep(li, step) {
 
   if (tool === "station_status" && args.station_id) {
     const m = summary.match(/(\d+)\s+of\s+(\d+)/);
-    li.appendChild(el("span", null, stationNameAr(args.station_id) + ": "));
+    li.appendChild(el("span", null, stationNameEn(args.station_id) + ": "));
     if (m) {
-      li.appendChild(el("span", null, fmtNum(Number(m[1])) + " من " + fmtNum(Number(m[2])) + " " + T.traceDrains));
+      li.appendChild(el("span", null, fmtNum(Number(m[1])) + " of " + fmtNum(Number(m[2])) + " " + T.traceDrains));
     } else {
       li.appendChild(traceId(args.station_id));
     }
@@ -638,7 +673,7 @@ function renderTraceStep(li, step) {
 
   if (tool === "stations_upstream_of" && args.station_id) {
     const m = summary.match(/\[(.*)\]/);
-    li.appendChild(el("span", null, stationNameAr(args.station_id) + ": " + T.traceUpstream + " "));
+    li.appendChild(el("span", null, stationNameEn(args.station_id) + ": " + T.traceUpstream + " "));
     const ids = m
       ? m[1].split(",").map((s) => s.trim().replace(/^['"]|['"]$/g, "")).filter(Boolean)
       : null;
@@ -648,9 +683,9 @@ function renderTraceStep(li, step) {
       li.appendChild(el("span", null, T.traceNone));
     } else {
       ids.forEach((sid, i) => {
-        if (i > 0) li.appendChild(el("span", null, "، "));
-        const props = state.stationPropsById.get(sid);
-        if (props && props.name_ar) li.appendChild(el("span", null, props.name_ar + " "));
+        if (i > 0) li.appendChild(el("span", null, ", "));
+        const label = stationNameEn(sid);
+        if (label !== sid) li.appendChild(el("span", null, label + " "));
         li.appendChild(traceId(sid));
       });
     }
@@ -660,7 +695,8 @@ function renderTraceStep(li, step) {
   if (tool === "guardrail") {
     li.appendChild(el("span", null, T.traceGuardrail + " "));
     if (args.rejected_station) {
-      li.appendChild(el("span", null, stationNameAr(args.rejected_station) + " "));
+      const label = stationNameEn(args.rejected_station);
+      if (label !== args.rejected_station) li.appendChild(el("span", null, label + " "));
       li.appendChild(traceId(args.rejected_station));
     } else {
       li.appendChild(el("bdi", null, summary));
@@ -683,25 +719,17 @@ function renderTraceStep(li, step) {
   li.appendChild(el("bdi", null, summary));
 }
 
-function formatExplanation(text) {
-  let out = arabicDigits(String(text));
-  for (const [id, props] of state.stationPropsById) {
-    if (props && props.name_ar && out.includes(id)) out = out.split(id).join(props.name_ar);
-  }
-  return out;
-}
-
 function formatAssumptionValue(param, value) {
   if (param === "severity_ranks" && value && typeof value === "object") {
     return Object.entries(value)
       .map(([sev, rank]) => (T.severity[sev] || sev) + ": " + fmtNum(rank))
-      .join("، ");
+      .join(", ");
   }
   if (typeof value === "number") return fmtNum(value);
   if (value && typeof value === "object") {
-    return Object.entries(value).map(([k, v]) => k + ": " + fmtNum(v)).join("، ");
+    return Object.entries(value).map(([k, v]) => k + ": " + fmtNum(v)).join(", ");
   }
-  return arabicDigits(String(value));
+  return String(value);
 }
 
 function renderPlan(diagnosis, plan) {
@@ -717,11 +745,13 @@ function renderPlan(diagnosis, plan) {
     body.appendChild(el("p", "plan-crew", hypo));
     if (diagnosis.method) setModeBadge(diagnosis.method);
     if (diagnosis.station_id) {
-      const props = state.stationPropsById.get(diagnosis.station_id);
       const line = el("p", "plan-crew");
-      line.appendChild(el("span", null, T.planCrew + " " + (props ? (props.name_ar || diagnosis.station_id) : diagnosis.station_id) + " — " + T.planConfidence + " " + fmtPct(diagnosis.confidence) + " "));
+      line.appendChild(el("span", null, T.planCrew + " " + stationNameEn(diagnosis.station_id) + " — " + T.planConfidence + " " + fmtPct(diagnosis.confidence) + " "));
       line.appendChild(chip("derived", null, true));
       body.appendChild(line);
+    }
+    if (typeof diagnosis.summary_en === "string" && diagnosis.summary_en) {
+      body.appendChild(el("p", "plan-explain", diagnosis.summary_en));
     }
   }
   if (plan && Array.isArray(plan.truck_assignments) && plan.truck_assignments.length > 0) {
@@ -740,7 +770,7 @@ function renderPlan(diagnosis, plan) {
     for (const a of plan.truck_assignments) {
       const tr = document.createElement("tr");
       const lm = state.landmarkById.get(a.location_id);
-      tr.appendChild(el("td", null, a.name_ar || (lm && lm.name_ar) || a.location_id));
+      tr.appendChild(el("td", null, cleanEnglishName(a.name_en) || landmarkNameEn(lm, a.location_id)));
       const trucksCell = el("td", null, fmtNum(a.trucks) + " ");
       trucksCell.appendChild(chip("derived", null, true));
       tr.appendChild(trucksCell);
@@ -754,10 +784,28 @@ function renderPlan(diagnosis, plan) {
   } else if (plan) {
     body.appendChild(el("p", "plan-explain", T.planNoCrew));
   }
-  if (plan && typeof plan.explanation_ar === "string" && plan.explanation_ar) {
-    body.appendChild(el("p", "plan-explain", formatExplanation(plan.explanation_ar)));
+  if (plan && typeof plan.explanation_en === "string" && plan.explanation_en) {
+    body.appendChild(el("p", "plan-explain", plan.explanation_en));
   } else if (plan && typeof plan.explanation === "string" && plan.explanation) {
-    body.appendChild(el("p", "plan-explain", formatExplanation(plan.explanation)));
+    body.appendChild(el("p", "plan-explain", plan.explanation));
+  }
+  const arParts = [];
+  if (diagnosis && typeof diagnosis.summary_ar === "string" && diagnosis.summary_ar.trim()) {
+    arParts.push(diagnosis.summary_ar.trim());
+  }
+  if (plan && typeof plan.explanation_ar === "string" && plan.explanation_ar.trim()) {
+    arParts.push(plan.explanation_ar.trim());
+  }
+  if (arParts.length > 0) {
+    const details = el("details", "ar-original");
+    details.appendChild(el("summary", null, T.arOriginalSummary));
+    for (const text of arParts) {
+      const p = el("p", "ar-original-text", text);
+      p.setAttribute("lang", "ar");
+      p.setAttribute("dir", "rtl");
+      details.appendChild(p);
+    }
+    body.appendChild(details);
   }
   if (plan && Array.isArray(plan.assumptions) && plan.assumptions.length > 0) {
     body.appendChild(el("h3", "plan-explain", T.assumptionsTitle));
@@ -781,14 +829,14 @@ function setModeBadge(method) {
 
 /* ---------- evaluation card ---------- */
 
-function fmtPctAr(frac) {
+function fmtPctEn(frac) {
   if (typeof frac !== "number" || !Number.isFinite(frac)) return "";
-  return frac.toLocaleString("ar-EG", { style: "percent" });
+  return frac.toLocaleString("en-US", { style: "percent" });
 }
 
-function fmtKappaAr(value) {
+function fmtKappaEn(value) {
   if (typeof value !== "number" || !Number.isFinite(value)) return "";
-  return value.toLocaleString("ar-EG", { maximumFractionDigits: 2 });
+  return value.toLocaleString("en-US", { maximumFractionDigits: 2 });
 }
 
 function evalLabelName(value) {
@@ -819,12 +867,12 @@ function renderEval(payload) {
   const llmOk = llm.status === "ok";
   const head = el("p", "eval-line");
   if (llmOk) {
-    head.textContent = "دقة تحديد المكان: الوكيل " + fmtPctAr(llm.location_exact_accuracy)
-      + " مقابل القواعد " + fmtPctAr(rules.location_exact_accuracy)
-      + " — على " + fmtNum(n) + " بلاغ حقيقي";
+    head.textContent = "Location accuracy: Agent " + fmtPctEn(llm.location_exact_accuracy)
+      + " vs Rules " + fmtPctEn(rules.location_exact_accuracy)
+      + " — on " + fmtNum(n) + " real posts";
   } else {
-    head.textContent = "دقة تحديد المكان (القواعد): " + fmtPctAr(rules.location_exact_accuracy)
-      + " — على " + fmtNum(n) + " بلاغ حقيقي";
+    head.textContent = "Location accuracy (Rules): " + fmtPctEn(rules.location_exact_accuracy)
+      + " — on " + fmtNum(n) + " real posts";
   }
   body.appendChild(head);
   const chipLine = el("p", "eval-line");
@@ -835,16 +883,16 @@ function renderEval(payload) {
   }
   const sev = el("p", "eval-line");
   if (llmOk) {
-    sev.textContent = "دقة تحديد العمق: الوكيل " + fmtPctAr(llm.severity_accuracy)
-      + " مقابل القواعد " + fmtPctAr(rules.severity_accuracy);
+    sev.textContent = "Depth accuracy: Agent " + fmtPctEn(llm.severity_accuracy)
+      + " vs Rules " + fmtPctEn(rules.severity_accuracy);
   } else {
-    sev.textContent = "دقة تحديد العمق (القواعد): " + fmtPctAr(rules.severity_accuracy);
+    sev.textContent = "Depth accuracy (Rules): " + fmtPctEn(rules.severity_accuracy);
   }
   body.appendChild(sev);
   const agreement = payload.agreement && typeof payload.agreement === "object" ? payload.agreement : {};
   body.appendChild(el("p", "eval-line",
-    T.evalKappaPrefix + " — " + T.evalPlaceWord + ": " + fmtKappaAr(agreement.place_kappa)
-    + "، " + T.evalSevWord + ": " + fmtKappaAr(agreement.severity_kappa)));
+    T.evalKappaPrefix + " — " + T.evalPlaceWord + ": " + fmtKappaEn(agreement.place_kappa)
+    + ", " + T.evalSevWord + ": " + fmtKappaEn(agreement.severity_kappa)));
   body.appendChild(el("p", "eval-sub",
     T.evalLabelPrefix + " " + evalLabelName(payload.labelled_by)
     + " — " + T.evalMethodNote + " (" + T.evalMethodDoc + ")"));
@@ -912,7 +960,7 @@ function showTrucks(assignments) {
     const marker = L.marker([a.lat, a.lon], {
       icon,
       keyboard: false,
-      title: a.name_ar || (lm && lm.name_ar) || a.location_id,
+      title: cleanEnglishName(a.name_en) || landmarkNameEn(lm, a.location_id),
     }).addTo(state.layers.trucks);
     const node = marker.getElement();
     if (node) node.replaceChildren(el("div", "truck-badge", "🚛 " + fmtNum(a.trucks)));

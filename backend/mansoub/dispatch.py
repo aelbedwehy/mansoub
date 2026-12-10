@@ -5,14 +5,14 @@ import os
 import re
 
 try:
-    from .data import get_landmarks
+    from .data import get_landmarks, stations_by_id
     from .geo import haversine_m
     from .llm import LLMUnavailable, chat, llm_configured
 except ImportError:  # running with backend/mansoub/ itself on sys.path
     from geo import haversine_m
     from llm import LLMUnavailable, chat, llm_configured
 
-    from data import get_landmarks
+    from data import get_landmarks, stations_by_id
 
 SEVERITY_RANK = {"ankle": 1, "tire": 2, "knee": 3, "car_seat": 4, "unknown": 1}
 
@@ -22,6 +22,7 @@ CRITICAL_BONUS = 3
 CRITICAL_RADIUS_M = 1000.0
 
 _DIGITS_RE = re.compile(r"\d+")
+_ARABIC_RE = re.compile(r"[\u0600-\u06FF\u0750-\u077F]")
 _ARABIC_INDIC_DIGITS = {chr(0x0660 + i): str(i) for i in range(10)}
 
 
@@ -152,6 +153,34 @@ def _plan_numbers(plan_data: dict) -> set:
         allowed.add(str(assignment.get("priority_score")))
         allowed.add(str(assignment.get("reports")))
     return allowed
+
+
+def _station_label_en(station_id: str) -> str:
+    props = stations_by_id().get(station_id) or {}
+    name = props.get("name_en")
+    if isinstance(name, str) and name.strip() and not _ARABIC_RE.search(name):
+        return name.strip()
+    return str(station_id)
+
+
+def explain_en(plan_data: dict) -> str:
+    """Deterministic English explanation of a computed plan."""
+    assignments = plan_data.get("truck_assignments") or []
+    total = sum(a["trucks"] for a in assignments)
+    places = len(assignments)
+    truck_word = "suction truck" if total == 1 else "suction trucks"
+    place_word = "location" if places == 1 else "locations"
+    crew = plan_data.get("station_crew")
+    if crew:
+        station_label = _station_label_en(crew)
+        return (
+            f"Plan: dispatch a maintenance crew to {station_label} "
+            f"and allocate {total} {truck_word} across {places} {place_word}."
+        )
+    return (
+        f"Plan: allocate {total} {truck_word} across {places} {place_word} "
+        "with no fixed station crew."
+    )
 
 
 def _template(plan_data: dict) -> str:

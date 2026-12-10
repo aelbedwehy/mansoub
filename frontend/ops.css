@@ -26,13 +26,18 @@ html, body {
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
   font-size: 15px;
-  line-height: 1.7;
+  line-height: 1.55;
   display: flex;
   flex-direction: column;
   height: 100vh;
   overflow: hidden;
+}
+
+[lang="ar"] {
+  font-family: "IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, sans-serif;
+  line-height: 1.7;
 }
 
 /* Header: 56 px, wraps instead of clipping on narrow screens */
@@ -43,14 +48,21 @@ body {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: 8px 16px;
   padding: 8px 16px;
   background: var(--panel);
   border-bottom: 1px solid var(--line);
 }
 
+.header-brand {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
 .brand {
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 600;
   white-space: nowrap;
   margin: 0;
@@ -129,7 +141,7 @@ body {
   outline-offset: 2px;
 }
 
-/* Layout: 400 px side panel on the right (first column in RTL), map fills the rest */
+/* Layout: 400 px side panel on the left (first column in LTR), map fills the rest */
 .ops-layout {
   flex: 1;
   display: grid;
@@ -216,6 +228,7 @@ body {
 }
 
 .report-item .report-text { margin: 0 0 4px; }
+.report-item .report-text [lang="ar"] { display: block; }
 
 .report-meta {
   display: flex;
@@ -339,6 +352,26 @@ body {
 .plan-crew { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
 .plan-explain { font-size: 13px; color: var(--muted); }
 .assumptions { font-size: 13px; color: var(--muted); margin: 8px 0 0; padding-inline-start: 18px; }
+
+.ar-original {
+  margin: 10px 0 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+.ar-original summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.ar-original-text {
+  margin: 8px 0 0;
+  color: var(--text);
+  font-size: 13px;
+}
 
 /* Map */
 .ops-map-wrap {
@@ -539,7 +572,7 @@ body {
 .sym-pin { width: 12px; height: 12px; border-radius: 50%; background: var(--sev-knee); border: 1.5px solid #fff; }
 .sym-truck { background: var(--action); border-radius: 999px; padding: 0 6px; }
 
-/* Leaflet popups inherit RTL from an explicit wrapper */
+/* Leaflet popups use explicit LTR layout */
 .leaflet-popup-content-wrapper {
   background: var(--panel);
   color: var(--text);
@@ -548,18 +581,17 @@ body {
 }
 .leaflet-popup-tip { background: var(--panel); border: 1px solid var(--line); }
 .leaflet-popup-content { margin: 12px 16px; }
-.leaflet-popup-close-button { color: var(--muted) !important; }
-.leaflet-popup-close-button { left: 8px !important; right: auto !important; }
+.leaflet-popup-close-button { color: var(--muted) !important; right: 8px !important; left: auto !important; }
 .leaflet-tooltip.fault-tip {
   background: var(--panel);
   color: var(--text);
   border: 1px solid var(--fault);
-  direction: rtl;
+  direction: ltr;
   font-family: inherit;
   font-size: 13px;
 }
 .leaflet-tooltip.fault-tip::before { display: none; }
-.ops-popup { direction: rtl; text-align: start; font-size: 13px; }
+.ops-popup { direction: ltr; text-align: start; font-size: 13px; }
 .ops-popup h3 { margin: 0 0 4px; font-size: 15px; }
 .ops-popup dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; }
 .ops-popup dt { color: var(--muted); }

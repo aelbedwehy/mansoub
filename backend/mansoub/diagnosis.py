@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import time
 
 try:
@@ -15,6 +16,7 @@ except ImportError:  # running with backend/mansoub/ itself on sys.path
     from data import catchments_by_id, landmarks_by_id, stations_by_id
 
 HYPOTHESES = ("station_fault", "local_blockage", "insufficient_evidence")
+_ARABIC_RE = re.compile(r"[\u0600-\u06FF\u0750-\u077F]")
 # Inspection tool calls per agent run. submit_diagnosis never counts toward this cap.
 MAX_INSPECTION_CALLS = 16  # one catchment_of per report (8 in the 2 Dec replay) + station checks
 
@@ -147,6 +149,76 @@ def _located(triaged: list) -> list:
     return [r for r in triaged if r.get("catchment_id")]
 
 
+def _station_name_en(station_id: str) -> str:
+    props = stations_by_id().get(station_id) or {}
+    name = props.get("name_en")
+    if isinstance(name, str) and name.strip() and not _ARABIC_RE.search(name):
+        return name.strip()
+    return str(station_id)
+
+
+def _landmark_name_en(landmark_id: str) -> str:
+    landmark = landmarks_by_id().get(landmark_id) or {}
+    name = landmark.get("name_en")
+    if isinstance(name, str) and name.strip() and not _ARABIC_RE.search(name):
+        return name.strip()
+    for alias in landmark.get("aliases") or []:
+        if isinstance(alias, str) and alias.strip() and not _ARABIC_RE.search(alias):
+            return alias.strip()
+    return str(landmark_id)
+
+
+def _places_en(reports: list) -> list[str]:
+    return sorted({_landmark_name_en(r["landmark_id"]) for r in reports if r.get("landmark_id")})
+
+
+def _build_summary_en(
+    hypothesis: str,
+    station_id: str | None,
+    confidence: float,
+    triaged: list,
+) -> str:
+    """Deterministic English diagnosis summary built from rule and diagnosis fields."""
+    located = _located(triaged)
+    located_count = len(located)
+    pct = round(confidence * 100)
+    report_word = "report" if located_count == 1 else "reports"
+    if hypothesis == "station_fault" and station_id:
+        station_reports = _reports_by_station(triaged).get(station_id, [])
+        n = len(station_reports)
+        places = _places_en(station_reports)
+        station_label = _station_name_en(station_id)
+        if places:
+            return (
+                f"Shared fault suspected at {station_label}: "
+                f"{n} of {located_count} located {report_word} drain through it "
+                f"({', '.join(places)}; confidence {pct}%)."
+            )
+        return (
+            f"Shared fault suspected at {station_label}: "
+            f"{n} of {located_count} located {report_word} drain through it "
+            f"(confidence {pct}%)."
+        )
+    if hypothesis == "local_blockage":
+        places = _places_en(located)
+        if places:
+            return (
+                f"Local blockage suspected across {located_count} located {report_word} "
+                f"({', '.join(places)}) with no single shared lift station (confidence {pct}%)."
+            )
+        return (
+            f"Local blockage suspected across {located_count} located {report_word} "
+            f"with no single shared lift station (confidence {pct}%)."
+        )
+    places = _places_en(located)
+    if places:
+        return (
+            f"Insufficient evidence: {located_count} located {report_word} "
+            f"({', '.join(places)}; confidence {pct}%)."
+        )
+    return f"Insufficient evidence: {located_count} located {report_word} (confidence {pct}%)."
+
+
 def diagnose_rules(triaged: list) -> dict:
     """Deterministic root-cause rule over downstream chains (design revision 2026-12-09).
 
@@ -234,6 +306,7 @@ def diagnose_rules(triaged: list) -> dict:
         "evidence": evidence,
         "trace": trace,
         "method": "rules",
+        "summary_en": _build_summary_en(hypothesis, station_id, confidence, triaged),
     }
 
 
@@ -437,15 +510,17 @@ def diagnose_agent(triaged: list) -> dict:
 def _guardrail(triaged: list, rules: dict, candidate: dict, trace: list) -> dict:
     valid = _validate_candidate(candidate)
     if valid is not None and valid["hypothesis"] == rules["hypothesis"] and valid["station_id"] == rules["station_id"]:
+        confidence = min(valid["confidence"], rules["confidence"])
         return {
             "hypothesis": valid["hypothesis"],
             "station_id": valid["station_id"],
-            "confidence": min(valid["confidence"], rules["confidence"]),
+            "confidence": confidence,
             "affected_catchments": rules["affected_catchments"],
             "evidence": rules["evidence"],
             "trace": trace,
             "method": "agent",
             "summary_ar": valid["summary_ar"],
+            "summary_en": _build_summary_en(valid["hypothesis"], valid["station_id"], confidence, triaged),
         }
     rejected = (candidate or {}).get("station_id") if isinstance(candidate, dict) else None
     guarded = dict(rules)

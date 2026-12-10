@@ -1,82 +1,90 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>RESILYX – محاكاة صمود الخدمات</title>
+  <title>RESILYX — Essential Services Resilience Simulation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/site-nav.css">
   <link rel="stylesheet" href="/static/resilyx.css">
   <script type="module" src="/static/resilyx.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">انتقل إلى المحاكاة</a>
+  <a class="skip-link" href="#main">Skip to simulation</a>
   <header class="topbar">
     <div class="topbar-inner">
-      <span class="brand" lang="en" dir="ltr"><span class="brand-mark" aria-hidden="true"></span>RESILYX</span>
-      <nav class="site-nav" aria-label="التنقل السريع">
-        <a href="#scenario">السيناريو</a>
-        <a href="#timeline">التسلسل</a>
-        <a href="#recovery">التعافي</a>
-        <a href="#evidence">الأدلة</a>
+      <span class="brand"><span class="brand-mark" aria-hidden="true"></span>RESILYX</span>
+      <nav class="site-nav" aria-label="Main">
+        <a class="site-nav__link" href="/flood-ops">Ops Room</a>
+        <a class="site-nav__link" href="/lab">Scenario Lab</a>
+        <a class="site-nav__link is-current" href="/resilyx" aria-current="page">RESILYX</a>
       </nav>
-      <a class="legacy-link" href="/flood-ops">غرفة سيول منسوب</a>
+      <nav class="page-nav" aria-label="On this page">
+        <a href="#scenario">Scenario</a>
+        <a href="#timeline">Timeline</a>
+        <a href="#recovery">Recovery</a>
+        <a href="#evidence">Evidence</a>
+      </nav>
     </div>
   </header>
   <main class="workspace" id="main">
     <section class="intro" aria-labelledby="main-title">
       <div>
-        <h1 id="main-title">محاكاة صمود الخدمات</h1>
-        <p>اختبر تأثير موجة حر على الخدمات الأساسية في نموذج مبسّط للقاهرة الكبرى، وقارن خطط التعافي تحت نفس القيود.</p>
+        <h1 id="main-title">Essential Services Resilience Simulation</h1>
+        <p>Explore the impact of a heatwave on essential services in a simplified Greater Cairo model, and compare recovery plans under identical constraints.</p>
       </div>
-      <div class="pilot-notice" aria-label="حدود الاستخدام">
-        <strong>محاكاة بحثية ببيانات اصطناعية</strong>
-        <p>المواقع والقدرات والاعتماديات جزء من نموذج تجريبي. النتائج تخص افتراضات النموذج ولا تمثّل رصدًا حيًا أو توقعًا رسميًا أو توصية تشغيلية.</p>
+      <div class="pilot-notice" aria-label="Scope notice">
+        <strong>Research simulation with synthetic data</strong>
+        <p>Locations, capacities, and dependencies are part of an experimental fixture. Results reflect model assumptions and do not represent live telemetry, official forecasts, or operational directives.</p>
       </div>
     </section>
 
     <div class="cockpit">
       <section class="panel scenario-panel" id="scenario" aria-labelledby="scenario-title">
-        <h2 id="scenario-title">إعداد السيناريو</h2>
+        <h2 id="scenario-title">Scenario Setup</h2>
         <form id="scenario-form">
           <fieldset id="scenario-fields" disabled>
-            <label class="field">السيناريو
+            <label class="field">Scenario
               <select id="scenario-select" name="scenario_id" required></select>
             </label>
             <p id="scenario-description" class="scenario-description"></p>
             <div class="form-grid">
-              <label class="field">شدة موجة الحر
+              <label class="field">Heatwave severity
                 <select name="severity" required>
-                  <option value="low">منخفضة</option>
-                  <option value="medium">متوسطة</option>
-                  <option value="high">مرتفعة</option>
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
                 </select>
               </label>
-              <label class="field"><span>مدة المحاكاة <small>بالدقائق</small></span>
+              <label class="field"><span>Horizon <small>minutes</small></span>
                 <input type="number" name="horizon_minutes" min="60" max="1440" step="1" required>
               </label>
-              <label class="field">عدد فرق الإصلاح
+              <label class="field">Repair crews
                 <input type="number" name="crews" min="0" max="3" step="1" required>
               </label>
-              <label class="field"><span>الميزانية <small>وحدات نموذجية</small></span>
+              <label class="field"><span>Budget <small>model credits</small></span>
                 <input type="number" name="budget" min="0" max="1000" step="1" required>
               </label>
-              <label class="field">الطاقة الاحتياطية
+              <label class="field">Backup power
                 <select name="backup_profile" required>
-                  <option value="reference">مرجعية</option>
-                  <option value="short">مدة أقصر</option>
+                  <option value="reference">Reference</option>
+                  <option value="short">Shorter duration</option>
                 </select>
               </label>
-              <label class="field">بذرة المحاكاة
+              <label class="field">Simulation seed
                 <input type="number" name="seed" min="0" max="4294967295" step="1" required>
               </label>
             </div>
-            <button class="primary-action" id="run-button" type="submit">شغّل المحاكاة</button>
+            <button class="primary-action" id="run-button" type="submit">Run simulation</button>
           </fieldset>
         </form>
         <div class="run-feedback">
-          <p id="run-status" role="status" aria-live="polite">جارٍ تحميل السيناريو…</p>
+          <p id="run-status" role="status" aria-live="polite">Loading scenario…</p>
           <p class="form-error" id="run-error" role="alert" hidden></p>
-          <button class="secondary-action" id="reload-scenarios" type="button" hidden>أعد تحميل السيناريو</button>
+          <button class="secondary-action" id="reload-scenarios" type="button" hidden>Reload scenario</button>
         </div>
         <dl class="metadata" id="scenario-metadata"></dl>
       </section>
@@ -84,90 +92,90 @@
       <section class="panel situation-panel" aria-labelledby="map-title">
         <div class="panel-heading">
           <div>
-            <h2 id="map-title">خريطة الموقف</h2>
-            <p>مخطط افتراضي للخدمات ومسارات الوصول</p>
+            <h2 id="map-title">Situation Map</h2>
+            <p>Schematic view of services and crew access routes</p>
           </div>
-          <span class="badge" id="map-time">قبل التشغيل</span>
+          <span class="badge" id="map-time">Before run</span>
         </div>
-        <div class="map-frame" aria-label="مخطط شبكة الخدمات الاصطناعية">
+        <div class="map-frame" aria-label="Synthetic service network diagram">
           <div class="map-viewport" dir="ltr">
             <canvas id="network-chart" aria-hidden="true"></canvas>
-            <div id="map-markers" class="map-markers" dir="rtl"></div>
+            <div id="map-markers" class="map-markers" dir="ltr"></div>
           </div>
         </div>
-        <div class="map-legend" aria-label="مفتاح المخطط">
-          <span><span class="legend-line dependency-line" aria-hidden="true"></span>اعتماد خدمة</span>
-          <span><span class="legend-line access-line" aria-hidden="true"></span>مسار وصول</span>
-          <span><span class="legend-line hazard-line" aria-hidden="true"></span>تأثير مباشر</span>
+        <div class="map-legend" aria-label="Diagram legend">
+          <span><span class="legend-line dependency-line" aria-hidden="true"></span>Service dependency</span>
+          <span><span class="legend-line access-line" aria-hidden="true"></span>Access route</span>
+          <span><span class="legend-line hazard-line" aria-hidden="true"></span>Direct hazard impact</span>
         </div>
         <div class="map-controls" id="map-controls" hidden>
-          <label for="time-slider">الدقيقة في المحاكاة</label>
+          <label for="time-slider">Simulation minute</label>
           <input id="time-slider" type="range" min="0" max="0" value="0">
           <output id="minute-label" for="time-slider">0</output>
         </div>
         <div class="inspector" id="asset-inspector" aria-live="polite" tabindex="-1">
-          اختر عقدة من المخطط لفحص حالتها واعتمادياتها.
+          Select a node from the diagram to inspect its state and dependencies.
         </div>
       </section>
     </div>
 
     <div class="results-header" id="run-summary" hidden>
       <div>
-        <h2>نتائج التشغيل</h2>
-        <p>معرّف التشغيل <bdi class="monospace" id="run-id"></bdi></p>
+        <h2>Run Results</h2>
+        <p>Run ID <bdi class="monospace" id="run-id"></bdi></p>
       </div>
-      <button class="secondary-action" type="button" id="download-run">نزّل بيانات التشغيل <bdi>JSON</bdi></button>
+      <button class="secondary-action" type="button" id="download-run">Download run JSON</button>
     </div>
 
     <div class="results-grid">
       <section class="panel results-panel" id="timeline" aria-labelledby="timeline-title">
-        <h2 id="timeline-title">التسلسل الزمني</h2>
-        <p class="section-description">اضغط على حدث لعرض حالة الشبكة في وقته، وتتبع سببه في النموذج.</p>
-        <p class="empty" id="timeline-empty">شغّل المحاكاة لعرض الأحداث.</p>
-        <label class="trace-mode" id="trace-mode-field" hidden>مسار المحاكاة
+        <h2 id="timeline-title">Event Timeline</h2>
+        <p class="section-description">Select an event to inspect the network state at that minute and trace its modeled cause.</p>
+        <p class="empty" id="timeline-empty">Run the simulation to view events.</p>
+        <label class="trace-mode" id="trace-mode-field" hidden>Simulation trace
           <select id="trace-mode">
-            <option value="baseline">بدون خطة تعافٍ</option>
-            <option value="recovery">مع خطة التعافي المختارة</option>
+            <option value="baseline">Without recovery plan</option>
+            <option value="recovery">With selected recovery plan</option>
           </select>
         </label>
         <ol class="timeline-list" id="timeline-list"></ol>
       </section>
       <section class="panel results-panel" id="agents" aria-labelledby="agents-title">
-        <h2 id="agents-title">مراجعة الوكلاء</h2>
-        <p class="section-description">سجل الملاحظات والمقترحات ومصادرها كما وردت من التشغيل.</p>
-        <p class="empty" id="agents-empty">شغّل المحاكاة لعرض سجل المراجعة.</p>
+        <h2 id="agents-title">Agent Review</h2>
+        <p class="section-description">Log of role-agent observations, proposals, and linked evidence from the run.</p>
+        <p class="empty" id="agents-empty">Run the simulation to view the review log.</p>
         <ol class="agent-list" id="agent-list"></ol>
       </section>
 
       <section class="panel results-panel results-wide" id="recovery" aria-labelledby="recovery-title">
-        <h2 id="recovery-title" tabindex="-1">مقارنة خطط التعافي</h2>
-        <p class="section-description">تُقاس الخطط بنفس السيناريو والموارد. يرتّب المنسّق الخطط القابلة للتنفيذ بحسب أثر التعطّل في أسوأ حالات العينة ثم حسب هدف النموذج وتكلفة الخطة.</p>
-        <p class="empty" id="recovery-empty">شغّل المحاكاة لمقارنة الخطط.</p>
+        <h2 id="recovery-title" tabindex="-1">Recovery Plan Comparison</h2>
+        <p class="section-description">Strategies are evaluated on the same scenario and resources. The commander ranks feasible plans by worst-decile outage impact, then by modeled objective and plan cost.</p>
+        <p class="empty" id="recovery-empty">Run the simulation to compare plans.</p>
         <div id="plan-selection" class="plan-selection" hidden></div>
-        <div class="plan-table-wrap" id="plan-table-wrap" role="region" aria-label="جدول مقارنة الخطط" tabindex="0" hidden>
+        <div class="plan-table-wrap" id="plan-table-wrap" role="region" aria-label="Plan comparison table" tabindex="0" hidden>
           <table id="plan-table"></table>
         </div>
         <div id="plan-actions" class="plan-actions" hidden></div>
       </section>
 
       <section class="panel results-panel results-wide" id="evidence" aria-labelledby="evidence-title">
-        <h2 id="evidence-title" tabindex="-1">البيانات والأدلة</h2>
-        <p class="section-description">تشمل المخرجات إعدادات السيناريو وتسلسل الأحداث والافتراضات ومقارنة الخطط.</p>
+        <h2 id="evidence-title" tabindex="-1">Data and Evidence</h2>
+        <p class="section-description">Outputs include scenario inputs, event trace, modeling assumptions, and strategy comparison.</p>
         <dl class="evidence-grid" id="provenance-metadata"></dl>
         <div id="provenance-body"></div>
         <div class="export-buttons" id="exports" hidden>
-          <button class="secondary-action" type="button" data-export="timeline">نزّل تسلسل الأحداث</button>
-          <button class="secondary-action" type="button" data-export="agents">نزّل سجل الوكلاء</button>
-          <button class="secondary-action" type="button" data-export="plans">نزّل مقارنة الخطط</button>
-          <button class="secondary-action" type="button" data-export="provenance">نزّل تقرير المصادر</button>
-          <button class="secondary-action" type="button" data-export="report">نزّل ملخص التشغيل</button>
+          <button class="secondary-action" type="button" data-export="timeline">Download event timeline</button>
+          <button class="secondary-action" type="button" data-export="agents">Download agent log</button>
+          <button class="secondary-action" type="button" data-export="plans">Download plan comparison</button>
+          <button class="secondary-action" type="button" data-export="provenance">Download provenance report</button>
+          <button class="secondary-action" type="button" data-export="report">Download run summary</button>
         </div>
       </section>
     </div>
   </main>
   <footer class="footer">
-    <span lang="en" dir="ltr">RESILYX</span>
-    <span>مشروع بحثي مفتوح المصدر مبني على <a href="https://github.com/roberto3554/WeatherFall" lang="en">WeatherFall</a>.</span>
+    <span>RESILYX</span>
+    <span>Open-source research exercise built on <a href="https://github.com/roberto3554/WeatherFall">WeatherFall</a>.</span>
   </footer>
 </body>
 </html>
