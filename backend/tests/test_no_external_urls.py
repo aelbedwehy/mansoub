@@ -60,6 +60,8 @@ ALLOWLIST: list[tuple[str, str, str]] = [
     ("frontend/admin.js", "www.openstreetmap.org/copyright", "tile attribution link text, not a fetched asset"),
     # --- Inline-SVG namespace identifiers: XML names, never fetched. ---
     ("frontend/app.js", "www.w3.org/2000/svg", "SVG namespace identifier in inline markup, never fetched"),
+    ("frontend/shared/shell.js", "www.w3.org/2000/svg", "SVG namespace for createElementNS, never fetched"),
+    ("frontend/shared/shell.css", "www.w3.org/2000/svg", "xmlns inside inline data: URI chevrons, never fetched"),
     ("frontend/vendor/leaflet/leaflet.js", "www.w3.org/2000/svg", "SVG namespace identifier, never fetched"),
     ("frontend/vendor/leaflet-draw/images/spritesheet.svg", "www.w3.org/2000/svg", "SVG namespace identifier, never fetched"),
     ("frontend/vendor/leaflet-draw/images/spritesheet.svg", "www.w3.org/1999/xlink", "SVG namespace identifier, never fetched"),
