@@ -4,6 +4,7 @@ Prerequisite: `scenario-lab-council` work packages A, B and C are merged into `m
 
 ## Part 1. Design system + shell (branch `ui/foundation`)
 
+- [ ] 1.0 Self-host Archivo (OFL, woff2, normal + condensed widths) under `frontend/vendor/fonts/` with its licence.
 - [ ] 1.1 `frontend/shared/tokens.css` from the direction contract: colour roles, type scale (projector-first), spacing, radii, motion durations/easings, depth classes and agent colours.
 - [ ] 1.2 `frontend/shared/shell.css` + `shell.js`: top nav, settings drawer (all section 2 keys), demo badge, base components (button, segmented control, slider, chip incl. provenance chips, panel, toast/notice) with every state.
 - [ ] 1.3 `frontend/shared/settings.js` (design section 2) + a tiny browser test page `frontend/shared/_selftest.html` (not linked) that asserts the store.
@@ -11,7 +12,7 @@ Prerequisite: `scenario-lab-council` work packages A, B and C are merged into `m
 
 ## Part 2. Demo mode (branch `ui/demo-mode`)
 
-- [ ] 2.1 `frontend/vendor/`: Leaflet 1.9.4, Leaflet.draw 1.0.4 and the chosen fonts self-hosted (woff2), with licences.
+- [ ] 2.1 `frontend/vendor/`: Leaflet 1.9.4 and Leaflet.draw 1.0.4 self-hosted, with licences (fonts belong to Part 1).
 - [ ] 2.2 `frontend/shared/demo.js` (design section 3).
 - [ ] 2.3 `tools/demo/build_fixtures.py` + generated `frontend/demo/` (deterministic, under 15 MB) + pytest that it is deterministic and covers every endpoint the three pages call.
 - [ ] 2.4 Test: no `http(s)://` asset URL outside `map.js` online basemaps; a headless run of each page with demo on and network blocked shows zero non-origin requests.
