@@ -60,21 +60,32 @@ def test_zero_arabic_ui_strings():
 
 
 def test_english_ltr_and_shared_top_nav():
-    """Both ops.html and resilyx.html declare English LTR and include the shared top nav."""
-    expected_pages = (
-        ("ops.html", "/flood-ops"),
-        ("resilyx.html", "/resilyx"),
-    )
-    for filename, current_href in expected_pages:
-        with open(os.path.join(FRONTEND_DIR, filename), encoding="utf-8") as fh:
-            html = fh.read()
-        assert 'lang="en" dir="ltr"' in html
-        assert 'href="/static/site-nav.css"' in html
-        assert '<nav class="site-nav" aria-label="Main">' in html
-        assert 'href="/flood-ops"' in html
-        assert 'href="/lab"' in html
-        assert 'href="/resilyx"' in html
-        assert f'class="site-nav__link is-current" href="{current_href}" aria-current="page"' in html
+    """ops.html (Survey Sheet shell) and resilyx.html declare English LTR and share one top nav.
+
+    Ops Room links the shared shell (mountShell injects the nav at runtime);
+    RESILYX keeps the static site-nav markup until its Part 6 remake.
+    """
+    with open(os.path.join(FRONTEND_DIR, "ops.html"), encoding="utf-8") as fh:
+        ops_html = fh.read()
+    assert 'lang="en" dir="ltr"' in ops_html
+    assert 'href="/static/shared/tokens.css"' in ops_html
+    assert 'href="/static/shared/shell.css"' in ops_html
+    with open(os.path.join(FRONTEND_DIR, "ops.js"), encoding="utf-8") as fh:
+        ops_js = fh.read()
+    assert 'mountShell({ page: "ops" })' in ops_js
+    with open(os.path.join(FRONTEND_DIR, "shared", "shell.js"), encoding="utf-8") as fh:
+        shell_js = fh.read()
+    for href in ('"/flood-ops"', '"/lab"', '"/resilyx"'):
+        assert href in shell_js, f"shared shell nav is missing {href}"
+    with open(os.path.join(FRONTEND_DIR, "resilyx.html"), encoding="utf-8") as fh:
+        html = fh.read()
+    assert 'lang="en" dir="ltr"' in html
+    assert 'href="/static/site-nav.css"' in html
+    assert '<nav class="site-nav" aria-label="Main">' in html
+    assert 'href="/flood-ops"' in html
+    assert 'href="/lab"' in html
+    assert 'href="/resilyx"' in html
+    assert 'class="site-nav__link is-current" href="/resilyx" aria-current="page"' in html
 
 
 def _assert_grounded_explanation_en(plan_data: dict, text: str) -> None:
@@ -258,21 +269,33 @@ def _extract_css_vars(path: str) -> dict[str, str]:
 
 
 def test_wcag_aa_contrast_in_css_tokens():
-    """Every text/background token pair in ops.css, resilyx.css, and site-nav.css meets WCAG AA (4.5:1)."""
-    ops_vars = _extract_css_vars(os.path.join(FRONTEND_DIR, "ops.css"))
+    """Every text/background token pair in the Survey Sheet tokens (ops),
+    resilyx.css, and site-nav.css meets WCAG AA (4.5:1)."""
+    sheet_vars = _extract_css_vars(os.path.join(FRONTEND_DIR, "shared", "tokens.css"))
     res_vars = _extract_css_vars(os.path.join(FRONTEND_DIR, "resilyx.css"))
+    ink = sheet_vars["--color-ink"]
+    ground = sheet_vars["--color-ground"]
+    paper = sheet_vars["--color-paper"]
 
     pairs = [
-        # ops.css
-        ("ops text/bg", ops_vars["--text"], ops_vars["--bg"]),
-        ("ops text/panel", ops_vars["--text"], ops_vars["--panel"]),
-        ("ops muted/bg", ops_vars["--muted"], ops_vars["--bg"]),
-        ("ops muted/panel", ops_vars["--muted"], ops_vars["--panel"]),
-        ("ops fault-text/bg", ops_vars["--fault-text"], ops_vars["--bg"]),
-        ("ops fault-text/panel", ops_vars["--fault-text"], ops_vars["--panel"]),
-        ("ops action/bg", ops_vars["--action"], ops_vars["--bg"]),
-        ("ops action/panel", ops_vars["--action"], ops_vars["--panel"]),
-        ("ops action-ink/action", "oklch(20% 0.02 250)", ops_vars["--action"]),
+        # Survey Sheet world (ops page roles)
+        ("sheet ink/ground", ink, ground),
+        ("sheet ink/paper", ink, paper),
+        ("sheet ink-muted/ground", sheet_vars["--color-ink-muted"], ground),
+        ("sheet ink-muted/paper", sheet_vars["--color-ink-muted"], paper),
+        ("sheet ink-subtle/ground", sheet_vars["--color-ink-subtle"], ground),
+        ("sheet fault-ink/fault-bg", sheet_vars["--color-fault-ink"], sheet_vars["--color-fault-bg"]),
+        ("sheet fault-ink/paper", sheet_vars["--color-fault-ink"], paper),
+        ("sheet ok-ink/ok-bg", sheet_vars["--color-ok-ink"], sheet_vars["--color-ok-bg"]),
+        ("sheet warn-ink/warn-bg", sheet_vars["--color-warn-ink"], sheet_vars["--color-warn-bg"]),
+        ("sheet info-ink/info-bg", sheet_vars["--color-info-ink"], sheet_vars["--color-info-bg"]),
+        ("sheet water-ink/paper", sheet_vars["--color-water-ink"], paper),
+        ("sheet prov-sourced", sheet_vars["--color-prov-sourced-ink"], sheet_vars["--color-prov-sourced-bg"]),
+        ("sheet prov-derived", sheet_vars["--color-prov-derived-ink"], sheet_vars["--color-prov-derived-bg"]),
+        ("sheet prov-assumed", sheet_vars["--color-prov-assumed-ink"], sheet_vars["--color-prov-assumed-bg"]),
+        ("sheet prov-calibrated", sheet_vars["--color-prov-calibrated-ink"], sheet_vars["--color-prov-calibrated-bg"]),
+        ("sheet prov-reconstructed", sheet_vars["--color-prov-reconstructed-ink"], sheet_vars["--color-prov-reconstructed-bg"]),
+        ("sheet ink-inverse/ink", sheet_vars["--color-ink-inverse"], ink),
         # resilyx.css
         ("resilyx text/bg", res_vars["--text"], res_vars["--bg"]),
         ("resilyx text/panel", res_vars["--text"], res_vars["--panel"]),
@@ -301,8 +324,7 @@ def test_wcag_aa_contrast_in_css_tokens():
         ("resilyx pilot-p/pilot-bg", "#e5d5bb", "#30291f"),
         ("resilyx selection/bg", "#d6eadd", "#23322f"),
         ("resilyx infeasible/bg", "#f0d6d3", "#382b2b"),
-        # site-nav.css on both page headers
-        ("site-nav link/ops-panel", "#c7d3e3", ops_vars["--panel"]),
+        # site-nav.css on the RESILYX page header (ops uses the shared shell)
         ("site-nav link/resilyx-bg", "#c7d3e3", res_vars["--bg"]),
         ("site-nav current", "#171a21", "#e8c474"),
         ("site-nav current-hover", "#171a21", "#f2d48e"),
