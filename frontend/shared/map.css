@@ -46,6 +46,12 @@
   user-select: none;
 }
 
+/* Mounted straight on a .sheet-plate (which has side gutters), width:100% would
+   overflow by the gutter; let the block fill its margin box instead. */
+.sheet-plate.mwb-root {
+  width: auto;
+}
+
 .mwb-root *,
 .mwb-root *::before,
 .mwb-root *::after {

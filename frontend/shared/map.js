@@ -1400,17 +1400,12 @@ export function createWorkbench(container, opts) {
     return s === "" || UNNAMED_RE.test(s);
   }
 
-  // Label content is English-first; Arabic renders in --font-ar (F22).
-  // Built with DOM nodes only — never innerHTML.
+  // Map labels are English only so they stay short and legible on a projector
+  // (F22); the Arabic name is kept as the hover title. DOM nodes only.
   function labelContent(text, nameAr) {
     const wrap = el("span", "mwb-label-text", String(text));
     const ar = nameAr === null || nameAr === undefined ? "" : String(nameAr).trim();
-    if (ar !== "" && ar !== String(text).trim()) {
-      wrap.appendChild(document.createTextNode(" · "));
-      const arNode = el("span", "mwb-label-ar", ar);
-      arNode.setAttribute("lang", "ar");
-      wrap.appendChild(arNode);
-    }
+    if (ar !== "" && ar !== String(text).trim()) wrap.title = ar;
     return wrap;
   }
 
