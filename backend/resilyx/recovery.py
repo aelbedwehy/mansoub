@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from graphlib import TopologicalSorter
-from itertools import combinations, islice
+from itertools import combinations, islice, pairwise
 from math import isfinite
 from statistics import fmean
 from time import perf_counter
@@ -265,7 +265,7 @@ def validate_plan(problem: PlanningProblem, plan: Plan) -> Validation:
             violations.append(f"MATERIALS:{material}")
     for crew_id, intervals in booked.items():
         intervals.sort()
-        if any(left[1] > right[0] for left, right in zip(intervals, intervals[1:])):
+        if any(left[1] > right[0] for left, right in pairwise(intervals)):
             violations.append(f"CREW_OVERLAP:{crew_id}")
     return Validation(not violations, tuple(sorted(set(violations))))
 

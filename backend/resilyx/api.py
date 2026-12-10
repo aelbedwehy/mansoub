@@ -1,11 +1,11 @@
 """API for the bounded, fictional RESILYX exercise."""
 
-from dataclasses import asdict
-from datetime import datetime, timezone
-from hashlib import sha256
 import json
-from math import ceil
 import os
+from dataclasses import asdict
+from datetime import UTC, datetime
+from hashlib import sha256
+from math import ceil
 from random import Random
 from statistics import mean
 from uuid import NAMESPACE_URL, uuid5
@@ -15,9 +15,23 @@ from pydantic import BaseModel, ConfigDict, Field
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
-from .recovery import ServiceOutcome, cairo_problem, compare, repair_windows, validate_plan
+from .recovery import (
+    ServiceOutcome,
+    cairo_problem,
+    compare,
+    repair_windows,
+    validate_plan,
+)
 from .review import review_plans
-from .simulation import SIMULATION_VERSION, BackupProfile, RepairWindow, Severity, direct_outages, load_scenario, simulate
+from .simulation import (
+    SIMULATION_VERSION,
+    BackupProfile,
+    RepairWindow,
+    Severity,
+    direct_outages,
+    load_scenario,
+    simulate,
+)
 
 router = APIRouter(prefix="/api/v1/resilyx", tags=["RESILYX"])
 limiter = Limiter(key_func=get_remote_address)
@@ -157,6 +171,6 @@ def run_scenario(request: Request, inputs: RunRequest):
                      "data_class": "synthetic", "assumptions": ASSUMPTIONS,
                      "belief_seeds": beliefs, "holdout_seeds": held_out, "llm_mode": "fallback",
                      "schedule_grid_minutes": 5, "assessment": "synthetic research exercise",
-                     "generated_at": datetime.now(timezone.utc).isoformat(),
+                     "generated_at": datetime.now(UTC).isoformat(),
                      "code_commit": os.getenv("APP_COMMIT") or None},
     }
