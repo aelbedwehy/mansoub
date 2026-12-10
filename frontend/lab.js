@@ -93,22 +93,12 @@ function btn(cls, label, fn, aria) {
   return b;
 }
 
-function icon(paths) {
-  const ns = "http://www.w3.org/2000/svg";
-  const s = document.createElementNS(ns, "svg");
-  s.setAttribute("viewBox", "0 0 24 24");
-  s.setAttribute("aria-hidden", "true");
-  for (const d of paths) {
-    const p = document.createElementNS(ns, "path");
-    p.setAttribute("d", d);
-    s.appendChild(p);
-  }
-  return s;
-}
-const ICON_MINUS = ["M6 12h12"];
-const ICON_PLUS = ["M6 12h12", "M12 6v12"];
-const ICON_CLOSE = ["M7 7l10 10", "M17 7L7 17"];
-const ICON_RESET = ["M5 12a7 7 0 1 0 2.05-4.95", "M5 5v4h4"];
+// Icons are cloned from <template id="lab-icons"> in lab.html (static markup, no data).
+const icon = (name) => document.getElementById("lab-icons").content.querySelector('[data-icon="' + name + '"]').cloneNode(true);
+const ICON_MINUS = "minus";
+const ICON_PLUS = "plus";
+const ICON_CLOSE = "close";
+const ICON_RESET = "reset";
 
 const provChip = (p) => el("span", "chip chip-" + (PROV_LBL[p] ? p : "assumed"), PROV_LBL[p] || "Assumed");
 
@@ -318,7 +308,11 @@ function renderShapes() {
     if (h.type !== "rain") continue;
     const lyr = h.shape.kind === "circle" ? L.circle([h.shape.lat, h.shape.lon], { ...rainSty, radius: h.shape.radius_m })
       : L.polygon(h.shape.ring.map((pt) => [pt[1], pt[0]]), rainSty);
-    lyr.bindTooltip(el("span", null, hzLabel(h)), { permanent: true, direction: "center", className: "mwb-label", opacity: 1 }).addTo(S.rainLayer);
+    lyr.addTo(S.rainLayer);
+    // Label on the north edge: the centre of a city-wide cell sits on the fault station.
+    const b = lyr.getBounds();
+    L.tooltip({ permanent: true, direction: "top", className: "mwb-label", opacity: 1 })
+      .setLatLng([b.getNorth(), b.getCenter().lng]).setContent(el("span", null, hzLabel(h))).addTo(S.rainLayer);
   }
   S.wb.setHazards(S.hazards.filter((h) => h.type === "power_outage").map((h) => (h.shape.kind === "circle"
     ? { id: h.id, lat: h.shape.lat, lon: h.shape.lon, radius_m: h.shape.radius_m, label: hzLabel(h) }

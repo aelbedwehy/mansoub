@@ -53,8 +53,8 @@
           <button type="button" class="btn btn--ghost lab-tool" data-tool="rain-polygon" aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l7-4 9 5-3 10-11 1z"/><path d="M9 10v2M12 12v2M15 10v2"/></svg>Rain area
           </button>
-          <button type="button" class="btn btn--ghost lab-tool" data-tool="outage-circle" aria-pressed="false">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M13 7l-3 5h4l-3 5"/></svg>Power outage
+          <button type="button" class="btn btn--ghost lab-tool" data-tool="outage-circle" aria-pressed="false" aria-label="Power outage zone">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M13 7l-3 5h4l-3 5"/></svg>Outage
           </button>
         </div>
         <p id="draw-hint" class="lab-hint" role="status" hidden></p>
@@ -135,6 +135,12 @@
     </aside>
   </main>
 
+  <template id="lab-icons">
+    <svg data-icon="minus" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>
+    <svg data-icon="plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg>
+    <svg data-icon="close" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>
+    <svg data-icon="reset" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.05-4.95M5 5v4h4"/></svg>
+  </template>
   <script type="module" src="/static/lab.js"></script>
 </body>
 </html>
