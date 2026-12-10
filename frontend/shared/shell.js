@@ -3,6 +3,7 @@ import { settings } from "/static/shared/settings.js";
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 const NAV_ITEMS = Object.freeze([
+  { id: "home", label: "Cover", href: "/" },
   { id: "ops", label: "Ops Room", href: "/flood-ops" },
   { id: "lab", label: "Scenario Lab", href: "/lab" },
   { id: "resilyx", label: "RESILYX", href: "/resilyx" },
@@ -18,31 +19,6 @@ const PACE_OPTIONS = Object.freeze([
   { value: "fast", label: "Fast" },
   { value: "normal", label: "Normal" },
   { value: "cinematic", label: "Cinematic" },
-]);
-
-const LABEL_OPTIONS = Object.freeze([
-  { value: "none", label: "None" },
-  { value: "some", label: "Some" },
-  { value: "all", label: "All" },
-]);
-
-const BASEMAP_OPTIONS = Object.freeze([
-  { value: "auto", label: "Auto (offline in demo)" },
-  { value: "offline-streets", label: "Offline streets" },
-  { value: "offline-relief", label: "Offline terrain relief" },
-  { value: "light", label: "Light cartographic" },
-  { value: "dark", label: "Dark cartographic" },
-  { value: "satellite", label: "Satellite imagery" },
-  { value: "topo", label: "Topographic relief" },
-  { value: "none", label: "None (survey cream)" },
-]);
-
-const COLOR_BY_OPTIONS = Object.freeze([
-  { value: "depth", label: "Flood depth" },
-  { value: "load", label: "Station load" },
-  { value: "elevation", label: "Elevation" },
-  { value: "provenance", label: "Provenance" },
-  { value: "rain", label: "Rain intensity" },
 ]);
 
 const FOCUSABLE_SELECTOR = [
@@ -113,8 +89,6 @@ function createSvgIcon(kind, className = "sheet-icon") {
   } else if (kind === "close") {
     add("line", { x1: 4, y1: 4, x2: 16, y2: 16 });
     add("line", { x1: 16, y1: 4, x2: 4, y2: 16 });
-  } else if (kind === "chevron") {
-    add("polyline", { points: "5,7.5 10,12.5 15,7.5" });
   } else if (kind === "fault") {
     add("rect", { x: 3, y: 3, width: 14, height: 14 });
     add("line", { x1: 10, y1: 6.5, x2: 10, y2: 10.5 });
@@ -130,6 +104,29 @@ function createSvgIcon(kind, className = "sheet-icon") {
     add("rect", { x: 3, y: 3, width: 14, height: 14 });
     add("line", { x1: 10, y1: 6.5, x2: 10, y2: 6.9 });
     add("line", { x1: 10, y1: 9.5, x2: 10, y2: 13.8 });
+  }
+  return svg;
+}
+
+// Brand mark: a staff gauge with the water standing at its level (منسوب = water level).
+function createGaugeMark() {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 28 28");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("class", "sheet-brand__mark");
+  const add = (tag, attrs) => {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      node.setAttribute(k, String(v));
+    }
+    svg.append(node);
+  };
+  add("rect", { x: 2, y: 17, width: 24, height: 9, style: "fill: var(--color-water-light)" });
+  add("line", { x1: 2, y1: 17, x2: 26, y2: 17, style: "stroke: var(--color-water-deep); stroke-width: 2.5" });
+  const ink = "stroke: var(--color-ink); stroke-width: 2; stroke-linecap: square";
+  add("line", { x1: 9, y1: 2, x2: 9, y2: 26, style: ink });
+  for (const [y, len] of [[4, 8], [8, 5], [12, 8], [16, 5], [20, 8], [24, 5]]) {
+    add("line", { x1: 9, y1: y, x2: 9 + len, y2: y, style: "stroke: var(--color-ink); stroke-width: 1.5" });
   }
   return svg;
 }
@@ -185,56 +182,20 @@ function buildSegmented({ id, label, options, currentValue, onChange }) {
   const wrapper = el(
     "div",
     { class: "field" },
-    el("span", { id: labelId, class: "field-label", text: label }),
+    el("span", { id: labelId, class: "field__label", text: label }),
     group,
   );
 
   return { element: wrapper, sync };
 }
 
-function buildSelect({ id, label, options, currentValue, onChange }) {
-  const select = el("select", { id, class: "select" });
-  for (const opt of options) {
-    const optionEl = el("option", { value: opt.value, text: opt.label });
-    if (opt.value === currentValue) {
-      optionEl.selected = true;
-    }
-    select.append(optionEl);
-  }
-  select.addEventListener("change", () => {
-    onChange(select.value);
-  });
-
-  const wrap = el(
-    "div",
-    { class: "select-wrap" },
-    select,
-    createSvgIcon("chevron", "select-chevron"),
-  );
-
-  const wrapper = el(
-    "div",
-    { class: "field" },
-    el("label", { class: "field-label", for: id, text: label }),
-    wrap,
-  );
-
-  const sync = (nextValue) => {
-    select.value = nextValue;
-  };
-
-  return {
-    element: wrapper,
-    sync,
-  };
-}
-
 export function buildSettingsBody({ idPrefix = "mansoub-setting", reloadOnDemoToggle = true } = {}) {
   const unsubscribers = [];
   const body = el("div", { class: "drawer-body" });
 
-  // Group 1: Demo mode
+  // Demo mode: a labelled switch with on/off text (F28)
   const demoSwitchId = `${idPrefix}-demo`;
+  const demoLabelId = `${demoSwitchId}-label`;
   const demoSwitch = el(
     "button",
     {
@@ -243,14 +204,15 @@ export function buildSettingsBody({ idPrefix = "mansoub-setting", reloadOnDemoTo
       class: "switch",
       role: "switch",
       "aria-checked": settings.get("demoMode") ? "true" : "false",
+      "aria-labelledby": demoLabelId,
       "aria-describedby": `${demoSwitchId}-hint`,
     },
-    el("span", { class: "switch-thumb", "aria-hidden": "true" }),
+    el("span", { class: "switch__track", "aria-hidden": "true" }, el("span", { class: "switch__thumb" })),
+    el("span", { class: "switch__state", "aria-hidden": "true" }),
   );
 
   demoSwitch.addEventListener("click", () => {
-    const next = !settings.get("demoMode");
-    settings.set("demoMode", next);
+    settings.set("demoMode", !settings.get("demoMode"));
     if (reloadOnDemoToggle) {
       window.location.reload();
     }
@@ -262,33 +224,30 @@ export function buildSettingsBody({ idPrefix = "mansoub-setting", reloadOnDemoTo
     }),
   );
 
-  const demoGroup = el(
-    "section",
-    { class: "drawer-group", "aria-labelledby": `${idPrefix}-demo-heading` },
-    el("h3", {
-      id: `${idPrefix}-demo-heading`,
-      class: "drawer-group-title",
-      text: "Offline stage mode",
-    }),
+  body.append(
     el(
-      "div",
-      { class: "switch-row" },
+      "section",
+      { class: "drawer-group", "aria-labelledby": `${idPrefix}-demo-heading` },
+      el("h3", { id: `${idPrefix}-demo-heading`, class: "section-label", text: "Stage" }),
       el(
         "div",
-        { class: "switch-copy" },
-        el("label", { class: "field-label", for: demoSwitchId, text: "Demo mode" }),
-        el("p", {
-          id: `${demoSwitchId}-hint`,
-          class: "field-hint",
-          text: "Serves bundled fixtures and local map assets with zero network calls. Toggling reloads the page.",
-        }),
+        { class: "switch-row" },
+        el(
+          "div",
+          { class: "switch-copy" },
+          el("span", { id: demoLabelId, class: "field__label", text: "Demo mode" }),
+          el("p", {
+            id: `${demoSwitchId}-hint`,
+            class: "field__hint",
+            text: "Plays bundled fixtures and local map tiles with no network at all. Turn it on before the venue Wi-Fi lets you down. Switching reloads the page.",
+          }),
+        ),
+        demoSwitch,
       ),
-      demoSwitch,
     ),
   );
-  body.append(demoGroup);
 
-  // Group 2: Motion & Council pace
+  // Motion and council pace
   const motionControl = buildSegmented({
     id: `${idPrefix}-motion`,
     label: "Motion",
@@ -307,64 +266,19 @@ export function buildSettingsBody({ idPrefix = "mansoub-setting", reloadOnDemoTo
   });
   unsubscribers.push(settings.subscribe("councilPace", paceControl.sync));
 
-  const playbackGroup = el(
-    "section",
-    { class: "drawer-group", "aria-labelledby": `${idPrefix}-playback-heading` },
-    el("h3", {
-      id: `${idPrefix}-playback-heading`,
-      class: "drawer-group-title",
-      text: "Motion and council",
-    }),
-    motionControl.element,
-    paceControl.element,
+  body.append(
+    el(
+      "section",
+      { class: "drawer-group", "aria-labelledby": `${idPrefix}-playback-heading` },
+      el("h3", { id: `${idPrefix}-playback-heading`, class: "section-label", text: "Playback" }),
+      motionControl.element,
+      paceControl.element,
+      el("p", {
+        class: "drawer-note",
+        text: "Saved in this browser. Map basemap, layers and colours live in each map's Workbench.",
+      }),
+    ),
   );
-  body.append(playbackGroup);
-
-  // Group 3: Map defaults
-  const basemapControl = buildSelect({
-    id: `${idPrefix}-basemap`,
-    label: "Basemap",
-    options: BASEMAP_OPTIONS,
-    currentValue: settings.get("map.basemap"),
-    onChange: (value) => settings.set("map.basemap", value),
-  });
-  unsubscribers.push(settings.subscribe("map.basemap", basemapControl.sync));
-
-  const labelsControl = buildSegmented({
-    id: `${idPrefix}-labels`,
-    label: "Map labels",
-    options: LABEL_OPTIONS,
-    currentValue: settings.get("map.labels"),
-    onChange: (value) => settings.set("map.labels", value),
-  });
-  unsubscribers.push(settings.subscribe("map.labels", labelsControl.sync));
-
-  const colorByControl = buildSelect({
-    id: `${idPrefix}-colorby`,
-    label: "Colour catchments by",
-    options: COLOR_BY_OPTIONS,
-    currentValue: settings.get("map.colorBy"),
-    onChange: (value) => settings.set("map.colorBy", value),
-  });
-  unsubscribers.push(settings.subscribe("map.colorBy", colorByControl.sync));
-
-  const mapGroup = el(
-    "section",
-    { class: "drawer-group", "aria-labelledby": `${idPrefix}-map-heading` },
-    el("h3", {
-      id: `${idPrefix}-map-heading`,
-      class: "drawer-group-title",
-      text: "Map defaults",
-    }),
-    basemapControl.element,
-    labelsControl.element,
-    colorByControl.element,
-    el("p", {
-      class: "drawer-note",
-      text: "Saved locally in this browser. Auto basemap switches to offline streets whenever Demo mode is on.",
-    }),
-  );
-  body.append(mapGroup);
 
   return {
     element: body,
@@ -446,6 +360,7 @@ export function showToast({ title, message, tone = "info", durationMs = 4500 } =
 
 let activeShellInstance = null;
 
+/** mountShell({page: "home"|"ops"|"lab"|"resilyx", mainId}) inserts the sheet header and Settings. */
 export function mountShell({ page = "ops", mainId = "main" } = {}) {
   if (activeShellInstance) {
     activeShellInstance.destroy();
@@ -461,18 +376,25 @@ export function mountShell({ page = "ops", mainId = "main" } = {}) {
     mainTarget.id = mainId;
   }
 
-  const skipLink = el("a", {
-    class: "skip-link",
-    href: `#${mainId}`,
-    text: "Skip to content",
-  });
+  // Pages on the sheet shell bring their own skip link to #margin; older pages get one here.
+  const pageSkipLink = document.querySelector("body > .skip-link");
+  const skipTarget = document.getElementById("margin") ? "margin" : mainTarget?.id || mainId;
+  const skipLink = pageSkipLink
+    ? null
+    : el("a", {
+        class: "skip-link",
+        href: `#${skipTarget}`,
+        text: skipTarget === "margin" ? "Skip to controls" : "Skip to content",
+      });
 
-  // Brand wordmark
-  const brand = el("a", {
-    class: "sheet-brand",
-    href: "/flood-ops",
-    text: "Mansoub",
-  });
+  // Bilingual lockup with the gauge-tick mark (F52)
+  const brand = el(
+    "a",
+    { class: "sheet-brand", href: "/", "aria-label": "Mansoub, cover sheet" },
+    createGaugeMark(),
+    el("span", { class: "sheet-brand__en", text: "Mansoub" }),
+    el("span", { class: "sheet-brand__ar", lang: "ar", dir: "rtl", text: "منسوب" }),
+  );
 
   // Primary navigation
   const nav = el("nav", {
@@ -480,31 +402,32 @@ export function mountShell({ page = "ops", mainId = "main" } = {}) {
     "aria-label": "Primary navigation",
   });
   for (const item of NAV_ITEMS) {
-    const link = el("a", {
-      class: "sheet-nav-link",
-      href: item.href,
-      text: item.label,
-      "aria-current": item.id === page ? "page" : undefined,
-    });
-    nav.append(link);
+    nav.append(
+      el("a", {
+        class: "sheet-nav-link",
+        href: item.href,
+        text: item.label,
+        "aria-current": item.id === page ? "page" : undefined,
+      }),
+    );
   }
 
-  // Demo badge
-  const demoBadge = el(
+  // Mode badge: always visible (F26)
+  const modeText = el("span");
+  const modeWhere = el("span", { class: "mode-chip__where" });
+  const modeBadge = el(
     "span",
-    {
-      class: "demo-badge",
-      role: "status",
-      hidden: !settings.get("demoMode"),
-    },
-    el("span", { class: "demo-badge-dot", "aria-hidden": "true" }),
-    el("span", { text: "Demo mode · offline" }),
+    { class: "mode-chip", role: "status" },
+    el("span", { class: "mode-chip__dot", "aria-hidden": "true" }),
+    el("span", {}, modeText, modeWhere),
   );
-  unsubscribers.push(
-    settings.subscribe("demoMode", (enabled) => {
-      demoBadge.hidden = !enabled;
-    }),
-  );
+  const syncMode = (demo) => {
+    modeBadge.dataset.mode = demo ? "demo" : "live";
+    modeText.textContent = demo ? "Demo" : "Live";
+    modeWhere.textContent = demo ? " · offline" : " · online";
+  };
+  syncMode(settings.get("demoMode"));
+  unsubscribers.push(settings.subscribe("demoMode", syncMode));
 
   // Settings trigger button
   const drawerId = "mansoub-settings-drawer";
@@ -518,7 +441,7 @@ export function mountShell({ page = "ops", mainId = "main" } = {}) {
       "aria-controls": drawerId,
     },
     createSvgIcon("sliders"),
-    el("span", { text: "Settings" }),
+    el("span", { class: "sheet-settings-trigger__text", text: "Settings" }),
   );
 
   const header = el(
@@ -526,7 +449,7 @@ export function mountShell({ page = "ops", mainId = "main" } = {}) {
     { class: "sheet-header", dataset: { shell: "header" } },
     brand,
     nav,
-    el("div", { class: "sheet-header-actions" }, demoBadge, settingsTrigger),
+    el("div", { class: "sheet-header-actions" }, modeBadge, settingsTrigger),
   );
 
   // Settings drawer + backdrop
@@ -687,7 +610,11 @@ export function mountShell({ page = "ops", mainId = "main" } = {}) {
   closeBtn.addEventListener("click", closeSettings);
   drawerBackdrop.addEventListener("click", closeSettings);
 
-  document.body.prepend(skipLink, header);
+  if (pageSkipLink) {
+    pageSkipLink.after(header);
+  } else {
+    document.body.prepend(skipLink, header);
+  }
   document.body.append(drawerHost);
 
   const instance = {
@@ -705,7 +632,7 @@ export function mountShell({ page = "ops", mainId = "main" } = {}) {
       for (const unsub of unsubscribers) {
         unsub();
       }
-      skipLink.remove();
+      skipLink?.remove();
       header.remove();
       drawerHost.remove();
       if (activeShellInstance === instance) {
