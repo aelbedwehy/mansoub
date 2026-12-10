@@ -21,8 +21,8 @@
   --mwb-rule: 1.5px;
   --mwb-motion: var(--duration-fast, 180ms);
   --mwb-ease: var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
-  --mwb-font: var(--font-sans, "Archivo", "Helvetica Neue", Arial, sans-serif);
-  --mwb-font-condensed: var(--font-condensed, "Archivo Narrow", "Archivo", "Helvetica Neue", Arial, sans-serif);
+  --mwb-font: var(--font-sans, "Barlow", "Helvetica Neue", Arial, sans-serif);
+  --mwb-font-condensed: var(--font-condensed, "Barlow Condensed", "Barlow", "Helvetica Neue", Arial, sans-serif);
 
   position: relative;
   display: flex;
