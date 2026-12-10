@@ -1,0 +1,20 @@
+{
+  "altitude_deg": 45.0,
+  "azimuth_deg": 315.0,
+  "bounds": [
+    [
+      30.000417,
+      31.404861
+    ],
+    [
+      30.075139,
+      31.534861
+    ]
+  ],
+  "elev_max_m": 371.1,
+  "elev_min_m": 144.2,
+  "height": 538,
+  "source": "Copernicus GLO-30 DEM (ESA/Airbus)",
+  "width": 936,
+  "z_factor": 4.0
+}
