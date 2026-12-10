@@ -1,0 +1,335 @@
+/* Mansoub cover sheet — Survey Sheet "title page" for `/`.
+ *
+ * Depends on frontend/shared/tokens.css and frontend/shared/shell.css.
+ * Layout values follow openspec/changes/ui-polish/design.md §1; all rules
+ * are scoped to body[data-page="home"] so the shared shell keeps its own
+ * authority and P1's shell work merges without a specificity fight.
+ */
+
+body[data-page="home"] {
+  background-color: var(--color-ground, #f2eee3);
+  color: var(--color-ink, #111);
+}
+
+body[data-page="home"] [hidden] {
+  display: none !important;
+}
+
+/* ── Sheet frame (design §1) ─────────────────────────────────────────── */
+
+body[data-page="home"] .sheet {
+  box-sizing: border-box;
+}
+
+@media (min-width: 900px) {
+  body[data-page="home"] .sheet {
+    height: calc(100dvh - var(--header-height, 4rem));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--margin-width, clamp(26rem, 34vw, 40rem));
+    overflow: hidden;
+  }
+
+  body[data-page="home"] .sheet-map {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    border-right: var(--rule-base, 1.5px) solid var(--color-ink, #111);
+  }
+
+  body[data-page="home"] .sheet-margin {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+@media (max-width: 899px) {
+  body[data-page="home"] .sheet {
+    display: block;
+  }
+
+  body[data-page="home"] .sheet-map {
+    position: sticky;
+    top: var(--header-height, 4rem);
+    z-index: 2;
+    height: 48svh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background-color: var(--color-ground, #f2eee3);
+    border-bottom: var(--rule-base, 1.5px) solid var(--color-ink, #111);
+  }
+}
+
+/* ── Title block ───────────────────────────────────────────────────────── */
+
+body[data-page="home"] .sheet-titleblock {
+  padding: 1rem 1.5rem 0.75rem;
+  border-bottom: var(--rule-base, 1.5px) solid var(--color-rule, #9a5b2e);
+}
+
+body[data-page="home"] .section-label {
+  margin: 0 0 0.25rem;
+  font-family: var(--font-cond, "Barlow Condensed", "Archivo Narrow", "Arial Narrow", sans-serif);
+  font-size: var(--text-section, 0.9375rem);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-rule, #9a5b2e);
+}
+
+body[data-page="home"] .sheet-title {
+  margin: 0;
+  font-family: var(--font-semi, "Barlow Semi Condensed", "Archivo Narrow", "Arial Narrow", sans-serif);
+  font-size: var(--text-title, clamp(2.25rem, 2.3vw, 2.75rem));
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  color: var(--color-ink, #111);
+  text-wrap: balance;
+}
+
+body[data-page="home"] .title-ar {
+  font-family: var(--font-ar, "Noto Naskh Arabic", serif);
+  font-weight: 400;
+}
+
+body[data-page="home"] .sheet-subtitle {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-serif, "Source Serif 4", Georgia, serif);
+  font-style: italic;
+  font-size: var(--text-statement, clamp(1.0625rem, 1vw, 1.1875rem));
+  color: var(--color-water-ink, #1d4e85);
+}
+
+/* ── Figure plate ──────────────────────────────────────────────────────── */
+
+body[data-page="home"] .sheet-plate {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0.75rem 1.5rem 0.5rem;
+}
+
+body[data-page="home"] .cover-figure {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border: var(--rule-base, 1.5px) solid var(--color-ink, #111);
+  background-color: var(--color-paper, #fbf9f3);
+}
+
+body[data-page="home"] .fig-grid {
+  stroke: rgba(195, 48, 42, 0.28);
+  stroke-width: 1;
+}
+
+body[data-page="home"] .fig-coord {
+  font-family: var(--font-cond, "Barlow Condensed", "Archivo Narrow", "Arial Narrow", sans-serif);
+  font-size: 12px;
+  font-weight: 500;
+  fill: #c3302a;
+  font-variant-numeric: tabular-nums;
+}
+
+body[data-page="home"] .fig-catchment {
+  fill: none;
+  stroke: #7a441d;
+  stroke-width: 1;
+}
+
+body[data-page="home"] .fig-catchment.is-city {
+  fill: rgba(156, 195, 230, 0.55);
+  stroke: #1d4e85;
+  stroke-width: 1.5;
+}
+
+body[data-page="home"] .fig-station {
+  fill: #111;
+}
+
+body[data-page="home"] .fig-fault rect {
+  fill: #c3302a;
+}
+
+body[data-page="home"] .fig-fault circle {
+  fill: none;
+  stroke: #c3302a;
+  stroke-width: 1.5;
+}
+
+body[data-page="home"] .fig-fault-label {
+  font-family: var(--font-semi, "Barlow Semi Condensed", "Archivo Narrow", sans-serif);
+  font-size: 14px;
+  font-weight: 600;
+  fill: #a8241f;
+  paint-order: stroke;
+  stroke: #fbf9f3;
+  stroke-width: 3px;
+}
+
+body[data-page="home"] .fig-plant-off path {
+  fill: #111;
+}
+
+body[data-page="home"] .fig-plant-off text {
+  font-family: var(--font-ui, Barlow, "Helvetica Neue", Arial, sans-serif);
+  font-size: 14px;
+  font-weight: 500;
+  fill: #4d483f;
+}
+
+body[data-page="home"] .cover-figure-caption {
+  margin: 0.5rem 0 0;
+  font-size: var(--text-caption, 0.9375rem);
+  color: var(--color-ink-muted, #4d483f);
+}
+
+/* ── Plate legend ──────────────────────────────────────────────────────── */
+
+body[data-page="home"] .sheet-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  padding: 0.5rem 1.5rem;
+  border-top: var(--rule-thin, 1px) solid var(--color-rule-soft, #c8b8a0);
+  font-size: var(--text-caption, 0.9375rem);
+  color: var(--color-ink-muted, #4d483f);
+}
+
+body[data-page="home"] .cover-scale {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+body[data-page="home"] .cover-scale-bar {
+  display: inline-block;
+  width: 122px;
+  height: 6px;
+  border: var(--rule-base, 1.5px) solid var(--color-ink, #111);
+  border-top: 0;
+}
+
+body[data-page="home"] .cover-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+body[data-page="home"] .cover-key {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+}
+
+body[data-page="home"] .cover-key-catchment {
+  border: var(--rule-base, 1.5px) solid #7a441d;
+}
+
+body[data-page="home"] .cover-key-fault {
+  background-color: #c3302a;
+}
+
+body[data-page="home"] .cover-legend-source {
+  flex-basis: 100%;
+}
+
+/* ── Margin: lede, entries, honesty ────────────────────────────────────── */
+
+body[data-page="home"] .cover-margin {
+  padding: 1.25rem 1.5rem 2rem;
+}
+
+body[data-page="home"] .cover-lede p {
+  margin: 0.5rem 0 0;
+  max-width: 65ch;
+  font-size: var(--text-body, clamp(1rem, 0.95vw, 1.125rem));
+  line-height: 1.45;
+}
+
+body[data-page="home"] .cover-entries {
+  list-style: none;
+  margin: 1.25rem 0 0;
+  padding: 0;
+}
+
+body[data-page="home"] .cover-entry {
+  padding: 0.9rem 0;
+  border-top: var(--rule-base, 1.5px) solid var(--color-ink, #111);
+}
+
+body[data-page="home"] .cover-entry:last-child {
+  border-bottom: var(--rule-base, 1.5px) solid var(--color-ink, #111);
+}
+
+body[data-page="home"] .cover-entry-title {
+  margin: 0;
+  font-family: var(--font-semi, "Barlow Semi Condensed", "Archivo Narrow", "Arial Narrow", sans-serif);
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+body[data-page="home"] .cover-entry-num {
+  display: inline-block;
+  margin-right: 0.5rem;
+  padding: 0.1rem 0.45rem;
+  border: var(--rule-base, 1.5px) solid var(--color-ink, #111);
+  font-family: var(--font-cond, "Barlow Condensed", "Archivo Narrow", "Arial Narrow", sans-serif);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: 0.15em;
+  white-space: nowrap;
+}
+
+body[data-page="home"] .cover-entry-link {
+  color: var(--color-ink, #111);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
+  display: inline-block;
+  min-height: 44px;
+  padding: 0.35rem 0;
+}
+
+body[data-page="home"] .cover-entry-link:hover {
+  color: var(--color-water-ink, #1d4e85);
+}
+
+body[data-page="home"] .cover-entry-promise {
+  margin: 0.4rem 0 0;
+  font-size: var(--text-body, clamp(1rem, 0.95vw, 1.125rem));
+  line-height: 1.45;
+  color: var(--color-ink, #111);
+}
+
+body[data-page="home"] .cover-number {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+body[data-page="home"] .cover-honesty {
+  margin-top: 1.25rem;
+}
+
+body[data-page="home"] .cover-honesty-list {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+
+body[data-page="home"] .cover-honesty-list li {
+  margin: 0.55rem 0;
+  font-size: var(--text-caption, 0.9375rem);
+  line-height: 1.45;
+  color: var(--color-ink, #111);
+}
+
+body[data-page="home"] .cover-honesty-list .chip {
+  margin-right: 0.45rem;
+}
