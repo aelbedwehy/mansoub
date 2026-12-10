@@ -1,134 +1,115 @@
-/* Mansoub operations room — Survey Sheet world on shared/ + map workbench.
- * Plain ES module, no build step. Never assign API/user text through
- * innerHTML: textContent only. */
+/* Mansoub Ops Room: the 2 Dec replay on the sheet shell.
+ * Margin story order: Run, Reports, Agent trace, Diagnosis stamp, Plan, Evidence.
+ * Replay choreography (F7): pins, ink traces, fault, flood by band, stamp.
+ * Plain ES module, no build step. API and user text only ever go through
+ * textContent, never innerHTML. */
 import { mountShell } from "/static/shared/shell.js";
 import { createWorkbench } from "/static/shared/map.js";
+import { settings } from "/static/shared/settings.js";
 
 /* All English UI copy lives here. */
 const T = {
-  replay: "Run 2 Dec replay",
-  replaying: "Running…",
-  modeWaiting: "Ready",
-  modeAgent: "Agent",
-  modeRules: "Rules",
-  modeReplay: "Recorded",
-  noLocation: "No location",
-  reconstructedLabel: "Reconstructed from news",
-  realLabel: "Real report",
-  triageError: "Could not analyze the report. Please try again.",
-  networkError: "Could not load the drainage network — refresh the page and try again.",
-  zoomIn: "Zoom in",
-  zoomOut: "Zoom out",
-  tooltipFault: "Suspected fault",
+  run: "Run 2 Dec replay",
+  runAgain: "Run 2 Dec replay again",
+  runSub: "8 resident reports · about 20 s",
+  running: "Replaying 2 Dec",
+  modeLive: "Live agent",
+  modeScripted: "Scripted replay",
+  modeRules: "Rules only",
+  modeLiveTitle: "A tool-using agent diagnoses the reports; fixed rules check it before it is shown.",
+  modeScriptedTitle: "Demo mode: a recorded agent run, played back with no network.",
+  modeRulesTitle: "The agent was unavailable or overruled, so the fixed rules produced this diagnosis.",
+  phaseReports: (n, total) => "Reports arriving · " + n + " of " + total,
+  phaseTrace: (n, total) => "Agent tracing · step " + n + " of " + total,
+  phaseFault: "Naming the shared fault",
+  phaseFlood: "Filling reported depth",
+  phasePlan: "Planning suction trucks",
+  replayError: "Could not load the 2 Dec replay. Check that the server is running, then run it again.",
+  networkError: "Could not load the drainage network. Refresh the page to try again.",
+  liveEmpty: "Type a report first, in Arabic or English.",
+  triageError: "Could not read that report: the server did not answer. Try again in a moment.",
+  diagnoseError: "The report was read, but the new diagnosis failed. Try again in a moment.",
+  reportWho: (n) => "Report " + n,
+  liveWho: (n) => "Your report " + n,
+  minutes: (m) => "+" + m + " min",
+  noPlace: "Place not found",
   severity: {
     ankle: "Ankle-deep",
     tire: "Tire-deep",
     knee: "Knee-deep",
     car_seat: "Car-seat-deep",
-    unknown: "Unknown",
+    unknown: "Depth not stated",
   },
   hypothesis: {
-    station_fault: "Lift station fault",
-    local_blockage: "Local blockage",
-    insufficient_evidence: "Insufficient evidence",
+    station_fault: "Shared lift station fault",
+    local_blockage: "Local blockages, no shared station",
+    insufficient_evidence: "Not enough evidence yet",
   },
-  traceTools: {
-    get_reports: "Read reports",
-    catchment_of: "Locate catchment",
-    station_status: "Inspect station",
-    stations_upstream_of: "Check upstream",
-    submit_diagnosis: "Submit diagnosis",
-    guardrail: "Guardrail check",
-  },
-  traceReport: "Report",
-  traceCatchment: "catchment",
-  traceNoCatchment: "no catchment",
-  traceUpstream: "upstream stations:",
-  traceNone: "none",
-  traceDrains: "reports drain through it",
-  traceGuardrail: "Guardrail rejected agent proposal:",
-  traceReportsRead: "Reports read:",
-  traceSubmit: "Submitted diagnosis:",
-  provenance: {
-    sourced: "Sourced",
-    derived: "Derived",
-    assumed: "Assumed",
-    reconstructed: "Reconstructed",
-    real: "Sourced",
-    calibrated: "Calibrated",
-  },
-  provenanceShort: {
-    calibrated: "Calibrated",
-  },
-  planCrew: "Dispatch maintenance crew:",
-  planConfidence: "confidence",
-  planNoCrew: "No suction truck allocation currently scheduled.",
-  arOriginalSummary: "Agent's original (Arabic)",
-  evalTitle: "Report triage accuracy",
-  evalNone: "No evaluation run yet.",
-  evalSmall: "Not enough scored reports.",
-  evalOnN: "Based on",
-  evalInsufficientNoun: "labelled reports",
-  evalLlmOff: "Agent was not enabled in this run.",
-  evalLabelPrefix: "Labelled by:",
-  evalLabelHuman: "human annotators",
-  evalLabelAI: "two independent AI models",
-  evalMethodNote: "See evaluation method",
-  evalMethodDoc: "docs/13-eval-method.md",
-  evalKappaPrefix: "Labeller agreement",
-  evalPlaceWord: "location",
-  evalSevWord: "depth",
-  planTable: ["Location", "Suction trucks", "Priority"],
-  assumptionsTitle: "Assumptions",
-  assumptionLabels: {
-    TRUCKS_AVAILABLE: "Available suction trucks",
-    severity_ranks: "Depth severity ranks",
-    severity_weight: "Water depth weight",
-    report_weight: "Report count weight",
-    critical_bonus: "Critical facility bonus",
-    critical_radius_m: "Critical facility radius (m)",
-  },
-  pumps: "Pumps",
-  location: "Location",
-  kind: "Type",
-  kindStation: "Lift station",
-  kindPlant: "Treatment plant",
-  critical: "Critical",
-  catchmentPrefix: "Catchment",
-  detailPipe: "Drainage pipe",
-  detailManhole: "Manhole",
-  diagnosisKicker: "Diagnosis",
-  pipeLabels: {
-    diameter: "Diameter (mm)",
-    slope: "Slope",
-    depth: "Depth (m)",
-    flow: "Flow",
-  },
+  check: "Rule check",
+  checkGraph: "matches the network graph",
+  checkGraphOff: "does not match the network graph",
+  checkUnplaced: "not used as evidence",
+  checkTelemetry: "no live telemetry, so only reports can show this fault",
+  checkPlaced: (placed, total) => placed + " of " + total + " placed on the map",
+  checkRules: (n, located, places) =>
+    "rules agree · " + n + " of " + located + " placed reports (needs 60%) · " + places + " places (needs 2)",
+  checkRulesOff: "rules disagree, so the margin shows the rules' answer",
+  guardrailResult: (id) => "agent named " + id + ", rules rejected it",
+  accepted: "accepted",
+  pumps: (n) => n + " pumps",
+  statusUnknown: "status unknown",
+  drains: (n, of) => n + " of " + of + " placed reports drain through it",
+  none: "none",
+  stampConfidence: "Agent diagnosis confidence (from residents' reports)",
+  stampConfidenceRules: "Rules diagnosis confidence (from residents' reports)",
+  stampThrough: "placed reports drain through it",
+  stampPlaces: "separate places",
+  arOriginal: "Agent's original (Arabic)",
+  planCrew: "Maintenance crew to",
+  planHead: ["Place", "Suction trucks", "Priority"],
+  planNone: "No suction trucks needed for this diagnosis.",
+  planFormula: (a) =>
+    "Priority = " + a.severity_weight + " × worst depth + " + a.report_weight + " × reports + " +
+    a.critical_bonus + " near a critical site (weights assumed). " + a.trucks + " trucks available.",
+  evalIntro: (n, by) =>
+    "The agent proposes and fixed rules decide: a diagnosis is shown only when the rules reach the same answer. " +
+    "Here is how each reads place and depth on " + n + " real public posts, labelled blind by " + by + ".",
+  evalHead: ["Measure", "Agent", "Rules"],
+  evalPlace: "Place found exactly",
+  evalDepth: "Depth class",
+  evalAgentOff: "not run",
+  evalKappa: (p, d) =>
+    "Labeller agreement (kappa, 0 = chance, 1 = always): place " + p + ", depth " + d + ".",
+  evalKappaOneClass: " Depth reads 0 because almost every post gave no depth, so there was nothing to agree on.",
+  evalNone: "No evaluation has been run yet.",
+  evalSmall: (n) => "Only " + n + " posts are scored so far, too few to report.",
+  trucks: (n) => n + (n === 1 ? " truck" : " trucks"),
 };
 
-const SEVERITY_SET = new Set(["ankle", "tire", "knee", "car_seat", "unknown"]);
-const ARABIC_CHAR_RE = /[\u0600-\u06FF\u0750-\u077F]/;
+const SEVERITIES = ["ankle", "tire", "knee", "car_seat"];
+/* Representative depth (m) per reported band, used only to colour the flood fill. */
+const BAND_DEPTH_M = { ankle: 0.1, tire: 0.25, knee: 0.45, car_seat: 0.7 };
+const ARABIC_RE = /[\u0600-\u06FF\u0750-\u077F]/;
 const REPLAY_INCIDENT = "2026-12-02";
-/* 1 simulated minute = 0.5 s; the 2 Dec replay finishes well under 20 s. */
-const REPLAY_MIN_MS = 500;
-const STEP_CATCHMENT_MS = 800;
-const STEP_STATION_MS = 800;
-const STEP_PLAN_MS = 800;
-const TRACE_STEP_MS = 150;
+/* Choreography: 1 incident minute = 0.4 s, so the 18 min of reports land in 7.2 s. */
+const PIN_MS_PER_MIN = 400;
+const TRACE_GAP_MS = 500;
+const STEP_MS = 400;
+const BEAT_MS = 450;
 
 const state = {
   wb: null,
-  trucksLayer: null,
-  stationPropsById: new Map(),
-  landmarkById: new Map(),
-  catchmentPropsById: new Map(),
+  layers: null,
+  stations: new Map(),
+  catchments: new Map(),
+  landmarks: new Map(),
   reports: [],
   timers: [],
-  replayToken: 0,
-  localSeq: 0,
+  token: 0,
+  liveSeq: 0,
 };
 
-/* ---------- tiny DOM helpers (textContent only) ---------- */
+/* ---------- helpers ---------- */
 
 function el(tag, cls, text) {
   const node = document.createElement(tag);
@@ -137,512 +118,545 @@ function el(tag, cls, text) {
   return node;
 }
 
-function fmtNum(value) {
-  if (typeof value !== "number" || !Number.isFinite(value)) return String(value);
-  return value.toLocaleString("en-US");
+function num(text) {
+  return el("span", "traced-num", String(text));
 }
 
-function fmtPct(confidence) {
-  if (typeof confidence !== "number" || !Number.isFinite(confidence)) return "";
-  return fmtNum(Math.round(confidence * 100)) + "%";
+function idSpan(text) {
+  return el("bdi", "ops-id", String(text));
 }
 
-function cleanEnglishName(value) {
-  if (typeof value !== "string") return "";
-  const trimmed = value.trim();
-  if (!trimmed || ARABIC_CHAR_RE.test(trimmed)) return "";
-  return trimmed;
+function fmtPct(frac) {
+  return Number.isFinite(frac) ? Math.round(frac * 100) + "%" : "";
 }
 
-function stationNameEn(stationId) {
-  const props = state.stationPropsById.get(stationId);
-  return (props && cleanEnglishName(props.name_en)) || String(stationId);
+function fmtKappa(v) {
+  return Number.isFinite(v) ? v.toFixed(2) : "n/a";
 }
 
-function landmarkNameEn(lm, fallbackId) {
-  if (lm) {
-    const direct = cleanEnglishName(lm.name_en);
-    if (direct) return direct;
-    if (Array.isArray(lm.aliases)) {
-      for (const alias of lm.aliases) {
-        const clean = cleanEnglishName(alias);
-        if (clean) return clean;
-      }
-    }
-    if (lm.id) return String(lm.id);
+function $(id) {
+  return document.getElementById(id);
+}
+
+function reducedMotion() {
+  const attr = document.documentElement.dataset.motion;
+  if (attr === "reduced") return true;
+  if (attr === "full") return false;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function englishName(value) {
+  const s = typeof value === "string" ? value.trim() : "";
+  return s && !ARABIC_RE.test(s) ? s : "";
+}
+
+function placeName(landmarkId) {
+  const lm = state.landmarks.get(landmarkId);
+  if (!lm) return landmarkId ? String(landmarkId) : "";
+  return englishName(lm.name_en) || (lm.aliases || []).map(englishName).find(Boolean) || String(landmarkId);
+}
+
+function stationName(id) {
+  const s = state.stations.get(id);
+  return (s && englishName(s.name_en)) || String(id);
+}
+
+function parseJson(text) {
+  try {
+    const v = JSON.parse(text);
+    return v && typeof v === "object" ? v : null;
+  } catch {
+    return null;
   }
-  return fallbackId ? String(fallbackId) : "";
-}
-
-function catchmentNameEn(props) {
-  if (!props) return "";
-  const direct = cleanEnglishName(props.name_en);
-  if (direct) return direct;
-  return props.id ? T.catchmentPrefix + " " + props.id : T.catchmentPrefix;
-}
-
-/* Outlined provenance block; sources become links when they are URLs.
- * Unknown values render as a neutral chip with the raw value, never crash.
- * Pass short=true where space is tight (table cells, feed meta). */
-function chip(provenance, source, short) {
-  const key = provenance === "real" ? "real" : provenance;
-  const node = el("span", "chip");
-  if (Object.hasOwn(T.provenance, key)) {
-    const label = short && T.provenanceShort[key] ? T.provenanceShort[key] : T.provenance[key];
-    node.classList.add("chip-" + (key === "real" ? "sourced" : key));
-    if ((key === "sourced" || key === "calibrated") && typeof source === "string" && /^https?:\/\//.test(source)) {
-      const link = el("a", null, label);
-      link.href = source;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      node.appendChild(link);
-    } else {
-      node.textContent = label;
-    }
-  } else {
-    node.classList.add("chip-unknown");
-    node.textContent = String(provenance);
-  }
-  return node;
 }
 
 function later(ms, fn, token) {
-  const id = window.setTimeout(() => {
-    if (token === undefined || token === state.replayToken) fn();
-  }, ms);
-  state.timers.push(id);
-  return id;
+  state.timers.push(window.setTimeout(() => {
+    if (token === state.token) fn();
+  }, ms));
 }
 
-function resetMapOverlays() {
-  if (state.wb) state.wb.setFlood(null);
-  if (state.trucksLayer) state.trucksLayer.clearLayers();
+/* ---------- network graph (the deterministic side of every rule check) ---------- */
+
+/* Lift stations a catchment station drains through, in order (treatment plant excluded). */
+function chainFrom(stationId) {
+  const chain = [];
+  let id = stationId;
+  while (id && !chain.includes(id)) {
+    const s = state.stations.get(id);
+    if (!s || s.kind !== "lift_station") break;
+    chain.push(id);
+    id = s.downstream_id;
+  }
+  return chain;
 }
 
-function clearReplay() {
-  state.replayToken += 1;
-  for (const id of state.timers) window.clearTimeout(id);
-  state.timers = [];
-  resetMapOverlays();
-  if (state.wb) state.wb.setReports([]);
-  renderTrace([]);
-  renderPlan(null, null);
-  const errBox = document.getElementById("map-error");
-  errBox.hidden = true;
+function catchmentStation(catchmentId) {
+  const c = state.catchments.get(catchmentId);
+  return (c && c.station_id) || null;
 }
 
-/* ---------- panels ---------- */
+function upstreamOf(stationId) {
+  return [...state.stations.keys()]
+    .filter((id) => id !== stationId && chainFrom(id).includes(stationId))
+    .sort();
+}
 
-function renderReportItem(item) {
-  const li = el("li");
-  const p = el("p", "report-text");
-  const span = el("span", null, item.text);
-  if (ARABIC_CHAR_RE.test(item.text || "")) {
-    span.setAttribute("lang", "ar");
-    span.setAttribute("dir", "rtl");
-  } else {
-    span.setAttribute("lang", "en");
+function sameSet(a, b) {
+  return a.length === b.length && [...a].sort().join() === [...b].sort().join();
+}
+
+/* Reports whose drainage chain passes the diagnosed station, and the places they name. */
+function throughStats(diagnosis) {
+  const evidence = Array.isArray(diagnosis && diagnosis.evidence) ? diagnosis.evidence : [];
+  const target = diagnosis && diagnosis.station_id;
+  const through = target ? evidence.filter((ev) => chainFrom(ev.station_id).includes(target)) : [];
+  const places = new Set();
+  for (const ev of through) {
+    const r = state.reports.find((x) => x.id === ev.report_id);
+    if (r && r.landmark_id) places.add(r.landmark_id);
   }
-  p.appendChild(span);
-  li.appendChild(p);
-  const meta = el("div", "report-meta");
-  const sev = SEVERITY_SET.has(item.severity) ? item.severity : "unknown";
-  if (item.lat !== null && item.lat !== undefined) {
-    const dot = el("span", "report-pin-dot sev-" + sev);
-    dot.setAttribute("aria-hidden", "true");
-    meta.appendChild(dot);
-  } else {
-    meta.appendChild(el("span", "no-location", T.noLocation));
+  return { n: through.length, located: evidence.length, places: [...places] };
+}
+
+/* ---------- reports ---------- */
+
+function toItem(r, i) {
+  const tri = r.triage && typeof r.triage === "object" ? r.triage : r;
+  return {
+    id: r.id || tri.report_id || "R-" + String(i + 1).padStart(3, "0"),
+    text: r.text || "",
+    t_offset_min: Number(r.t_offset_min) || 0,
+    provenance: r.provenance || tri.provenance || "assumed",
+    severity: SEVERITIES.includes(tri.severity) ? tri.severity : "unknown",
+    landmark_id: tri.landmark_id || null,
+    lat: Number.isFinite(tri.lat) ? tri.lat : null,
+    lon: Number.isFinite(tri.lon) ? tri.lon : null,
+    catchment_id: tri.catchment_id || null,
+    live: false,
+  };
+}
+
+function reportNumber(id) {
+  const m = /(\d+)$/.exec(String(id));
+  return m ? String(Number(m[1])) : String(id);
+}
+
+function renderReport(item) {
+  const li = el("li", "margin-entry ops-report");
+  const who = el("p", "margin-entry__who");
+  who.append(item.live ? T.liveWho(reportNumber(item.id)) : T.reportWho(reportNumber(item.id)));
+  const place = item.landmark_id ? placeName(item.landmark_id) : "";
+  if (place) who.append(" · " + place);
+  if (!item.live) who.append(" · " + T.minutes(item.t_offset_min));
+  li.appendChild(who);
+  const text = el("p", "margin-entry__statement ops-report__text", item.text);
+  if (ARABIC_RE.test(item.text)) {
+    text.lang = "ar";
+    text.dir = "rtl";
   }
-  meta.appendChild(el("span", null, T.severity[sev]));
-  if (item.provenance === "reconstructed") {
-    meta.appendChild(el("span", "chip chip-reconstructed", T.reconstructedLabel));
-  } else if (item.provenance === "real") {
-    meta.appendChild(chip("real", item.source, true));
-  } else if (item.provenance === "calibrated") {
-    meta.appendChild(chip("calibrated", item.source, true));
-  }
+  li.appendChild(text);
+  const meta = el("p", "margin-entry__meta ops-report__meta");
+  const swatch = el("span", "ops-swatch sev-" + item.severity);
+  swatch.setAttribute("aria-hidden", "true");
+  meta.append(swatch, T.severity[item.severity]);
+  if (item.lat === null) meta.appendChild(el("span", "ops-unplaced", T.noPlace));
   li.appendChild(meta);
   return li;
 }
 
 function renderReports() {
-  const feed = document.getElementById("reports-feed");
-  feed.replaceChildren();
-  for (const item of state.reports) feed.appendChild(renderReportItem(item));
-  feed.scrollTop = feed.scrollHeight;
-  document.getElementById("reports-empty").hidden = state.reports.length > 0;
+  $("reports-feed").replaceChildren(...state.reports.map(renderReport));
+  syncSections();
 }
 
-function renderTrace(trace, upto) {
-  const list = document.getElementById("trace-list");
-  list.replaceChildren();
-  const steps = Array.isArray(trace) ? trace.slice(0, upto === undefined ? trace.length : upto) : [];
-  for (const step of steps) {
-    const li = el("li", "trace-step");
-    renderTraceStep(li, step);
-    list.appendChild(li);
+/* ---------- trace: tool → input → result → rule check (F8) ---------- */
+
+function stepCall(tool, ...input) {
+  const p = el("p", "ops-step__call");
+  p.append(el("span", "ops-step__tool", tool), "(");
+  for (const part of input) p.append(part);
+  p.append(")");
+  return p;
+}
+
+/* Chains read with arrows; a list of facts about one thing reads with dots. */
+function stepResult(parts, sep) {
+  const p = el("p", "ops-step__result");
+  parts.forEach((part, i) => {
+    p.append(i === 0 ? "→ " : sep || " → ", part);
+  });
+  return p;
+}
+
+function stepCheck(ok, text) {
+  const p = el("p", "ops-step__check " + (ok === false ? "is-off" : ok ? "is-ok" : "is-note"));
+  p.append(el("span", "ops-step__check-label", T.check + ": "), text);
+  return p;
+}
+
+function traceCatchmentOf(step, result) {
+  const rid = step.args && step.args.report_id;
+  const report = state.reports.find((r) => r.id === rid);
+  const input = [document.createTextNode("report " + reportNumber(rid))];
+  const place = report && report.landmark_id ? placeName(report.landmark_id) : "";
+  if (place) input.push(document.createTextNode(": " + place));
+  /* Agent steps return JSON; the rules trace returns "R-001 -> C-D05-2". */
+  const rulesMatch = /->\s*(\S+)/.exec(String(step.result_summary || ""));
+  const catchmentId = (result && result.catchment_id) || (rulesMatch && rulesMatch[1] !== "no" ? rulesMatch[1] : null) || (report && report.catchment_id);
+  if (!catchmentId) {
+    return { input, result: [T.checkUnplaced], ok: null, check: T.noPlace + ", " + T.checkUnplaced, line: null };
   }
-  list.scrollTop = list.scrollHeight;
-  document.getElementById("trace-empty").hidden = steps.length > 0;
-}
-
-/* Muted bidi-isolated technical id inside trace sentences. */
-function traceId(text) {
-  return el("bdi", "trace-id", String(text));
-}
-
-/* Each known tool renders an English sentence from its structured fields;
- * anything unknown falls back to the raw result_summary. */
-function renderTraceStep(li, step) {
-  const tool = step.tool;
-  const args = step.args && typeof step.args === "object" ? step.args : {};
-  const summary = String(step.result_summary || "");
-
-  if (tool === "catchment_of" && args.report_id) {
-    const report = state.reports.find((r) => r.id === args.report_id);
-    const catchmentId = (report && report.catchment_id) || null;
-    li.appendChild(el("span", null, T.traceReport + " "));
-    li.appendChild(traceId(args.report_id));
-    if (catchmentId) {
-      li.appendChild(el("span", null, " → " + T.traceCatchment + " "));
-      li.appendChild(traceId(catchmentId));
-      const cprops = state.catchmentPropsById.get(catchmentId);
-      const stationId = cprops && cprops.station_id;
-      if (stationId) li.appendChild(el("span", null, " (" + stationNameEn(stationId) + ")"));
+  const netStation = catchmentStation(catchmentId);
+  const netChain = chainFrom(netStation);
+  const chain = (result && Array.isArray(result.drainage_chain)) ? result.drainage_chain : netChain;
+  const ok = (!result || !result.station_id || result.station_id === netStation) && sameSet(chain, netChain);
+  const parts = [idSpan(catchmentId)];
+  chain.forEach((sid, i) => {
+    if (i === 0) {
+      const s = el("span", null, "drains via ");
+      s.appendChild(idSpan(sid));
+      parts.push(s);
     } else {
-      li.appendChild(el("span", null, ": " + T.traceNoCatchment));
+      parts.push(idSpan(sid));
     }
-    return;
-  }
-
-  if (tool === "station_status" && args.station_id) {
-    const m = summary.match(/(\d+)\s+of\s+(\d+)/);
-    li.appendChild(el("span", null, stationNameEn(args.station_id) + ": "));
-    if (m) {
-      li.appendChild(el("span", null, fmtNum(Number(m[1])) + " of " + fmtNum(Number(m[2])) + " " + T.traceDrains));
-    } else {
-      li.appendChild(traceId(args.station_id));
-    }
-    return;
-  }
-
-  if (tool === "stations_upstream_of" && args.station_id) {
-    const m = summary.match(/\[(.*)\]/);
-    li.appendChild(el("span", null, stationNameEn(args.station_id) + ": " + T.traceUpstream + " "));
-    const ids = m
-      ? m[1].split(",").map((s) => s.trim().replace(/^['"]|['"]$/g, "")).filter(Boolean)
-      : null;
-    if (ids === null) {
-      li.appendChild(el("bdi", null, summary));
-    } else if (ids.length === 0) {
-      li.appendChild(el("span", null, T.traceNone));
-    } else {
-      ids.forEach((sid, i) => {
-        if (i > 0) li.appendChild(el("span", null, ", "));
-        const label = stationNameEn(sid);
-        if (label !== sid) li.appendChild(el("span", null, label + " "));
-        li.appendChild(traceId(sid));
-      });
-    }
-    return;
-  }
-
-  if (tool === "guardrail") {
-    li.appendChild(el("span", null, T.traceGuardrail + " "));
-    if (args.rejected_station) {
-      const label = stationNameEn(args.rejected_station);
-      if (label !== args.rejected_station) li.appendChild(el("span", null, label + " "));
-      li.appendChild(traceId(args.rejected_station));
-    } else {
-      li.appendChild(el("bdi", null, summary));
-    }
-    return;
-  }
-
-  if (tool === "get_reports") {
-    li.appendChild(el("span", null, T.traceReportsRead + " " + fmtNum(state.reports.length)));
-    return;
-  }
-
-  if (tool === "submit_diagnosis" && args.hypothesis) {
-    li.appendChild(el("span", null, T.traceSubmit + " " + (T.hypothesis[args.hypothesis] || String(args.hypothesis))));
-    return;
-  }
-
-  li.appendChild(el("span", "trace-tool", T.traceTools[tool] || String(tool)));
-  li.appendChild(el("span", null, " — "));
-  li.appendChild(el("bdi", null, summary));
+  });
+  return {
+    input,
+    result: parts,
+    ok,
+    check: ok ? T.checkGraph : T.checkGraphOff,
+    line: report && report.lat !== null ? { report, chain } : null,
+  };
 }
 
-function formatAssumptionValue(param, value) {
-  if (param === "severity_ranks" && value && typeof value === "object") {
-    return Object.entries(value)
-      .map(([sev, rank]) => (T.severity[sev] || sev) + ": " + fmtNum(rank))
-      .join(", ");
+function traceStationStatus(step, result) {
+  const sid = step.args && step.args.station_id;
+  const parts = [];
+  if (result) {
+    if (Number.isFinite(result.pumps)) parts.push(num(T.pumps(result.pumps)));
+    parts.push(T.statusUnknown);
+    return { input: [idSpan(sid)], result: parts, sep: " · ", ok: null, check: T.checkTelemetry };
   }
-  if (typeof value === "number") return fmtNum(value);
-  if (value && typeof value === "object") {
-    return Object.entries(value).map(([k, v]) => k + ": " + fmtNum(v)).join(", ");
-  }
-  return String(value);
+  const m = /(\d+)\s+of\s+(\d+)/.exec(String(step.result_summary || ""));
+  if (m) parts.push(num(T.drains(m[1], m[2])));
+  else parts.push(String(step.result_summary || ""));
+  const ok = m ? Number(m[1]) / Number(m[2]) >= 0.6 : null;
+  return { input: [idSpan(sid)], result: parts, ok, check: ok ? "at least 60% of placed reports" : T.checkTelemetry };
 }
 
-function renderStampedDiagnosis(diagnosis, body) {
-  const block = el("div", "stamped-block");
-  block.appendChild(el("p", "stamped-kicker", T.diagnosisKicker + " · " + methodLabel(diagnosis && diagnosis.method)));
-  block.appendChild(el("p", "stamped-station", stationNameEn(diagnosis.station_id)));
-  if (typeof diagnosis.confidence === "number" && Number.isFinite(diagnosis.confidence)) {
-    block.appendChild(el("p", "stamped-confidence", T.planConfidence + " " + fmtPct(diagnosis.confidence)));
+function traceUpstream(step, result) {
+  const sid = step.args && step.args.station_id;
+  let ids = result && Array.isArray(result.upstream_ids) ? result.upstream_ids : null;
+  if (!ids) {
+    const m = /\[(.*)\]/.exec(String(step.result_summary || ""));
+    ids = m ? m[1].split(",").map((s) => s.trim().replace(/^['"]|['"]$/g, "")).filter(Boolean) : [];
   }
-  if (typeof diagnosis.summary_en === "string" && diagnosis.summary_en) {
-    block.appendChild(el("p", "plan-explain", diagnosis.summary_en));
-  }
-  body.appendChild(block);
+  const ok = sameSet(ids, upstreamOf(sid));
+  const list = el("span");
+  if (ids.length === 0) list.append(T.none);
+  ids.forEach((id, i) => {
+    if (i > 0) list.append(", ");
+    list.append(idSpan(id));
+  });
+  return { input: [idSpan(sid)], result: [list], ok, check: ok ? T.checkGraph : T.checkGraphOff };
 }
 
-function methodLabel(method) {
-  if (method === "agent") return T.modeAgent;
-  if (method === "replay") return T.modeReplay;
-  return T.modeRules;
+function traceSubmit(step, diagnosis) {
+  const a = step.args || {};
+  const input = [document.createTextNode((T.hypothesis[a.hypothesis] || String(a.hypothesis || "")).toLowerCase())];
+  if (a.station_id) input.push(document.createTextNode(", "), idSpan(a.station_id));
+  if (Number.isFinite(a.confidence)) input.push(document.createTextNode(", "), num(fmtPct(a.confidence)));
+  const agreed = diagnosis && diagnosis.method === "agent";
+  const stats = throughStats(diagnosis);
+  const check = agreed && diagnosis.station_id
+    ? T.checkRules(stats.n, stats.located, stats.places.length)
+    : agreed ? T.accepted : T.checkRulesOff;
+  return { input, result: [agreed ? T.accepted : "overruled"], ok: agreed, check };
+}
+
+function traceGetReports() {
+  const placed = state.reports.filter((r) => r.lat !== null).length;
+  return {
+    input: [],
+    result: [num(state.reports.length + " reports"), num(placed + " with a place")],
+    sep: " · ",
+    ok: true,
+    check: T.checkPlaced(placed, state.reports.length),
+  };
+}
+
+function buildStep(step, diagnosis) {
+  const result = parseJson(String(step.result_summary || ""));
+  switch (step.tool) {
+    case "get_reports": return traceGetReports();
+    case "catchment_of": return traceCatchmentOf(step, result);
+    case "station_status": return traceStationStatus(step, result);
+    case "stations_upstream_of": return traceUpstream(step, result);
+    case "submit_diagnosis": return traceSubmit(step, diagnosis);
+    case "guardrail": {
+      const rejected = step.args && step.args.rejected_station;
+      return { input: [], result: [T.guardrailResult(rejected || "a station")], ok: false, check: T.checkRulesOff };
+    }
+    default:
+      return { input: [], result: [String(step.result_summary || "")], ok: null, check: "not checked" };
+  }
+}
+
+function renderStep(step, built) {
+  const li = el("li", "ops-step");
+  li.append(
+    stepCall(String(step.tool), ...built.input),
+    stepResult(built.result, built.sep),
+    stepCheck(built.ok, built.check),
+  );
+  return li;
+}
+
+/* ---------- map overlays ---------- */
+
+function drawTraceLine(line, animate) {
+  if (!state.layers || !line) return;
+  const pts = [[line.report.lat, line.report.lon]];
+  for (const sid of line.chain) {
+    const s = state.stations.get(sid);
+    if (s && Number.isFinite(s.lat)) pts.push([s.lat, s.lon]);
+  }
+  if (pts.length < 2) return;
+  const poly = window.L.polyline(pts, {
+    color: "#111111",
+    weight: 1.5,
+    opacity: 0.85,
+    interactive: false,
+    className: "ops-trace-line",
+  }).addTo(state.layers.lines);
+  const path = poly.getElement && poly.getElement();
+  if (!animate || !path || reducedMotion() || typeof path.getTotalLength !== "function") return;
+  const len = path.getTotalLength();
+  path.style.strokeDasharray = String(len);
+  path.style.strokeDashoffset = String(len);
+  path.getBoundingClientRect();
+  path.classList.add("is-drawing");
+  path.style.strokeDashoffset = "0";
+  /* Leaflet rewrites the path on zoom; drop the dash once drawn. */
+  window.setTimeout(() => {
+    path.style.strokeDasharray = "";
+    path.style.strokeDashoffset = "";
+    path.classList.remove("is-drawing");
+  }, 400);
+}
+
+function markFault(stationId) {
+  if (!state.wb || !stationId) return;
+  if (typeof state.wb.setFault === "function") state.wb.setFault(stationId);
+  /* fallback: pre-P2 workbench has no setFault, so pulse the station instead. */
+  else state.wb.pulse({ stations: [stationId] }, 2400);
+}
+
+/* Max reported depth band per affected catchment; reports with no stated depth add no fill. */
+function reportedDepths(diagnosis, reports) {
+  const affected = new Set((diagnosis && diagnosis.affected_catchments) || []);
+  const out = {};
+  for (const r of reports) {
+    if (!r.catchment_id || !affected.has(r.catchment_id) || !BAND_DEPTH_M[r.severity]) continue;
+    out[r.catchment_id] = Math.max(out[r.catchment_id] || 0, BAND_DEPTH_M[r.severity]);
+  }
+  return out;
+}
+
+/* Water rises band by band: band k caps every catchment at the k-th depth. */
+function floodUpTo(depths, bandIndex) {
+  if (!state.wb) return;
+  const cap = BAND_DEPTH_M[SEVERITIES[bandIndex]];
+  const capped = {};
+  for (const [id, d] of Object.entries(depths)) capped[id] = Math.min(d, cap);
+  state.wb.setFlood({ depthByCatchment: capped }, { source: "reported" });
+}
+
+function showTrucks(assignments) {
+  if (!state.layers) return;
+  state.layers.trucks.clearLayers();
+  for (const a of assignments || []) {
+    if (!Number.isFinite(a.lat) || !Number.isFinite(a.lon)) continue;
+    const icon = window.L.divIcon({ className: "", html: "", iconSize: null });
+    const marker = window.L.marker([a.lat, a.lon], {
+      icon,
+      keyboard: false,
+      interactive: false,
+      title: placeName(a.location_id),
+    }).addTo(state.layers.trucks);
+    const node = marker.getElement();
+    if (node) node.replaceChildren(el("span", "ops-truck", T.trucks(a.trucks)));
+  }
+}
+
+function clearMap() {
+  if (!state.wb) return;
+  state.wb.setFlood(null);
+  state.wb.setReports([]);
+  if (typeof state.wb.setFault === "function") state.wb.setFault(null);
+  state.layers.lines.clearLayers();
+  state.layers.trucks.clearLayers();
+}
+
+/* ---------- stamp + plan ---------- */
+
+function keyNumber(value, caption) {
+  const cell = el("div", "ops-key");
+  cell.append(el("p", "key-number", value), el("p", "ops-key__caption", caption));
+  return cell;
+}
+
+function renderStamp(diagnosis) {
+  const slot = $("stamp-slot");
+  slot.replaceChildren();
+  if (!diagnosis) return;
+  const fault = diagnosis.hypothesis === "station_fault" && diagnosis.station_id;
+  const stamp = el("article", "stamp " + (fault ? "stamp--fault" : "stamp--ok") + " ops-stamp");
+  stamp.setAttribute("aria-labelledby", "stamp-title");
+  const title = el("h3", "ops-stamp__title", fault ? stationName(diagnosis.station_id) : T.hypothesis[diagnosis.hypothesis] || String(diagnosis.hypothesis));
+  title.id = "stamp-title";
+  stamp.appendChild(title);
+  const row = el("div", "ops-keys");
+  const confCaption = diagnosis.method === "agent" ? T.stampConfidence : T.stampConfidenceRules;
+  row.appendChild(keyNumber(fmtPct(diagnosis.confidence), confCaption));
+  if (fault) {
+    const stats = throughStats(diagnosis);
+    row.appendChild(keyNumber(stats.n + "/" + stats.located, T.stampThrough));
+    row.appendChild(keyNumber(String(stats.places.length), T.stampPlaces + ": " + stats.places.map(placeName).join(", ")));
+  }
+  stamp.appendChild(row);
+  if (diagnosis.summary_en) stamp.appendChild(el("p", "ops-stamp__summary", diagnosis.summary_en));
+  if (typeof diagnosis.summary_ar === "string" && diagnosis.summary_ar.trim()) {
+    const details = el("details", "ops-ar");
+    details.appendChild(el("summary", null, T.arOriginal));
+    const p = el("p", "ops-ar__text", diagnosis.summary_ar.trim());
+    p.lang = "ar";
+    p.dir = "rtl";
+    details.appendChild(p);
+    stamp.appendChild(details);
+  }
+  slot.appendChild(stamp);
+}
+
+function chip(provenance, label) {
+  const known = ["sourced", "derived", "assumed", "calibrated", "reconstructed"];
+  const key = known.includes(provenance) ? provenance : "assumed";
+  return el("span", "chip chip-" + key, label || key[0].toUpperCase() + key.slice(1));
+}
+
+function assumption(plan, name) {
+  const a = (plan.assumptions || []).find((x) => x.parameter === name);
+  return a ? a.value : "?";
 }
 
 function renderPlan(diagnosis, plan) {
-  const body = document.getElementById("plan-body");
+  const body = $("plan-body");
   body.replaceChildren();
-  /* The stamp lands at the top of the margin so it is in the first viewport. */
-  const slot = document.getElementById("diagnosis-slot");
-  slot.replaceChildren();
-  document.getElementById("plan-empty").hidden = true;
-  if (!diagnosis && !plan) {
-    document.getElementById("plan-empty").hidden = false;
-    return;
+  if (!plan) return;
+  if (plan.station_crew) {
+    const crew = el("p", "ops-plan__crew", T.planCrew + " ");
+    crew.appendChild(el("strong", null, stationName(plan.station_crew)));
+    body.appendChild(crew);
   }
-  if (diagnosis) {
-    if (diagnosis.method) setModeBadge(diagnosis.method);
-    if (diagnosis.station_id) {
-      renderStampedDiagnosis(diagnosis, slot);
-    } else {
-      const hypo = T.hypothesis[diagnosis.hypothesis] || diagnosis.hypothesis;
-      body.appendChild(el("p", "plan-crew", hypo));
-      if (typeof diagnosis.summary_en === "string" && diagnosis.summary_en) {
-        body.appendChild(el("p", "plan-explain", diagnosis.summary_en));
-      }
-    }
-  }
-  if (plan && Array.isArray(plan.truck_assignments) && plan.truck_assignments.length > 0) {
-    const table = document.createElement("table");
-    table.className = "plan-table";
-    const thead = document.createElement("thead");
-    const headRow = document.createElement("tr");
-    for (const h of T.planTable) {
-      const th = el("th", null, h);
-      th.setAttribute("scope", "col");
-      headRow.appendChild(th);
-    }
-    thead.appendChild(headRow);
-    table.appendChild(thead);
-    const tbody = document.createElement("tbody");
-    for (const a of plan.truck_assignments) {
-      const tr = document.createElement("tr");
-      const lm = state.landmarkById.get(a.location_id);
-      tr.appendChild(el("td", null, cleanEnglishName(a.name_en) || landmarkNameEn(lm, a.location_id)));
-      const trucksCell = el("td", null, fmtNum(a.trucks) + " ");
-      trucksCell.appendChild(chip("derived", null, true));
-      tr.appendChild(trucksCell);
-      const prioCell = el("td", null, fmtNum(a.priority_score) + " ");
-      prioCell.appendChild(chip("derived", null, true));
-      tr.appendChild(prioCell);
+  const rows = Array.isArray(plan.truck_assignments) ? plan.truck_assignments : [];
+  if (rows.length === 0) {
+    body.appendChild(el("p", "ops-note", T.planNone));
+  } else {
+    const table = el("table", "ops-table");
+    const head = el("tr");
+    const lmProv = (state.landmarks.get(rows[0].location_id) || {}).provenance;
+    const headChips = [chip(lmProv || "sourced"), chip("derived"), chip("derived")];
+    T.planHead.forEach((h, i) => {
+      const th = el("th", null, h + " ");
+      th.scope = "col";
+      th.appendChild(headChips[i]);
+      head.appendChild(th);
+    });
+    table.appendChild(el("thead")).appendChild(head);
+    const tbody = el("tbody");
+    for (const a of rows) {
+      const tr = el("tr");
+      tr.append(el("td", null, placeName(a.location_id)), el("td", "is-num", String(a.trucks)), el("td", "is-num", String(a.priority_score)));
       tbody.appendChild(tr);
     }
     table.appendChild(tbody);
     body.appendChild(table);
-  } else if (plan) {
-    body.appendChild(el("p", "plan-explain", T.planNoCrew));
+    body.appendChild(el("p", "ops-note", T.planFormula({
+      severity_weight: assumption(plan, "severity_weight"),
+      report_weight: assumption(plan, "report_weight"),
+      critical_bonus: assumption(plan, "critical_bonus"),
+      trucks: plan.trucks_available ?? assumption(plan, "TRUCKS_AVAILABLE"),
+    })));
   }
-  if (plan && typeof plan.explanation_en === "string" && plan.explanation_en) {
-    body.appendChild(el("p", "plan-explain", plan.explanation_en));
-  } else if (plan && typeof plan.explanation === "string" && plan.explanation) {
-    body.appendChild(el("p", "plan-explain", plan.explanation));
-  }
-  const arParts = [];
-  if (diagnosis && typeof diagnosis.summary_ar === "string" && diagnosis.summary_ar.trim()) {
-    arParts.push(diagnosis.summary_ar.trim());
-  }
-  if (plan && typeof plan.explanation_ar === "string" && plan.explanation_ar.trim()) {
-    arParts.push(plan.explanation_ar.trim());
-  }
-  if (arParts.length > 0) {
-    const details = el("details", "ar-original");
-    details.appendChild(el("summary", null, T.arOriginalSummary));
-    for (const text of arParts) {
-      const p = el("p", "ar-original-text", text);
-      p.setAttribute("lang", "ar");
-      p.setAttribute("dir", "rtl");
-      details.appendChild(p);
-    }
-    body.appendChild(details);
-  }
-  if (plan && Array.isArray(plan.assumptions) && plan.assumptions.length > 0) {
-    body.appendChild(el("h3", "plan-explain", T.assumptionsTitle));
-    const ul = el("ul", "assumptions");
-    for (const a of plan.assumptions) {
-      const li = document.createElement("li");
-      li.appendChild(el("span", null, (T.assumptionLabels[a.parameter] || String(a.parameter)) + ": " + formatAssumptionValue(a.parameter, a.value) + " "));
-      li.appendChild(chip(a.source && String(a.source).startsWith("sourced") ? "sourced" : "assumed", a.source));
-      ul.appendChild(li);
-    }
-    body.appendChild(ul);
-  }
+  if (plan.explanation_en) body.appendChild(el("p", "ops-plan__explain", plan.explanation_en));
 }
 
-function setModeBadge(method) {
-  const badge = document.getElementById("mode-badge");
-  if (method === "agent") badge.textContent = T.modeAgent;
-  else if (method === "replay") badge.textContent = T.modeReplay;
-  else badge.textContent = T.modeRules;
+/* ---------- sections, mode, progress ---------- */
+
+function syncSections() {
+  const hasReports = state.reports.length > 0;
+  $("reports-note").hidden = !state.reports.some((r) => r.provenance === "reconstructed");
+  $("trace-section").hidden = $("trace-list").childElementCount === 0;
+  $("stamp-section").hidden = $("stamp-slot").childElementCount === 0;
+  $("plan-section").hidden = $("plan-body").childElementCount === 0;
+  $("ops-empty").hidden = hasReports;
 }
 
-/* ---------- evaluation card ---------- */
-
-function fmtPctEn(frac) {
-  if (typeof frac !== "number" || !Number.isFinite(frac)) return "";
-  return frac.toLocaleString("en-US", { style: "percent" });
-}
-
-function fmtKappaEn(value) {
-  if (typeof value !== "number" || !Number.isFinite(value)) return "";
-  return value.toLocaleString("en-US", { maximumFractionDigits: 2 });
-}
-
-function evalLabelName(value) {
-  if (value === "human") return T.evalLabelHuman;
-  if (value === "AI") return T.evalLabelAI;
-  return String(value);
-}
-
-function renderEval(payload) {
-  const body = document.getElementById("eval-body");
-  if (!body) return;
-  body.replaceChildren();
-  body.appendChild(el("h3", "eval-title", T.evalTitle));
-  if (!payload) {
-    body.appendChild(el("p", "empty-note", T.evalNone));
-    return;
+function setMode(method) {
+  const badge = $("mode-badge");
+  let label = T.modeLive;
+  let title = T.modeLiveTitle;
+  if (method === "rules") {
+    label = T.modeRules;
+    title = T.modeRulesTitle;
+  } else if (settings.get("demoMode")) {
+    label = T.modeScripted;
+    title = T.modeScriptedTitle;
   }
-  const n = payload.n_scored;
-  if (typeof n !== "number" || n < 20) {
-    body.appendChild(el("p", "empty-note", T.evalSmall));
-    if (typeof n === "number") {
-      body.appendChild(el("p", "eval-sub", T.evalOnN + " " + fmtNum(n) + " " + T.evalInsufficientNoun));
-    }
-    return;
-  }
-  const rules = payload.rules && typeof payload.rules === "object" ? payload.rules : {};
-  const llm = payload.llm && typeof payload.llm === "object" ? payload.llm : {};
-  const llmOk = llm.status === "ok";
-  const head = el("p", "eval-line");
-  if (llmOk) {
-    head.textContent = "Location accuracy: Agent " + fmtPctEn(llm.location_exact_accuracy)
-      + " vs Rules " + fmtPctEn(rules.location_exact_accuracy)
-      + " — on " + fmtNum(n) + " real posts";
-  } else {
-    head.textContent = "Location accuracy (Rules): " + fmtPctEn(rules.location_exact_accuracy)
-      + " — on " + fmtNum(n) + " real posts";
-  }
-  body.appendChild(head);
-  const chipLine = el("p", "eval-line");
-  chipLine.appendChild(chip("real"));
-  body.appendChild(chipLine);
-  if (!llmOk) {
-    body.appendChild(el("p", "eval-sub", T.evalLlmOff));
-  }
-  const sev = el("p", "eval-line");
-  if (llmOk) {
-    sev.textContent = "Depth accuracy: Agent " + fmtPctEn(llm.severity_accuracy)
-      + " vs Rules " + fmtPctEn(rules.severity_accuracy);
-  } else {
-    sev.textContent = "Depth accuracy (Rules): " + fmtPctEn(rules.severity_accuracy);
-  }
-  body.appendChild(sev);
-  const agreement = payload.agreement && typeof payload.agreement === "object" ? payload.agreement : {};
-  body.appendChild(el("p", "eval-line",
-    T.evalKappaPrefix + " — " + T.evalPlaceWord + ": " + fmtKappaEn(agreement.place_kappa)
-    + ", " + T.evalSevWord + ": " + fmtKappaEn(agreement.severity_kappa)));
-  body.appendChild(el("p", "eval-sub",
-    T.evalLabelPrefix + " " + evalLabelName(payload.labelled_by)
-    + " — " + T.evalMethodNote + " (" + T.evalMethodDoc + ")"));
+  badge.textContent = label;
+  badge.title = title;
 }
 
-async function loadEval() {
-  try {
-    const res = await fetch("/api/v1/eval/latest");
-    if (res.status === 404) {
-      renderEval(null);
-      return;
-    }
-    if (!res.ok) return;
-    renderEval(await res.json());
-  } catch (err) {
-    /* Leave the card empty; replay still works. */
-  }
-}
-
-/* ---------- map overlays on the workbench ---------- */
-
-function showTrucks(assignments) {
-  if (!state.trucksLayer) return;
-  state.trucksLayer.clearLayers();
-  for (const a of assignments || []) {
-    if (!Number.isFinite(a.lat) || !Number.isFinite(a.lon)) continue;
-    const lm = state.landmarkById.get(a.location_id);
-    const icon = window.L.divIcon({
-      className: "",
-      html: '<div class="truck-wrap"></div>',
-      iconSize: null,
-    });
-    const marker = window.L.marker([a.lat, a.lon], {
-      icon,
-      keyboard: false,
-      title: cleanEnglishName(a.name_en) || landmarkNameEn(lm, a.location_id),
-    }).addTo(state.trucksLayer);
-    const node = marker.getElement();
-    if (node) node.replaceChildren(el("div", "truck-badge", fmtNum(a.trucks) + " trucks"));
-  }
-}
-
-/* ---------- replay ---------- */
-
-function replayPayloadToItems(payload) {
-  /* Reports carry t_offset_min plus triage fields, nested under `triage`. */
-  return (payload.reports || []).map((r, i) => {
-    const tri = r.triage && typeof r.triage === "object" ? r.triage : r;
-    return {
-      id: r.id || tri.report_id || ("R-" + (i + 1)),
-      text: r.text || "",
-      t_offset_min: r.t_offset_min || 0,
-      provenance: r.provenance || tri.provenance || "assumed",
-      source: r.source || tri.source,
-      severity: tri.severity || "unknown",
-      landmark_id: tri.landmark_id || null,
-      lat: tri.lat !== undefined ? tri.lat : null,
-      lon: tri.lon !== undefined ? tri.lon : null,
-      catchment_id: tri.catchment_id || null,
-    };
-  }).sort((a, b) => a.t_offset_min - b.t_offset_min);
-}
-
-function setReplayButton(running) {
-  const btn = document.getElementById("replay-btn");
+function setRunning(running, sub, frac) {
+  const btn = $("replay-btn");
   btn.disabled = running;
-  btn.textContent = running ? T.replaying : T.replay;
+  btn.setAttribute("aria-busy", running ? "true" : "false");
+  $("replay-label").textContent = running ? T.running : document.body.dataset.replayDone ? T.runAgain : T.run;
+  $("replay-sub").textContent = running ? sub || "" : T.runSub;
+  const bar = $("replay-progress");
+  bar.hidden = !running;
+  const pct = Math.round(Math.max(0, Math.min(1, frac || 0)) * 100);
+  bar.setAttribute("aria-valuenow", String(pct));
+  bar.style.setProperty("--progress", String(pct / 100));
 }
+
+function reveal(node, block) {
+  if (!node) return;
+  node.scrollIntoView({ block: block || "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
+}
+
+function resetMargin() {
+  state.token += 1;
+  for (const id of state.timers) window.clearTimeout(id);
+  state.timers = [];
+  state.reports = [];
+  $("reports-feed").replaceChildren();
+  $("trace-list").replaceChildren();
+  $("stamp-slot").replaceChildren();
+  $("plan-body").replaceChildren();
+  $("replay-error").hidden = true;
+  clearMap();
+  syncSections();
+}
+
+/* ---------- replay choreography (F7) ---------- */
 
 async function runReplay() {
-  setReplayButton(true);
-  clearReplay();
+  resetMargin();
+  const token = state.token;
   document.body.dataset.replayDone = "";
-  const token = state.replayToken;
+  setRunning(true, T.phaseReports(0, 8), 0);
   let payload;
   try {
     const res = await fetch("/api/v1/incidents/replay", {
@@ -652,232 +666,302 @@ async function runReplay() {
     });
     if (!res.ok) throw new Error("replay " + res.status);
     payload = await res.json();
-  } catch (err) {
-    const errBox = document.getElementById("map-error");
-    errBox.textContent = T.triageError;
-    errBox.hidden = false;
-    if (token === state.replayToken) setReplayButton(false);
+  } catch {
+    if (token !== state.token) return;
+    const box = $("replay-error");
+    box.textContent = T.replayError;
+    box.hidden = false;
+    setRunning(false);
     return;
   }
-  if (token !== state.replayToken) return;
+  if (token !== state.token) return;
 
-  const items = replayPayloadToItems(payload);
-  state.reports = items;
+  const items = (payload.reports || []).map(toItem).sort((a, b) => a.t_offset_min - b.t_offset_min);
   const diagnosis = payload.diagnosis || null;
   const plan = payload.plan || null;
-  const trace = (diagnosis && diagnosis.trace) || [];
-  if (diagnosis && diagnosis.method) setModeBadge(diagnosis.method);
+  const trace = (diagnosis && Array.isArray(diagnosis.trace)) ? diagnosis.trace : [];
+  if (diagnosis) setMode(diagnosis.method);
 
-  /* 1. Reports drop onto the sheet at t_offset_min * 0.5 s. */
-  const feed = document.getElementById("reports-feed");
-  feed.replaceChildren();
-  document.getElementById("reports-empty").hidden = true;
-  let lastT = 0;
+  const lastPin = Math.max(0, ...items.map((r) => r.t_offset_min * PIN_MS_PER_MIN));
+  const traceStart = lastPin + TRACE_GAP_MS;
+  const faultAt = traceStart + trace.length * STEP_MS + BEAT_MS;
+  const floodAt = faultAt + BEAT_MS;
+  const stampAt = floodAt + SEVERITIES.length * BEAT_MS;
+  const planAt = stampAt + BEAT_MS;
+  const total = planAt;
+
+  /* 1. Pins drop at their incident offsets; each report enters the margin with its pin. */
   items.forEach((item, i) => {
-    const at = (item.t_offset_min || 0) * REPLAY_MIN_MS;
-    lastT = Math.max(lastT, at);
+    const at = item.t_offset_min * PIN_MS_PER_MIN;
     later(at, () => {
-      feed.appendChild(renderReportItem(item));
-      feed.scrollTop = feed.scrollHeight;
-      if (state.wb) state.wb.setReports(items.slice(0, i + 1));
+      state.reports = items.slice(0, i + 1);
+      const li = renderReport(item);
+      $("reports-feed").appendChild(li);
+      syncSections();
+      reveal(li);
+      if (state.wb) state.wb.setReports(state.reports);
+      setRunning(true, T.phaseReports(i + 1, items.length), at / total);
     }, token);
   });
 
-  /* 2-4. Flooded catchments fill in, then the fault pulses, then trace + plan. */
-  const affected = (diagnosis && diagnosis.affected_catchments) || [];
-  const stationId = diagnosis && diagnosis.station_id;
-  const assignments = (plan && plan.truck_assignments) || [];
-
-  later(lastT + STEP_CATCHMENT_MS, () => {
-    if (state.wb && diagnosis) state.wb.setFlood(diagnosis);
-  }, token);
-  later(lastT + STEP_CATCHMENT_MS + STEP_STATION_MS, () => {
-    if (state.wb && (affected.length > 0 || stationId)) {
-      state.wb.pulse({ catchments: affected, stations: stationId ? [stationId] : [] }, 2400);
-    }
-    renderTrace(trace, 0);
-    document.getElementById("trace-empty").hidden = trace.length > 0;
-  }, token);
-
-  const traceStart = lastT + STEP_CATCHMENT_MS + STEP_STATION_MS;
+  /* 2. The agent's steps appear one by one; each traced report draws its ink line. */
   trace.forEach((step, i) => {
-    later(traceStart + (i + 1) * TRACE_STEP_MS, () => renderTrace(trace, i + 1), token);
+    const at = traceStart + i * STEP_MS;
+    later(at, () => {
+      const built = buildStep(step, diagnosis);
+      const li = renderStep(step, built);
+      $("trace-list").appendChild(li);
+      syncSections();
+      reveal(li);
+      drawTraceLine(built.line, true);
+      setRunning(true, T.phaseTrace(i + 1, trace.length), at / total);
+    }, token);
   });
 
-  const planAt = traceStart + trace.length * TRACE_STEP_MS + STEP_PLAN_MS;
+  /* 3. The shared station turns into the fault. */
+  later(faultAt, () => {
+    markFault(diagnosis && diagnosis.station_id);
+    setRunning(true, T.phaseFault, faultAt / total);
+  }, token);
+
+  /* 4. Water fills by reported depth band, shallow to deep. */
+  const depths = reportedDepths(diagnosis, items);
+  SEVERITIES.forEach((_, band) => {
+    later(floodAt + band * BEAT_MS, () => {
+      floodUpTo(depths, band);
+      setRunning(true, T.phaseFlood, (floodAt + band * BEAT_MS) / total);
+    }, token);
+  });
+
+  /* 5. The stamp lands, then the plan and trucks. */
+  later(stampAt, () => {
+    renderStamp(diagnosis);
+    syncSections();
+    reveal($("stamp-section"));
+    setRunning(true, T.phasePlan, stampAt / total);
+  }, token);
   later(planAt, () => {
     renderPlan(diagnosis, plan);
-    showTrucks(assignments);
+    showTrucks(plan && plan.truck_assignments);
+    syncSections();
+    /* Plan is in now, so the margin can scroll far enough to put the stamp on top. */
+    reveal($("stamp-section"), "start");
     document.body.dataset.replayDone = "1";
-    setReplayButton(false);
+    setRunning(false);
   }, token);
 }
 
-/* ---------- live entry ---------- */
+/* ---------- live report entry: triage, then diagnose with every report ---------- */
+
+function showLiveError(message) {
+  const box = $("live-error");
+  box.textContent = message;
+  box.hidden = !message;
+  $("live-input").setAttribute("aria-invalid", message ? "true" : "false");
+}
+
+async function postJson(url, body) {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(url + " " + res.status);
+  return res.json();
+}
 
 async function submitLive(text) {
-  const input = document.getElementById("live-input");
-  const btn = document.getElementById("live-submit");
-  const errBox = document.getElementById("live-error");
+  const input = $("live-input");
+  const btn = $("live-submit");
   const value = (text !== undefined ? text : input.value).trim();
-  if (!value) return false;
+  if (!value) {
+    showLiveError(T.liveEmpty);
+    return false;
+  }
   btn.disabled = true;
-  errBox.hidden = true;
-  input.setAttribute("aria-invalid", "false");
+  btn.setAttribute("aria-busy", "true");
+  showLiveError("");
+  let tri;
   try {
-    const triRes = await fetch("/api/v1/triage", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: value }),
-    });
-    if (!triRes.ok) throw new Error("triage " + triRes.status);
-    const tri = await triRes.json();
-    const item = {
-      id: tri.report_id || ("LIVE-" + (state.localSeq + 1)),
-      text: value,
-      t_offset_min: 0,
-      provenance: tri.provenance || "assumed",
-      source: tri.source,
-      severity: tri.severity || "unknown",
-      landmark_id: tri.landmark_id || null,
-      lat: tri.lat !== undefined ? tri.lat : null,
-      lon: tri.lon !== undefined ? tri.lon : null,
-      catchment_id: tri.catchment_id || null,
-    };
+    tri = await postJson("/api/v1/triage", { text: value });
+  } catch {
+    showLiveError(T.triageError);
+    btn.disabled = false;
+    btn.setAttribute("aria-busy", "false");
+    return false;
+  }
+  const item = { ...toItem({ id: "LIVE-" + (state.liveSeq + 1), text: value, triage: tri }, 0), live: true };
+  const next = [...state.reports, item];
+  try {
+    const diag = await postJson("/api/v1/incidents/diagnose", { reports: next.map((r) => ({ id: r.id, text: r.text })) });
     /* Commit to the screen only once the re-diagnosis succeeds. */
-    const nextReports = [...state.reports, item];
-    const diagRes = await fetch("/api/v1/incidents/diagnose", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reports: nextReports.map((r) => ({ id: r.id, text: r.text })) }),
-    });
-    if (!diagRes.ok) throw new Error("diagnose " + diagRes.status);
-    const diag = await diagRes.json();
-    state.localSeq += 1;
-    state.reports = nextReports;
-    renderReports();
-    if (state.wb) {
-      state.wb.setReports(nextReports);
-      state.wb.setFlood((diag && diag.diagnosis) || null);
-      const stationId = diag && diag.diagnosis && diag.diagnosis.station_id;
-      const affected = (diag && diag.diagnosis && diag.diagnosis.affected_catchments) || [];
-      if (stationId || affected.length > 0) {
-        state.wb.pulse({ catchments: affected, stations: stationId ? [stationId] : [] }, 2400);
-      }
-    }
-    resetTrucksOnly();
-    renderTrace((diag.diagnosis && diag.diagnosis.trace) || []);
-    renderPlan(diag.diagnosis || null, diag.plan || null);
-    showTrucks(diag.plan && diag.plan.truck_assignments);
+    state.token += 1;
+    state.liveSeq += 1;
+    state.reports = next;
+    applyDiagnosis(diag.diagnosis || null, diag.plan || null);
     input.value = "";
     return true;
-  } catch (err) {
-    errBox.textContent = T.triageError;
-    errBox.hidden = false;
-    input.setAttribute("aria-invalid", "true");
+  } catch {
+    showLiveError(T.diagnoseError);
     return false;
   } finally {
     btn.disabled = false;
+    btn.setAttribute("aria-busy", "false");
   }
 }
 
-function resetTrucksOnly() {
-  if (state.trucksLayer) state.trucksLayer.clearLayers();
+/* Instant render of a full diagnosis (live entry), no choreography. */
+function applyDiagnosis(diagnosis, plan) {
+  setRunning(false);
+  renderReports();
+  const list = $("trace-list");
+  list.replaceChildren();
+  state.layers.lines.clearLayers();
+  for (const step of (diagnosis && diagnosis.trace) || []) {
+    const built = buildStep(step, diagnosis);
+    list.appendChild(renderStep(step, built));
+    drawTraceLine(built.line, false);
+  }
+  if (state.wb) {
+    state.wb.setReports(state.reports);
+    if (typeof state.wb.setFault === "function") state.wb.setFault(null);
+    if (diagnosis && diagnosis.station_id) markFault(diagnosis.station_id);
+    state.wb.setFlood({ depthByCatchment: reportedDepths(diagnosis, state.reports) }, { source: "reported" });
+  }
+  if (diagnosis) setMode(diagnosis.method);
+  renderStamp(diagnosis);
+  renderPlan(diagnosis, plan);
+  showTrucks(plan && plan.truck_assignments);
+  syncSections();
+  reveal($("stamp-section"), "start");
 }
 
-/* Public for live re-diagnosis: wipe the old diagnosis, keep pins + feed. */
-function resetDiagnosisOverlays() {
-  resetMapOverlays();
+/* ---------- evidence drawer (F37) ---------- */
+
+function renderEval(payload) {
+  const body = $("eval-body");
+  body.replaceChildren();
+  if (!payload) {
+    body.appendChild(el("p", "ops-note", T.evalNone));
+    return;
+  }
+  const n = payload.n_scored;
+  if (!Number.isFinite(n) || n < 20) {
+    body.appendChild(el("p", "ops-note", T.evalSmall(Number.isFinite(n) ? n : 0)));
+    return;
+  }
+  const rules = payload.rules || {};
+  const llm = payload.llm || {};
+  const llmOk = llm.status === "ok";
+  body.appendChild(el("p", "ops-eval__intro", T.evalIntro(n, String(payload.labelled_by || "two labellers"))));
+  const table = el("table", "ops-table");
+  const head = el("tr");
+  for (const h of T.evalHead) {
+    const th = el("th", null, h);
+    th.scope = "col";
+    head.appendChild(th);
+  }
+  table.appendChild(el("thead")).appendChild(head);
+  const tbody = el("tbody");
+  for (const [label, key] of [[T.evalPlace, "location_exact_accuracy"], [T.evalDepth, "severity_accuracy"]]) {
+    const tr = el("tr");
+    tr.append(
+      el("td", null, label),
+      el("td", "is-num", llmOk ? fmtPct(llm[key]) : T.evalAgentOff),
+      el("td", "is-num", fmtPct(rules[key])),
+    );
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+  body.appendChild(table);
+  const ag = payload.agreement || {};
+  const trueCounts = (rules.per_class_counts && rules.per_class_counts.true) || {};
+  const oneClass = Object.values(trueCounts).filter((v) => v > 0).length <= 1;
+  const kappa = el("p", "ops-note", T.evalKappa(fmtKappa(ag.place_kappa), fmtKappa(ag.severity_kappa)) +
+    (oneClass && ag.severity_kappa === 0 ? T.evalKappaOneClass : ""));
+  body.appendChild(kappa);
+}
+
+async function loadEval() {
+  try {
+    const res = await fetch("/api/v1/eval/latest");
+    if (res.status === 404) return renderEval(null);
+    if (res.ok) renderEval(await res.json());
+  } catch {
+    /* The drawer stays empty; the replay still works. */
+  }
 }
 
 /* ---------- boot ---------- */
 
-function asFeatures(value) {
-  if (!value) return [];
+function features(value) {
   if (Array.isArray(value)) return value;
-  if (value.type === "FeatureCollection" && Array.isArray(value.features)) return value.features;
-  return [];
+  return value && Array.isArray(value.features) ? value.features : [];
 }
 
 function indexNetwork(network) {
-  for (const f of asFeatures(network.catchments)) {
-    const props = f.properties || {};
-    if (props.id) state.catchmentPropsById.set(props.id, props);
+  for (const f of features(network.stations)) {
+    const p = f.properties || {};
+    const c = (f.geometry && f.geometry.coordinates) || [];
+    if (p.id) state.stations.set(p.id, { ...p, lat: c[1], lon: c[0] });
   }
-  for (const f of asFeatures(network.stations)) {
-    const props = f.properties || {};
-    if (props.id) state.stationPropsById.set(props.id, props);
+  for (const f of features(network.catchments)) {
+    const p = f.properties || {};
+    if (p.id) state.catchments.set(p.id, p);
   }
-  for (const f of asFeatures(network.landmarks)) {
-    if (f.geometry) {
-      const props = f.properties || {};
-      const coords = (f.geometry && f.geometry.coordinates) || [];
-      if (props.id) {
-        state.landmarkById.set(props.id, {
-          id: props.id,
-          name_en: props.name_en,
-          name_ar: props.name_ar,
-          aliases: props.aliases,
-          lat: coords[1],
-          lon: coords[0],
-          critical: props.critical,
-          provenance: props.provenance,
-          source: props.source,
-        });
-      }
-    } else if (f.id) {
-      state.landmarkById.set(f.id, f);
-    }
+  for (const f of features(network.landmarks)) {
+    const p = f.properties || {};
+    if (p.id) state.landmarks.set(p.id, p);
   }
-}
-
-function wireControls() {
-  document.getElementById("replay-btn").addEventListener("click", runReplay);
-  document.getElementById("live-form").addEventListener("submit", (ev) => {
-    ev.preventDefault();
-    submitLive();
-  });
 }
 
 async function loadNetwork() {
-  const errBox = document.getElementById("map-error");
+  const box = $("map-error");
   try {
     const res = await fetch("/api/v1/network");
     if (!res.ok) throw new Error("network " + res.status);
     const network = await res.json();
     indexNetwork(network);
-    const mount = document.getElementById("ops-workbench");
+    const mount = $("ops-workbench");
     state.wb = createWorkbench(mount, { page: "ops", network });
-    state.trucksLayer = window.L.layerGroup().addTo(state.wb.map);
-    /* Frame the drainage network itself, not the wider basemap box. */
-    const netBounds = window.L.geoJSON(network.catchments).getBounds();
-    if (netBounds.isValid()) state.wb.map.fitBounds(netBounds, { padding: [16, 16] });
-    /* First viewport is the sheet, not the workbench panel: start closed
-     * through the workbench's own toggle (keyboard users can reopen it). */
-    const drawerToggle = mount.querySelector(".mwb-drawer-toggle");
-    if (drawerToggle && drawerToggle.getAttribute("aria-expanded") === "true") {
-      drawerToggle.click();
-    }
-    errBox.hidden = true;
-  } catch (err) {
-    errBox.textContent = T.networkError;
-    errBox.hidden = false;
+    state.layers = {
+      lines: window.L.layerGroup().addTo(state.wb.map),
+      trucks: window.L.layerGroup().addTo(state.wb.map),
+    };
+    const bounds = window.L.geoJSON(network.catchments).getBounds();
+    if (bounds.isValid()) state.wb.map.fitBounds(bounds, { padding: [16, 16] });
+    /* First viewport is the sheet, not the workbench panel: start it closed. */
+    const toggle = mount.querySelector(".mwb-drawer-toggle");
+    if (toggle && toggle.getAttribute("aria-expanded") === "true") toggle.click();
+    box.hidden = true;
+  } catch {
+    box.textContent = T.networkError;
+    box.hidden = false;
   }
 }
 
 async function main() {
-  mountShell({ page: "ops" });
-  wireControls();
+  mountShell({ page: "ops", mainId: "margin" });
+  /* fallback: the pre-P1 shell inserts its own skip link; keep only the first. */
+  document.querySelectorAll(".skip-link").forEach((a, i) => {
+    if (i > 0) a.remove();
+  });
+  setMode(null);
+  $("replay-btn").addEventListener("click", runReplay);
+  $("live-form").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    submitLive();
+  });
+  $("live-input").addEventListener("input", () => {
+    if (!$("live-error").hidden) showLiveError("");
+  });
   loadEval();
   await loadNetwork();
-  const params = new URLSearchParams(window.location.search);
-  if (params.get("autoplay") === "1") {
-    runReplay();
-  }
+  if (new URLSearchParams(window.location.search).get("autoplay") === "1") runReplay();
 }
 
-/* Test hook for headless verification: resolves true on success. */
-window.__mansoub = { submit: submitLive, replay: runReplay, resetDiagnosisOverlays };
+/* Test hook for headless verification. */
+window.__mansoub = { submit: submitLive, replay: runReplay };
 
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", main);
