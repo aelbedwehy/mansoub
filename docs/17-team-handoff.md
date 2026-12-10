@@ -84,6 +84,7 @@ Deadline for the application: **10 Dec 2026**. Final: **28–29 Dec**.
 | 6 | Neon re-review of the network fixes, then archive `new-cairo-network` and `report-eval` | `openspec-archive-change` | anyone |
 | 7 | Report form that asks for place and depth | The eval shows real posts lack both; this is the strongest next feature | frontend + backend |
 | 8 | Route stations along streets instead of spill "teleports" | Neon finding 3 / P2: multi-source Dijkstra, cost L·(1+20·max(0, rise/L)), per docs/15 | backend/GIS |
+| 8b | Build stations per district from the sourced cascade (`data/sources/hassan2022_cascade.json`) | Needs district polygons (OSM `place=neighbourhood` or manual tracing from a sourced map). Would replace most of the calibration with sourced topology | backend/GIS |
 | 9 | Second incident replay (an older New Cairo flood from news) | Shows the system is not tuned to one day | anyone |
 | 10 | Decide on LM-RD-GAN | The Gamal Abdel Nasser axis lies south of the study box, so it is flagged `outside_network`. Either move the box or keep the flag | GIS |
 | 11 | Final round | Real photos with an estimated depth, a second city, a resident's opinion | team |

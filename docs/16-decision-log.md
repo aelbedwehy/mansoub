@@ -44,6 +44,12 @@ Format: **Decision**. *Why.* Evidence or where it lives.
 
     Commit `7d852da`.
 
+31. **The district pump cascade from Hassan et al. 2022 Fig. 11a is now sourced data.** It lives in `data/sources/hassan2022_cascade.json`, the figure crop is in `docs/sources/`, and `backend/tests/test_sourced_cascade.py` checks it.
+    - *The figure shows Ganoub El-Academya Ra'esya (South of the Academy, one of the three flooded areas) pumping straight into Markaz El-Madena (City Center).* So for that area, routing through LS-CITY-CENTER is documented, not just calibrated. The test checks that our network agrees.
+    - AUC and the Public Prosecutor area are not labelled in the figure, so their links stay `calibrated`.
+    - The Investors area, named only by Masrawy, is downstream of City Center in the figure. A City Center blockage does not back water up into it, which fits the sources disagreeing about it.
+    - *Next step, for the final round:* build stations per district from this cascade instead of the k-spread, which would remove most of the calibration.
+
 ## Agent and safety
 
 18. **The diagnosis agent proposes and the rules decide.** *An LLM answer is accepted only if it matches the deterministic rule computed over the same tool results. Confidence is min(agent, rules). Otherwise the system falls back to the rules and logs why.* `backend/mansoub/diagnosis.py`.

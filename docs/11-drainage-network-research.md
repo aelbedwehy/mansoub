@@ -184,4 +184,6 @@ Hassan, B.T., Yassine, M. & Amin, D. (2022). *Comparison of Urbanization, Climat
 | The authority relies on mobile pumping units during storms; manholes "exploded with backflow" (2.1) | Matches the dispatch of suction trucks in our plan. |
 | Rainfall: 2-yr 6.75 mm/day, 100-yr 38.8 mm/day (Cairo Airport, Table 1); ECP 102 rational coefficients (Table 4) | Reference values if storm sizing is added later. |
 
-Not used: the paper's district map is schematic, so we did not copy station locations or district boundaries from it.
+**District cascade (Fig. 11a), read by hand into `data/sources/hassan2022_cascade.json`:** Mirage and El-Benafseg → El-Yasmin; El-Yasmin, West El-Yasmin and Ganoub El-Academya Fareeya → **Ganoub El-Academya Ra'esya → Markaz El-Madena (City Center)** → Ganoub El-Mostasmreen → Imtedad El-Mostasmreen → Sokhna treatment plant. A second branch runs Shouaifat / El-Hay El-Rabee / Iskan Nekabat → Mokawlon Arab 1 → Mokawlon Arab 2 → Imtedad. Gharb El-Golf drains to a western plant. Upstream of City Center: Mirage, Benafseg, Yasmin, West Yasmin, both Ganoub El-Academya districts.
+
+Not used: the map is schematic, so we did not copy station coordinates or district boundaries from it.
