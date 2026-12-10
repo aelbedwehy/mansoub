@@ -1,50 +1,50 @@
 const API = '/api/v1/resilyx';
-const MISSING = 'غير متاح';
-const numberFormat = new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 2 });
+const MISSING = 'Unavailable';
+const numberFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 const STATES = {
-  ONLINE: 'يعمل', DEGRADED: 'عمل مخفّض', BACKUP: 'على الاحتياطي',
-  OFFLINE: 'متوقف', REPAIRING: 'قيد الإصلاح',
+  ONLINE: 'Online', DEGRADED: 'Degraded', BACKUP: 'On backup',
+  OFFLINE: 'Offline', REPAIRING: 'Repairing',
 };
 const SECTORS = {
-  ENERGY: 'الطاقة', WATER: 'المياه', HEALTH: 'الصحة',
-  TRANSPORT: 'النقل', COMMUNICATIONS: 'الاتصالات',
+  ENERGY: 'Energy', WATER: 'Water', HEALTH: 'Health',
+  TRANSPORT: 'Transport', COMMUNICATIONS: 'Communications',
 };
 const DATA_CLASSES = {
-  verified: 'موثّق', derived: 'مشتق', estimated: 'تقديري',
-  synthetic: 'اصطناعي', unknown: 'غير معروف',
+  verified: 'Verified', derived: 'Derived', estimated: 'Estimated',
+  synthetic: 'Synthetic', unknown: 'Unknown',
 };
 const PLAN_NAMES = {
-  B1: 'الأولوية المباشرة', B2: 'تحسين على النموذج المتاح',
-  B3: 'تحسين تحت عدم اليقين', B4: 'وكيل واحد',
-  M: 'مقترح الوكلاء', M1: 'مقترح الوكلاء', MULTI_AGENT: 'مقترح الوكلاء',
+  B1: 'Direct priority', B2: 'Deterministic optimization',
+  B3: 'Optimization under uncertainty', B4: 'Single agent',
+  M: 'Multi-agent proposal', M1: 'Multi-agent proposal', MULTI_AGENT: 'Multi-agent proposal',
 };
 const ROLE_NAMES = {
-  infrastructure: 'البنية التحتية', hazard: 'المخاطر', public_impact: 'الأثر العام',
-  logistics: 'اللوجستيات', finance: 'الميزانية', commander: 'المنسّق',
+  infrastructure: 'Infrastructure', hazard: 'Hazard', public_impact: 'Public Impact',
+  logistics: 'Logistics', finance: 'Finance', commander: 'Commander',
 };
 const FIELD_NAMES = {
-  scenario_id: 'السيناريو', severity: 'شدة موجة الحر', seed: 'بذرة المحاكاة',
-  horizon_minutes: 'مدة المحاكاة', budget: 'الميزانية', crews: 'عدد فرق الإصلاح', backup_profile: 'الطاقة الاحتياطية',
+  scenario_id: 'Scenario', severity: 'Heatwave severity', seed: 'Simulation seed',
+  horizon_minutes: 'Horizon', budget: 'Budget', crews: 'Repair crews', backup_profile: 'Backup power',
 };
 const PHASE_NAMES = {
-  analyze: 'تحليل', analysis: 'تحليل', propose: 'مقترح', proposal: 'مقترح',
-  validate: 'تحقّق', validation: 'تحقّق', test: 'اختبار', object: 'اعتراض',
-  objection: 'اعتراض', revise: 'مراجعة', revision: 'مراجعة', select: 'اختيار',
-  selection: 'اختيار', decision: 'قرار',
+  analyze: 'Analysis', analysis: 'Analysis', propose: 'Proposal', proposal: 'Proposal',
+  validate: 'Validation', validation: 'Validation', test: 'Test', object: 'Objection',
+  objection: 'Objection', revise: 'Revision', revision: 'Revision', select: 'Selection',
+  selection: 'Selection', decision: 'Decision',
 };
-const SOURCE_MODES = { fallback: 'قواعد احتياطية', deterministic: 'قواعد حتمية', cache: 'استجابة مسجّلة', llm: 'نموذج لغوي' };
+const SOURCE_MODES = { fallback: 'Fallback rules', deterministic: 'Deterministic rules', cache: 'Recorded response', llm: 'Language model' };
 const EVENT_NAMES = {
-  hazard: 'اضطراب مباشر', disruption: 'اضطراب مباشر', direct_disruption: 'اضطراب مباشر',
-  heat_stress_outage: 'توقّف مباشر بسبب الحر', dependency_lost: 'فقدان خدمة لازمة',
-  dependency_degraded: 'تراجع خدمة لازمة', backup_started: 'تشغيل الاحتياطي',
-  backup_expired: 'نفاد الاحتياطي', repair_started: 'بدأ الإصلاح',
-  repair_completed: 'اكتمل الإصلاح', service_restored: 'استعادت الخدمة عملها',
+  hazard: 'Direct disruption', disruption: 'Direct disruption', direct_disruption: 'Direct disruption',
+  heat_stress_outage: 'Direct heat-stress outage', dependency_lost: 'Required service lost',
+  dependency_degraded: 'Required service degraded', backup_started: 'Backup power started',
+  backup_expired: 'Backup power exhausted', repair_started: 'Repair started',
+  repair_completed: 'Repair completed', service_restored: 'Service restored',
 };
 const PLAN_REASONS = {
-  NO_CREWS: 'لا توجد فرق متاحة', INSUFFICIENT_BUDGET: 'الميزانية غير كافية',
-  NO_COMPATIBLE_CREW_AND_TIME_WINDOW: 'لا يوجد فريق مناسب ضمن نافذة الوصول والوقت',
-  NO_SCHEDULE_SATISFIES_CONSTRAINTS: 'لا يوجد جدول يحقق القيود',
-  TOOL_CALL_BUDGET_EXHAUSTED: 'انتهت ميزانية استدعاء الأدوات',
+  NO_CREWS: 'No crews available', INSUFFICIENT_BUDGET: 'Insufficient budget',
+  NO_COMPATIBLE_CREW_AND_TIME_WINDOW: 'No compatible crew within access and time window',
+  NO_SCHEDULE_SATISFIES_CONSTRAINTS: 'No schedule satisfies the constraints',
+  TOOL_CALL_BUDGET_EXHAUSTED: 'Tool call budget exhausted',
 };
 
 const form = document.getElementById('scenario-form');
@@ -97,7 +97,7 @@ function metadata(container, pairs) {
 
 function sourceText(source) {
   if (typeof source === 'string') return source;
-  return source?.label_ar ?? source?.title ?? source?.label ?? source?.description ?? source?.id ?? MISSING;
+  return source?.label ?? source?.title ?? source?.description ?? source?.id ?? MISSING;
 }
 
 function showError(message) {
@@ -110,10 +110,10 @@ async function api(path, options) {
   const payload = await response.json();
   if (response.ok) return payload;
   if (Array.isArray(payload.detail)) {
-    const fields = payload.detail.map((item) => item.loc?.at(-1)).filter(Boolean).map((field) => label(field, FIELD_NAMES)).join('، ');
-    throw new Error(fields ? `راجع القيم في الحقول التالية ثم أعد التشغيل: ${fields}` : 'راجع إعدادات السيناريو ثم أعد التشغيل.');
+    const fields = payload.detail.map((item) => item.loc?.at(-1)).filter(Boolean).map((field) => label(field, FIELD_NAMES)).join(', ');
+    throw new Error(fields ? `Review the values in these fields and re-run: ${fields}` : 'Review the scenario settings and re-run.');
   }
-  throw new Error(response.status === 404 ? 'السيناريو المطلوب غير متاح.' : 'تعذّر إتمام الطلب. حاول مرة أخرى.');
+  throw new Error(response.status === 404 ? 'The requested scenario is unavailable.' : 'Request failed. Please try again.');
 }
 
 function selectedAsset(id) {
@@ -122,11 +122,11 @@ function selectedAsset(id) {
 
 function assetName(id) {
   const asset = selectedAsset(id);
-  return asset?.label_ar ?? asset?.label ?? id ?? MISSING;
+  return asset?.label ?? id ?? MISSING;
 }
 
 function scenarioName(value) {
-  return value.label_ar ?? value.title_ar ?? value.label ?? value.scenario_id;
+  return value.label ?? value.title ?? value.scenario_id;
 }
 
 function renderScenario() {
@@ -146,10 +146,10 @@ function renderScenario() {
     field.min = min;
     field.max = max;
   }
-  document.getElementById('scenario-description').textContent = scenario.description_ar ?? scenario.region_ar ?? scenario.description;
+  document.getElementById('scenario-description').textContent = scenario.description ?? scenario.region ?? '';
   metadata(document.getElementById('scenario-metadata'), [
-    ['النطاق', scenario.region_ar ?? scenario.region], ['معرّف السيناريو', scenario.scenario_id],
-    ['إصدار البيانات', scenario.dataset_version],
+    ['Region', scenario.region], ['Scenario ID', scenario.scenario_id],
+    ['Dataset version', scenario.dataset_version],
   ]);
   markerButtons = new Map(scenario.assets.map((asset) => {
     const button = node('button', undefined, 'map-marker');
@@ -166,23 +166,23 @@ function renderScenario() {
   }));
   markers.replaceChildren(...markerButtons.values());
   renderRun();
-  statusLine.textContent = 'السيناريو جاهز للتشغيل.';
+  statusLine.textContent = 'Scenario ready to run.';
 }
 
 async function loadScenarios() {
   inputs.disabled = true;
   retry.hidden = true;
   showError();
-  statusLine.textContent = 'جارٍ تحميل السيناريو…';
+  statusLine.textContent = 'Loading scenario…';
   try {
     ({ scenarios } = await api('/scenarios'));
-    if (!scenarios.length) throw new Error('لا توجد سيناريوهات متاحة حاليًا.');
+    if (!scenarios.length) throw new Error('No scenarios are currently available.');
     selector.replaceChildren(...scenarios.map((entry) => new Option(scenarioName(entry), entry.scenario_id)));
     renderScenario();
     inputs.disabled = false;
   } catch {
     statusLine.textContent = '';
-    showError('تعذّر تحميل بيانات السيناريو. أعد المحاولة.');
+    showError('Could not load scenario data. Please try again.');
     retry.hidden = false;
   }
 }
@@ -271,8 +271,8 @@ function refreshMap() {
     button.setAttribute('aria-pressed', String(id === assetId));
   }
   document.getElementById('minute-label').textContent = number(minute);
-  document.getElementById('map-time').textContent = run ? `الدقيقة ${number(minute)}` : 'قبل التشغيل';
-  slider.setAttribute('aria-valuetext', `الدقيقة ${number(minute)}`);
+  document.getElementById('map-time').textContent = run ? `Minute ${number(minute)}` : 'Before run';
+  slider.setAttribute('aria-valuetext', `Minute ${number(minute)}`);
   renderInspector(states.get(assetId));
   drawNet();
 }
@@ -280,16 +280,16 @@ function refreshMap() {
 function renderInspector(state) {
   const asset = selectedAsset(assetId);
   if (!asset) {
-    inspector.textContent = 'اختر عقدة من المخطط لفحص حالتها واعتمادياتها.';
+    inspector.textContent = 'Select a node from the diagram to inspect its state and dependencies.';
     return;
   }
   const heading = node('div', undefined, 'inspect-heading');
   heading.append(node('h3', assetName(asset.id)), node('bdi', asset.id, 'monospace'), node('span', label(asset.data_class, DATA_CLASSES), 'badge'));
   const details = node('dl', undefined, 'inspect-data');
   metadata(details, [
-    ['القطاع', label(asset.sector, SECTORS)], ['الحالة', run ? label(state ?? 'ONLINE', STATES) : 'قبل التشغيل'],
-    ['احتياطي مرجعي بالدقائق', number(asset.backup_minutes)], ['وزن الأثر في النموذج', number(asset.impact_weight)],
-    ['مصدر البيانات', sourceText(asset.source)],
+    ['Sector', label(asset.sector, SECTORS)], ['State', run ? label(state ?? 'ONLINE', STATES) : 'Before run'],
+    ['Reference backup (min)', number(asset.backup_minutes)], ['Modeled impact weight', number(asset.impact_weight)],
+    ['Data source', sourceText(asset.source)],
   ]);
   const incoming = scenario.dependencies.filter((edge) => edge.consumer_id === asset.id);
   const outgoing = scenario.dependencies.filter((edge) => edge.supplier_id === asset.id);
@@ -297,15 +297,15 @@ function renderInspector(state) {
   const connections = node('div', undefined, 'inspect-links');
   const connectionLabel = (edge, peer) => `${assetName(peer)} · ${label(edge.service, SECTORS)} · ${label(edge.data_class, DATA_CLASSES)} · ${sourceText(edge.source)}`;
   connections.append(
-    node('p', `يعتمد على: ${incoming.map((edge) => connectionLabel(edge, edge.supplier_id)).join('، ') || 'لا توجد اعتماديات واردة'}`),
-    node('p', `تعتمد عليه: ${outgoing.map((edge) => connectionLabel(edge, edge.consumer_id)).join('، ') || 'لا توجد اعتماديات صادرة'}`),
+    node('p', `Depends on: ${incoming.map((edge) => connectionLabel(edge, edge.supplier_id)).join(', ') || 'No incoming dependencies'}`),
+    node('p', `Supplies: ${outgoing.map((edge) => connectionLabel(edge, edge.consumer_id)).join(', ') || 'No outgoing dependencies'}`),
   );
   if (access.length) {
     const routes = access.map((path) => {
       const peer = path.from_asset_id === asset.id ? path.to_asset_id : path.from_asset_id;
       return `${assetName(peer)} · ${label(path.data_class, DATA_CLASSES)} · ${sourceText(path.source)}`;
     });
-    connections.append(node('p', `مسارات وصول: ${routes.join('، ')}`));
+    connections.append(node('p', `Access routes: ${routes.join(', ')}`));
   }
   inspector.replaceChildren(heading, details, connections);
 }
@@ -326,7 +326,7 @@ function revealEvent(event) {
 function eventTitle(event) {
   const title = EVENT_NAMES[event.kind] ?? EVENT_NAMES[String(event.kind).toLowerCase()];
   if (title) return title;
-  return event.dependency_id ? 'تغيّر في خدمة لازمة' : label(event.kind, EVENT_NAMES);
+  return event.dependency_id ? 'Required service change' : label(event.kind, EVENT_NAMES);
 }
 
 function renderTrace() {
@@ -336,28 +336,28 @@ function renderTrace() {
   events = traceMode.value === 'recovery' && hasRecovery ? run.selection.timeline : run?.timeline ?? [];
   const empty = document.getElementById('timeline-empty');
   empty.hidden = events.length > 0;
-  empty.textContent = run ? 'لم يسجّل النموذج أي تغيّر في هذا التشغيل.' : 'شغّل المحاكاة لعرض الأحداث.';
+  empty.textContent = run ? 'The model recorded no state changes in this run.' : 'Run the simulation to view events.';
   const eventsById = new Map(events.map((event) => [event.id, event]));
   timelineList.replaceChildren(...events.map((event) => {
     const row = node('li');
     row.dataset.eventId = event.id;
     const layout = node('div', undefined, 'timeline-event');
-    const time = node('button', `دقيقة ${number(event.minute)}`, 'moment');
+    const time = node('button', `Min ${number(event.minute)}`, 'moment');
     time.type = 'button';
     time.setAttribute('aria-label', `${time.textContent} · ${assetName(event.asset_id)} · ${eventTitle(event)}`);
     time.addEventListener('click', () => setMoment(event));
     const data = node('div', undefined, 'event-data');
     const head = node('p');
-    head.append(node('strong', assetName(event.asset_id)), ` · ${label(event.previous_state, STATES)} ← ${label(event.state, STATES)}`);
+    head.append(node('strong', assetName(event.asset_id)), ` · ${label(event.previous_state, STATES)} → ${label(event.state, STATES)}`);
     const facts = node('p', `${eventTitle(event)} · ${label(event.data_class, DATA_CLASSES)}`, 'event-detail');
     if (event.backup_minutes !== null && event.backup_minutes !== undefined) {
-      facts.append(` · احتياطي ${number(event.backup_minutes)} دقيقة`);
+      facts.append(` · ${number(event.backup_minutes)} min backup`);
     }
     const dependency = scenario.dependencies.find((edge) => edge.id === event.dependency_id);
-    if (dependency) facts.append(` · ${label(dependency.service, SECTORS)} من ${assetName(dependency.supplier_id)}`);
+    if (dependency) facts.append(` · ${label(dependency.service, SECTORS)} from ${assetName(dependency.supplier_id)}`);
     const cause = eventsById.get(event.cause_event_id);
     if (cause) {
-      const link = node('button', `السبب: ${assetName(cause.asset_id)}`, 'evidence-link');
+      const link = node('button', `Cause: ${assetName(cause.asset_id)}`, 'evidence-link');
       link.type = 'button';
       link.addEventListener('click', () => revealEvent(cause));
       facts.append(link);
@@ -380,16 +380,16 @@ function renderAgents() {
   const agents = run?.agent_events ?? [];
   const empty = document.getElementById('agents-empty');
   empty.hidden = agents.length > 0;
-  empty.textContent = run ? 'لم يسجّل هذا التشغيل ملاحظات للوكلاء.' : 'شغّل المحاكاة لعرض سجل المراجعة.';
+  empty.textContent = run ? 'No agent review entries were recorded for this run.' : 'Run the simulation to view the review log.';
   agentList.replaceChildren(...agents.map((event) => {
     const row = node('li');
     const head = node('div', undefined, 'agent-head');
     head.append(node('strong', label(event.role, ROLE_NAMES)), node('span', label(event.phase, PHASE_NAMES), 'badge'));
-    const summary = node('p', event.summary_ar ?? event.summary);
+    const summary = node('p', event.summary ?? '');
     const attribution = [label(event.source, SOURCE_MODES), event.strategy_id].filter(Boolean).join(' · ');
     const source = node('p', attribution, 'agent-meta');
     if (event.evidence_ids?.length) {
-      source.append(' · الأدلة ', ...event.evidence_ids.map(evidenceControl));
+      source.append(' · Evidence ', ...event.evidence_ids.map(evidenceControl));
     }
     row.append(head, summary, source);
     return row;
@@ -436,13 +436,13 @@ function renderPlans() {
   if (!chosen) return;
   const feasible = chosen.status === 'FEASIBLE' && selected?.status === 'FEASIBLE' && chosen.feasibility?.feasible === true;
   panel.dataset.feasible = String(feasible);
-  const title = feasible ? `الخطة المختارة · ${selected.strategy} ${label(selected.strategy, PLAN_NAMES)}` : 'لم تُعثر على خطة قابلة للتنفيذ';
-  panel.replaceChildren(node('strong', title), node('p', chosen.reason_ar ?? chosen.reason ?? chosen.status));
+  const title = feasible ? `Selected plan · ${selected.strategy} ${label(selected.strategy, PLAN_NAMES)}` : 'No feasible plan found';
+  panel.replaceChildren(node('strong', title), node('p', chosen.reason ?? chosen.status));
   if (!feasible) panel.append(node('bdi', chosen.status, 'monospace'));
-  panel.append(node('p', `التعطّل المرجّح بدون خطة إصلاح ${number(run.baseline_metrics.weighted_downtime)}، والخدمات المتوقفة في النهاية ${number(run.baseline_metrics.offline_count)}.`));
+  panel.append(node('p', `Weighted downtime without recovery: ${number(run.baseline_metrics.weighted_downtime)}; services offline at horizon end: ${number(run.baseline_metrics.offline_count)}.`));
   const head = node('thead');
   const headRow = node('tr');
-  const measure = node('th', 'المقياس');
+  const measure = node('th', 'Metric');
   measure.scope = 'col';
   headRow.append(measure);
   for (const plan of plans) {
@@ -455,28 +455,28 @@ function renderPlans() {
   head.append(headRow);
   const body = node('tbody');
   const metric = (key) => (plan) => number(plan.metrics?.[key]);
-  const status = (plan) => plan.status === 'FEASIBLE' ? 'قابلة للتنفيذ' : 'لا خطة قابلة للتنفيذ';
+  const status = (plan) => plan.status === 'FEASIBLE' ? 'Feasible' : 'No feasible plan';
   const rows = [
-    ['إمكانية التنفيذ', status],
-    ['دقائق توقّف مرجّحة بالأثر (الهدف)', metric('weighted_downtime')],
-    ['متوسط التوقّف في العينة', metric('mean_downtime')],
-    ['متوسط أسوأ عشر العينة', metric('worst_decile_downtime')],
-    ['متوسط عينة التقييم المستقلة', (plan) => number(plan.held_out_metrics?.mean_downtime)],
-    ['متوسط أسوأ عشر عينة التقييم', (plan) => number(plan.held_out_metrics?.worst_decile_downtime)],
-    ['خدمات استعادت عملها', metric('restored_count')],
-    ['خدمات متوقفة في النهاية', metric('offline_count')],
-    ['التكلفة بالوحدات النموذجية', metric('cost')],
-    ['استخدام الفرق بالدقائق', metric('crew_minutes')],
-    ['مخالفات القيود', (plan) => Array.isArray(plan.violations) ? number(plan.violations.length) : MISSING],
-    ['وقت التخطيط بالمللي ثانية', (plan) => number(plan.planning_ms)],
-    ['استدعاءات النموذج اللغوي', (plan) => number(plan.llm_calls)],
-    ['رموز النموذج اللغوي', (plan) => number(plan.llm_tokens)],
+    ['Feasibility', status],
+    ['Impact-weighted outage minutes (objective)', metric('weighted_downtime')],
+    ['Mean sample outage', metric('mean_downtime')],
+    ['Worst-decile sample outage', metric('worst_decile_downtime')],
+    ['Held-out mean outage', (plan) => number(plan.held_out_metrics?.mean_downtime)],
+    ['Held-out worst-decile outage', (plan) => number(plan.held_out_metrics?.worst_decile_downtime)],
+    ['Services restored', metric('restored_count')],
+    ['Services offline at end', metric('offline_count')],
+    ['Cost (model credits)', metric('cost')],
+    ['Crew utilization (min)', metric('crew_minutes')],
+    ['Constraint violations', (plan) => Array.isArray(plan.violations) ? number(plan.violations.length) : MISSING],
+    ['Planning time (ms)', (plan) => number(plan.planning_ms)],
+    ['LLM calls', (plan) => number(plan.llm_calls)],
+    ['LLM tokens', (plan) => number(plan.llm_tokens)],
   ];
   if (plans.some((plan) => Number.isFinite(plan.estimated_api_cost))) {
-    rows.push(['تكلفة النموذج اللغوي', (plan) => number(plan.estimated_api_cost)]);
+    rows.push(['Estimated LLM cost', (plan) => number(plan.estimated_api_cost)]);
   }
   if (plans.some((plan) => plan.reasons?.length)) {
-    rows.push(['سبب تعذّر الخطة', (plan) => plan.reasons?.map((reason) => label(reason, PLAN_REASONS)).join('، ') || '—']);
+    rows.push(['Infeasibility reason', (plan) => plan.reasons?.map((reason) => label(reason, PLAN_REASONS)).join(', ') || '—']);
   }
   for (const [heading, read] of rows) {
     const row = node('tr');
@@ -491,11 +491,11 @@ function renderPlans() {
     actions.append(...selected.plan.assignments.map((assignment) => {
       const from = assignment.repair_starts_minute ?? assignment.start_minute;
       const crews = assignment.crew_ids.map((id) => node('bdi', id));
-      const action = node('li', `${assetName(assignment.asset_id ?? assignment.action_id)} · إصلاح من الدقيقة ${number(from)} إلى ${number(assignment.finish_minute)} · الفرق `);
-      crews.forEach((crew, index) => action.append(index ? '، ' : '', crew));
+      const action = node('li', `${assetName(assignment.asset_id ?? assignment.action_id)} · repair from minute ${number(from)} to ${number(assignment.finish_minute)} · crews `);
+      crews.forEach((crew, index) => action.append(index ? ', ' : '', crew));
       return action;
     }));
-    actionsPanel.replaceChildren(node('h3', 'تسلسل الإصلاحات في الخطة المختارة'), actions);
+    actionsPanel.replaceChildren(node('h3', 'Repair sequence in selected plan'), actions);
   }
 }
 
@@ -503,21 +503,21 @@ function renderProvenance() {
   if (!scenario) return;
   const manifest = run?.manifest;
   const rows = [
-    ['تصنيف النموذج', label(scenario.data_class, DATA_CLASSES)],
-    ['المصدر', sourceText(scenario.source)],
-    ['إصدار مجموعة البيانات', run?.dataset_version ?? scenario.dataset_version],
-    ['بصمة مجموعة البيانات', run?.dataset_sha256 ?? scenario.dataset_sha256],
+    ['Model classification', label(scenario.data_class, DATA_CLASSES)],
+    ['Source', sourceText(scenario.source)],
+    ['Dataset version', run?.dataset_version ?? scenario.dataset_version],
+    ['Dataset checksum', run?.dataset_sha256 ?? scenario.dataset_sha256],
   ];
   if (manifest) {
-    rows.push(['البذرة', number(run.seed)], ['نسخة الشيفرة', manifest.code_commit ?? manifest.git_commit],
-      ['وقت إنشاء التشغيل', manifest.generated_at ?? manifest.timestamp ?? manifest.created_at],
-      ['إصدار المحرك', manifest.engine_version], ['إصدار المحاكاة', manifest.simulation_version],
-      ['وضع المراجعة', label(manifest.llm_mode, SOURCE_MODES)]);
+    rows.push(['Seed', number(run.seed)], ['Code revision', manifest.code_commit ?? manifest.git_commit],
+      ['Run timestamp', manifest.generated_at ?? manifest.timestamp ?? manifest.created_at],
+      ['Engine version', manifest.engine_version], ['Simulation version', manifest.simulation_version],
+      ['Review mode', label(manifest.llm_mode, SOURCE_MODES)]);
   }
   metadata(document.getElementById('provenance-metadata'), rows);
   const evidence = document.getElementById('provenance-body');
-  const explanation = node('p', 'مواضع العقد في المخطط نسبية، والاعتماديات ومسارات الوصول والقدرات افتراضات لا تمثّل منشآت فعلية. القيم غير المسجلة تظهر كغير متاحة.');
-  const assumptions = scenario.assumptions_ar ?? scenario.assumptions;
+  const explanation = node('p', 'Node positions on the diagram are schematic, and dependencies, access routes, and capacities are synthetic assumptions rather than real facilities. Unrecorded values appear as Unavailable.');
+  const assumptions = scenario.assumptions;
   evidence.replaceChildren(explanation);
   if (Array.isArray(assumptions) && assumptions.length) {
     const items = node('ul');
@@ -554,16 +554,16 @@ async function submit(event) {
   };
   inputs.disabled = true;
   showError();
-  statusLine.textContent = 'جارٍ تشغيل نموذج الخدمات ومقارنة الخطط…';
+  statusLine.textContent = 'Running service simulation and comparing plans…';
   try {
     run = await api('/runs', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request),
     });
     renderRun();
-    statusLine.textContent = `اكتمل التشغيل · ${number(run.timeline.length)} حدثًا بدون خطة تعافٍ.`;
+    statusLine.textContent = `Run completed · ${number(run.timeline.length)} events without recovery plan.`;
   } catch (error) {
-    statusLine.textContent = run ? 'النتائج المعروضة تخص آخر تشغيل مكتمل.' : '';
-    showError(error instanceof TypeError ? 'تعذّر الاتصال بالخادم. أعد التشغيل.' : error.message);
+    statusLine.textContent = run ? 'Displayed results are from the last completed run.' : '';
+    showError(error instanceof TypeError ? 'Could not reach the server. Please try again.' : error.message);
   } finally {
     inputs.disabled = false;
     document.getElementById('run-button').focus();
@@ -593,11 +593,11 @@ function exportRun(kind) {
   else if (kind === 'provenance') artifact('provenance_report', { manifest: run.manifest, scenario });
   else if (kind === 'report') {
     const lines = run.strategies.map((plan) => `- ${plan.strategy} — ${plan.status}`);
-    const body = ['# ملخص تشغيل RESILYX', '', `- التشغيل: ${run_id}`, `- السيناريو: ${scenario_id}`,
-      `- مجموعة البيانات: ${dataset_version} (${dataset_sha256})`, `- البذرة: ${seed}`,
-      `- الأحداث: ${run.timeline.length}`, `- القرار: ${run.selection.reason_ar ?? run.selection.status}`,
-      '', '## مقارنة خطط التعافي', '', ...lines,
-      '', 'هذه نتائج محاكاة بحثية اصطناعية تخص النموذج المفترض.', ''];
+    const body = ['# RESILYX Run Summary', '', `- Run ID: ${run_id}`, `- Scenario: ${scenario_id}`,
+      `- Dataset: ${dataset_version} (${dataset_sha256})`, `- Seed: ${seed}`,
+      `- Events: ${run.timeline.length}`, `- Selection: ${run.selection.reason ?? run.selection.status}`,
+      '', '## Recovery Plan Comparison', '', ...lines,
+      '', 'These results come from a synthetic research simulation based on modeled assumptions.', ''];
     download(`demo_summary-${run_id}.md`, body.join('\n'), 'text/markdown;charset=utf-8');
   } else download(`demo_run-${run_id}.json`, run);
 }
@@ -606,7 +606,7 @@ selector.addEventListener('change', renderScenario);
 retry.addEventListener('click', loadScenarios);
 form.addEventListener('submit', submit);
 form.addEventListener('change', () => {
-  if (run) statusLine.textContent = 'النتائج المعروضة تخص آخر تشغيل. شغّل المحاكاة لتطبيق التعديلات.';
+  if (run) statusLine.textContent = 'Displayed results are from the last completed run. Run simulation to apply changes.';
 });
 traceMode.addEventListener('change', renderTrace);
 slider.addEventListener('input', () => {
