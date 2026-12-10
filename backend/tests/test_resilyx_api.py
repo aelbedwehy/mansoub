@@ -1,9 +1,7 @@
 """Integration checks through the published demo and its API."""
 
 from fastapi.testclient import TestClient
-
 from main import app
-
 
 client = TestClient(app)
 API = "/api/v1/resilyx"

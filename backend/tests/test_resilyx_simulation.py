@@ -1,4 +1,10 @@
-from resilyx.simulation import RepairWindow, ScenarioPack, direct_outages, load_scenario, simulate
+from resilyx.simulation import (
+    RepairWindow,
+    ScenarioPack,
+    direct_outages,
+    load_scenario,
+    simulate,
+)
 
 
 def test_high_stress_trace_matches_hand_calculated_service_losses():

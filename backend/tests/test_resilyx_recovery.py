@@ -16,7 +16,12 @@ from backend.resilyx.recovery import (
     score_plan,
     validate_plan,
 )
-from backend.resilyx.simulation import RepairWindow, direct_outages, load_scenario, simulate
+from backend.resilyx.simulation import (
+    RepairWindow,
+    direct_outages,
+    load_scenario,
+    simulate,
+)
 
 
 def action(
