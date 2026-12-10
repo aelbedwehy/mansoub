@@ -11,7 +11,7 @@ All six parts run in parallel against the contracts in `design.md`. Each part ow
 - [ ] Owns F5, F10, F14–F16, F26–F28, F31, F45, F52, B8, B9, and the shell side of F2 and F13.
 
 ## P2. Map label layer (branch `polish/map`; Muse Spark 1.3)
-- [ ] Implement design §4 in `frontend/shared/map.js` and `map.css`.
+- [x] Implement design §4 in `frontend/shared/map.js` and `map.css`.
 - [ ] Owns B1, B6 (map), B7, F9, F20–F23, F29, F30, F47, and the map side of F3, F4 and F6.
 
 ## P3. Ops Room (branch `polish/ops`; Claude Opus)

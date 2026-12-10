@@ -300,6 +300,12 @@ export function createWorkbench(container, opts) {
     colorBy: safeGet("map.colorBy", "depth"),
     labelDensity: safeGet("map.labels", "some"),
     flood: null,
+    floodSource: null,
+    stale: false,
+    faultStationId: null,
+    faultPct: null,
+    highlightedCatchments: new Set(),
+    highlightedStations: new Set(),
     elevStats: null,
     elevPromise: null,
     destroyed: false,
@@ -314,6 +320,8 @@ export function createWorkbench(container, opts) {
     rainByCatchment: new Map(),
     depthByCatchment: new Map(),
     labelMarkers: [],
+    reportMarkers: [],
+    cullQueued: false,
     pulseTimers: [],
   };
   if (!COLOR_MODES.includes(wbState.colorBy)) wbState.colorBy = "depth";
@@ -389,6 +397,35 @@ export function createWorkbench(container, opts) {
   container.appendChild(frame);
   container.appendChild(margin);
 
+  /* ---------- verdict strip + stale tag (frame furniture) ---------- */
+  const verdictStrip = el("div", "mwb-verdict");
+  verdictStrip.setAttribute("aria-live", "polite");
+  verdictStrip.hidden = true;
+  stage.appendChild(verdictStrip);
+  const staleTag = el("span", "mwb-stale-tag", "Out of date");
+  staleTag.hidden = true;
+  stage.appendChild(staleTag);
+
+  function setVerdict(text) {
+    const value = typeof text === "string" ? text.trim() : "";
+    if (!value) {
+      verdictStrip.hidden = true;
+      verdictStrip.replaceChildren();
+      return;
+    }
+    verdictStrip.replaceChildren(document.createTextNode(value));
+    // Re-set the accessible name without touching markup.
+    verdictStrip.setAttribute("aria-label", value);
+    verdictStrip.hidden = false;
+  }
+
+  function setStale(on) {
+    wbState.stale = on === true || on === "true";
+    staleTag.hidden = !wbState.stale;
+    container.classList.toggle("mwb-is-stale", wbState.stale);
+    repaintFlood();
+  }
+
   /* ---------- Leaflet map ---------- */
   /* Leaflet zoom lives bottom-left: top-left belongs to the workbench toolbar. */
   const map = L.map(mapEl, { zoomControl: false, zoomSnap: 0.25, attributionControl: false }).setView([30.035, 31.47], 12);
@@ -410,6 +447,46 @@ export function createWorkbench(container, opts) {
   let streetsLayer = null;
   let contoursLayer = null;
   let offlineLoadedFor = null;
+
+  /* Paint order, bottom to top: basemap, flood, catchments, pipes,
+   * markers, labels. Leaflet draws vectors in overlayPane, markers in
+   * markerPane and permanent tooltips in tooltipPane, so panes already
+   * separate markers from labels; this pass orders the vector groups and
+   * pins the offline survey sheet underneath everything (B1). */
+  const PAINT_ORDER = ["flood", "catchments", "detail", "trunk", "manholes", "reports", "hazards", "landmarks", "stations"];
+
+  function sendOfflineToBack() {
+    offlineGroup.eachLayer((child) => {
+      const sendBack = (layer) => {
+        if (layer && typeof layer.bringToBack === "function") {
+          try {
+            layer.bringToBack();
+          } catch {
+            /* a group that is not on the map yet */
+          }
+        }
+      };
+      if (child && typeof child.eachLayer === "function") child.eachLayer(sendBack);
+      else sendBack(child);
+    });
+  }
+
+  function fixLayerOrder() {
+    sendOfflineToBack();
+    for (const id of PAINT_ORDER) {
+      const group = layerGroups[id];
+      if (!group || !map.hasLayer(group)) continue;
+      group.eachLayer((layer) => {
+        if (layer && typeof layer.bringToFront === "function") {
+          try {
+            layer.bringToFront();
+          } catch {
+            /* markers and canvas paths order via their panes */
+          }
+        }
+      });
+    }
+  }
 
   function setAttribution() {
     const id = wbState.basemap;
@@ -486,8 +563,7 @@ export function createWorkbench(container, opts) {
     } else if (id === "offline-streets" || id === "offline-relief") {
       await ensureOfflineLoaded();
       offlineGroup.addTo(map);
-      offlineGroup.bringToBack();
-      if (layerGroups.flood) layerGroups.flood.bringToBack();
+      fixLayerOrder();
     }
     setAttribution();
     syncBasemapButtons();
@@ -573,7 +649,7 @@ export function createWorkbench(container, opts) {
       color: "#4A443A",
       weight: 1,
       fillColor: catchmentFillColor(props),
-      fillOpacity: wbState.layers.catchments.opacity,
+      fillOpacity: catchmentFillOpacity(),
       renderer: canvasRenderer,
     };
   }
@@ -650,6 +726,8 @@ export function createWorkbench(container, opts) {
     wbState.stationById.clear();
     wbState.stationProps.clear();
     wbState.labelMarkers = [];
+    wbState.reportMarkers = [];
+    wbState.labelEntries = [];
 
     layerGroups.catchments.clearLayers();
     const catchmentLayer = L.geoJSON(catchments, {
@@ -693,26 +771,19 @@ export function createWorkbench(container, opts) {
         iconSize: [24, 24],
         iconAnchor: [12, 12],
       });
-      const marker = L.marker([lat, lon], { icon, title: props.name_en || props.id, keyboard: true });
+      const marker = L.marker([lat, lon], { icon, title: props.name_en || props.id, keyboard: false });
       marker.bindPopup(() => stationPopup(props), { className: "mwb-popup" });
       marker.on("click", () => {
         if (props.id) emitSelect("station", props.id);
       });
+      marker.on("add", applyMarkerTabOrder);
       marker.addTo(layerGroups.stations);
       if (props.id) {
         wbState.stationById.set(props.id, marker);
         wbState.stationProps.set(props.id, props);
       }
       if (props.name_en || props.id) {
-        const label = L.tooltip({
-          permanent: true,
-          direction: "top",
-          offset: L.point(0, -12),
-          className: "mwb-label mwb-label-station",
-          opacity: 1,
-        }).setContent(String(props.name_en || props.id));
-        marker.bindTooltip(label);
-        wbState.labelMarkers.push({ marker, group: "stations", kind: "station", text: String(props.name_en || props.id), critical: false });
+        wbState.labelMarkers.push({ marker, group: "stations", kind: "station", stationId: props.id || null, text: String(props.name_en || props.id), nameAr: props.name_ar || null, critical: false });
       }
     }
 
@@ -725,28 +796,24 @@ export function createWorkbench(container, opts) {
         iconSize: [24, 24],
         iconAnchor: [12, 12],
       });
-      const marker = L.marker([lm.lat, lm.lon], { icon, title: lm.name_en || lm.id, keyboard: true });
+      const marker = L.marker([lm.lat, lm.lon], { icon, title: lm.name_en || lm.id, keyboard: false });
       marker.bindPopup(() => landmarkPopup(lm), { className: "mwb-popup" });
       marker.on("click", () => {
         if (lm.id) emitSelect("landmark", lm.id);
       });
+      marker.on("add", applyMarkerTabOrder);
       marker.addTo(layerGroups.landmarks);
-      if (lm.name_en || lm.id) {
-        const label = L.tooltip({
-          permanent: true,
-          direction: "top",
-          offset: L.point(0, -12),
-          className: "mwb-label" + (lm.critical ? " mwb-label-fault" : ""),
-          opacity: 1,
-        }).setContent(String(lm.name_en || lm.id));
-        marker.bindTooltip(label);
-        wbState.labelMarkers.push({ marker, group: "landmarks", kind: "landmark", text: String(lm.name_en || lm.id), critical: !!lm.critical });
+      if (!isUnnamed(lm.name_en)) {
+        wbState.labelMarkers.push({ marker, group: "landmarks", kind: "landmark", text: String(lm.name_en), nameAr: lm.name_ar || null, critical: false });
       }
     }
 
     applyLayerVisibility();
     refreshLabels();
     repaintFlood();
+    refreshFaultVisual();
+    applyMarkerTabOrder();
+    fixLayerOrder();
     try {
       const bounds = layerGroups.catchments.getBounds();
       if (bounds && bounds.isValid()) map.fitBounds(bounds, { padding: [24, 24] });
@@ -972,12 +1039,13 @@ export function createWorkbench(container, opts) {
     toggleGroup("flood", wbState.layers.flood.visible && hasFloodPaint());
     refreshDetailLayers();
     applyOpacities();
+    fixLayerOrder();
   }
 
   function applyOpacities() {
     for (const [id, layer] of wbState.catchmentById) {
       void id;
-      layer.setStyle({ fillOpacity: wbState.layers.catchments.opacity });
+      layer.setStyle({ fillOpacity: catchmentFillOpacity() });
     }
     layerGroups.trunk.eachLayer((l) => {
       if (l.setStyle) l.setStyle({ opacity: wbState.layers.trunk.opacity });
@@ -993,6 +1061,23 @@ export function createWorkbench(container, opts) {
     repaintFlood();
   }
 
+  /* One flood fill rule on every page: depth ramp at 0.55 fill opacity
+   * with a 1.5 px darker outline (F23). Stale results dim to 0.22. */
+  const FLOOD_FILL_OPACITY = 0.55;
+  const FLOOD_STALE_OPACITY = 0.22;
+  const FLOOD_OUTLINE = "#163A63";
+
+  function floodFillOpacity() {
+    const base = wbState.stale ? FLOOD_STALE_OPACITY : FLOOD_FILL_OPACITY;
+    return base * wbState.layers.flood.opacity;
+  }
+
+  // Stale results dim the whole flood picture: the overlay and the
+  // catchment fills painted from the same result (F4).
+  function catchmentFillOpacity() {
+    return wbState.layers.catchments.opacity * (wbState.stale ? 0.4 : 1);
+  }
+
   function hasFloodPaint() {
     return wbState.depthByCatchment.size > 0;
   }
@@ -1005,7 +1090,7 @@ export function createWorkbench(container, opts) {
       // Still repaint catchment fills for the colour-by mode.
       for (const [id, layer] of wbState.catchmentById) {
         const props = wbState.catchmentProps.get(id) || { id };
-        layer.setStyle({ fillColor: catchmentFillColor(props), fillOpacity: wbState.layers.catchments.opacity });
+        layer.setStyle({ fillColor: catchmentFillColor(props), fillOpacity: catchmentFillOpacity() });
       }
       renderLegend();
       return;
@@ -1015,11 +1100,11 @@ export function createWorkbench(container, opts) {
       const layer = wbState.catchmentById.get(id);
       const props = wbState.catchmentProps.get(id) || { id };
       const fill = wbState.colorBy === "depth" ? depthBandColor(depth) : catchmentFillColor(props);
-      if (layer) layer.setStyle({ fillColor: wbState.colorBy === "depth" ? fill : catchmentFillColor(props), fillOpacity: wbState.layers.catchments.opacity });
+      if (layer) layer.setStyle({ fillColor: wbState.colorBy === "depth" ? fill : catchmentFillColor(props), fillOpacity: catchmentFillOpacity() });
       if (layer) {
         affected.push(
           L.geoJSON(layer.toGeoJSON(), {
-            style: { color: "#1D4E85", weight: 1.5, fillColor: depthBandColor(depth), fillOpacity: 0.35 * wbState.layers.flood.opacity, renderer: canvasRenderer, interactive: false },
+            style: { color: FLOOD_OUTLINE, weight: 1.5, fillColor: depthBandColor(depth), fillOpacity: floodFillOpacity(), renderer: canvasRenderer, interactive: false },
           })
         );
       }
@@ -1028,7 +1113,7 @@ export function createWorkbench(container, opts) {
     for (const [id, layer] of wbState.catchmentById) {
       if (wbState.depthByCatchment.has(id)) continue;
       const props = wbState.catchmentProps.get(id) || { id };
-      layer.setStyle({ fillColor: catchmentFillColor(props), fillOpacity: wbState.layers.catchments.opacity });
+      layer.setStyle({ fillColor: catchmentFillColor(props), fillOpacity: catchmentFillOpacity() });
     }
     for (const g of affected) g.addTo(layerGroups.flood);
     toggleGroup("flood", wbState.layers.flood.visible);
@@ -1042,10 +1127,16 @@ export function createWorkbench(container, opts) {
       if (!element) continue;
       const visual = element.querySelector(".mwb-station-sq, .mwb-station-plant");
       if (!visual) continue;
-      visual.classList.remove("is-ok", "is-stressed", "is-overloaded");
+      if (stationId === wbState.faultStationId) {
+        visual.classList.remove("is-ok", "is-stressed", "is-overloaded");
+        visual.classList.add("is-fault");
+        continue;
+      }
+      visual.classList.remove("is-fault", "is-ok", "is-stressed", "is-overloaded");
       const status = stationStatus(stationId);
       if (status) visual.classList.add(status);
     }
+    applyHighlight();
   }
 
   function normalizeFlood(result) {
@@ -1081,25 +1172,33 @@ export function createWorkbench(container, opts) {
     }
   }
 
-  function setFlood(result) {
+  function setFlood(result, opts) {
     normalizeFlood(result);
     wbState.flood = result || null;
+    const source = opts && (opts.source === "reported" || opts.source === "modelled") ? opts.source : null;
+    wbState.floodSource = result ? source : null;
+    if (!result) wbState.stale = false;
+    if (result) staleTag.hidden = !wbState.stale;
+    else staleTag.hidden = true;
+    container.classList.toggle("mwb-is-stale", wbState.stale);
     repaintFlood();
   }
 
   function setReports(reports) {
     layerGroups.reports.clearLayers();
+    wbState.reportMarkers = [];
     const list = Array.isArray(reports) ? reports : [];
     for (const item of list) {
       if (!item || !Number.isFinite(item.lat) || !Number.isFinite(item.lon)) continue;
       const sev = ["ankle", "tire", "knee", "car_seat"].includes(item.severity) ? item.severity : "unknown";
+      const isTruck = item.kind === "truck";
       const icon = L.divIcon({
         className: "",
-        html: '<div class="mwb-hit"><div class="mwb-report-pin sev-' + sev + '"></div></div>',
+        html: '<div class="mwb-hit"><div class="' + (isTruck ? "mwb-truck-dot" : "mwb-report-pin sev-" + sev) + '"></div></div>',
         iconSize: [24, 24],
         iconAnchor: [12, 12],
       });
-      const marker = L.marker([item.lat, item.lon], { icon, title: item.text || item.id, keyboard: true });
+      const marker = L.marker([item.lat, item.lon], { icon, title: item.text || item.id, keyboard: false });
       marker.bindPopup(() => {
         const root = popupShell(item.id || "Report", item.provenance || "assumed", item.source);
         if (item.text) {
@@ -1111,9 +1210,22 @@ export function createWorkbench(container, opts) {
       marker.on("click", () => {
         if (item.id) emitSelect("report", item.id);
       });
+      marker.on("add", applyMarkerTabOrder);
       marker.addTo(layerGroups.reports);
+      const labelText = item.label || item.id || null;
+      if (labelText) {
+        wbState.reportMarkers.push({
+          marker,
+          group: "reports",
+          kind: isTruck ? "truck" : "report",
+          text: String(labelText),
+          nameAr: null,
+          critical: false,
+        });
+      }
     }
     applyLayerVisibility();
+    refreshLabels();
   }
 
   function setHazards(hazards) {
@@ -1150,7 +1262,8 @@ export function createWorkbench(container, opts) {
           iconSize: [24, 24],
           iconAnchor: [12, 12],
         });
-        const dot = L.marker([hz.lat, hz.lon], { icon: dotIcon, title: hz.id || "Hazard", keyboard: true });
+        const dot = L.marker([hz.lat, hz.lon], { icon: dotIcon, title: hz.id || "Hazard", keyboard: false });
+        dot.on("add", applyMarkerTabOrder);
         dot.bindPopup(() => popupShell(hz.id || "Hazard", "assumed"), { className: "mwb-popup" });
         dot.on("click", () => {
           if (hz.id) emitSelect("hazard", hz.id);
@@ -1164,6 +1277,72 @@ export function createWorkbench(container, opts) {
       }
     }
     applyLayerVisibility();
+  }
+
+  /* ---------- highlight (hover-linking from the margin) ---------- */
+  function highlight(targets, on) {
+    const want = on !== false;
+    const t = targets || {};
+    const catchments = Array.isArray(t.catchments) ? t.catchments : [];
+    const stations = Array.isArray(t.stations) ? t.stations : [];
+    if (want) {
+      for (const id of catchments) wbState.highlightedCatchments.add(id);
+      for (const id of stations) wbState.highlightedStations.add(id);
+    } else {
+      for (const id of catchments) wbState.highlightedCatchments.delete(id);
+      for (const id of stations) wbState.highlightedStations.delete(id);
+      if (catchments.length === 0 && stations.length === 0) {
+        wbState.highlightedCatchments.clear();
+        wbState.highlightedStations.clear();
+      }
+    }
+    applyHighlight();
+  }
+
+  function applyHighlight() {
+    for (const [id, layer] of wbState.catchmentById) {
+      if (layer && layer.setStyle) {
+        const hot = wbState.highlightedCatchments.has(id);
+        layer.setStyle(hot ? { color: FAULT_RED, weight: 2.5 } : { color: "#4A443A", weight: 1 });
+      }
+    }
+    for (const [stationId, marker] of wbState.stationById) {
+      const element = marker.getElement && marker.getElement();
+      const visual = element && element.querySelector && element.querySelector(".mwb-station-sq, .mwb-station-plant");
+      if (visual) visual.classList.toggle("is-highlighted", wbState.highlightedStations.has(stationId));
+    }
+  }
+
+  /* ---------- fault station: 28 px red square, ring, FAULT label ---------- */
+  function setFault(stationId, opts) {
+    const prev = wbState.faultStationId ? wbState.stationById.get(wbState.faultStationId) : null;
+    if (prev) {
+      const element = prev.getElement && prev.getElement();
+      const visual = element && element.querySelector && element.querySelector(".mwb-station-sq, .mwb-station-plant");
+      if (visual) visual.classList.remove("is-fault");
+    }
+    wbState.faultStationId = typeof stationId === "string" && stationId ? stationId : null;
+    const rawPct = opts && (opts.capacityPct === 0 || opts.capacityPct) ? Number(opts.capacityPct) : NaN;
+    wbState.faultPct = Number.isFinite(rawPct) ? Math.max(0, Math.min(100, Math.round(rawPct))) : null;
+    refreshFaultVisual();
+    refreshLabels();
+    applyMarkerTabOrder();
+  }
+
+  function refreshFaultVisual() {
+    if (!wbState.faultStationId) return;
+    const marker = wbState.stationById.get(wbState.faultStationId);
+    if (!marker) return;
+    const element = marker.getElement && marker.getElement();
+    const visual = element && element.querySelector && element.querySelector(".mwb-station-sq, .mwb-station-plant");
+    if (visual) {
+      visual.classList.remove("is-ok", "is-stressed", "is-overloaded");
+      visual.classList.add("is-fault");
+    }
+  }
+
+  function faultLabelText() {
+    return wbState.faultPct === null ? "FAULT" : "FAULT · " + wbState.faultPct + "% capacity";
   }
 
   function pulse(targets, ms) {
@@ -1202,13 +1381,152 @@ export function createWorkbench(container, opts) {
           if (visual) visual.classList.remove("is-pulsing");
         }
       }
+      applyHighlight();
     }, duration);
     wbState.pulseTimers.push(timer);
   }
 
   /* ---------- labels ---------- */
+  // Priority order, highest first: fault station > stations > trucks >
+  // reports > landmarks > catchment ids (F20). Lower-priority labels are
+  // dropped rather than overlapped, in screen space.
+  const LABEL_PRIORITY = { fault: 100, station: 80, truck: 60, report: 40, landmark: 20, catchment: 10 };
+  const UNNAMED_RE = /\d{6,}/;
+
+  // Unnamed landmarks are hidden: empty names or OSM-id names (F21).
+  function isUnnamed(name) {
+    if (name === null || name === undefined) return true;
+    const s = String(name).trim();
+    return s === "" || UNNAMED_RE.test(s);
+  }
+
+  // Label content is English-first; Arabic renders in --font-ar (F22).
+  // Built with DOM nodes only — never innerHTML.
+  function labelContent(text, nameAr) {
+    const wrap = el("span", "mwb-label-text", String(text));
+    const ar = nameAr === null || nameAr === undefined ? "" : String(nameAr).trim();
+    if (ar !== "" && ar !== String(text).trim()) {
+      wrap.appendChild(document.createTextNode(" · "));
+      const arNode = el("span", "mwb-label-ar", ar);
+      arNode.setAttribute("lang", "ar");
+      wrap.appendChild(arNode);
+    }
+    return wrap;
+  }
+
+  function anchorOf(target, dir) {
+    if (dir === "center") {
+      try {
+        return target.getBounds().getCenter();
+      } catch {
+        return null;
+      }
+    }
+    try {
+      return target.getLatLng();
+    } catch {
+      return null;
+    }
+  }
+
+  function collectLabelEntries() {
+    const entries = [];
+    const closeUp = map.getZoom() >= 13;
+    const density = wbState.labelDensity;
+    const faultId = wbState.faultStationId;
+    if (faultId && wbState.stationById.has(faultId)) {
+      entries.push({
+        target: wbState.stationById.get(faultId),
+        group: "stations",
+        kind: "fault",
+        priority: LABEL_PRIORITY.fault,
+        stationId: faultId,
+        text: faultLabelText(),
+        nameAr: null,
+        dir: "top",
+        className: "mwb-label mwb-label-fault mwb-label-fault-station",
+      });
+    }
+    if (density === "some" || density === "all") {
+      for (const item of wbState.labelMarkers) {
+        if (item.kind === "station") {
+          if (item.stationId && item.stationId === faultId) continue; // fault label wins
+          if (density === "some" || closeUp || density === "all") {
+            entries.push({
+              target: item.marker,
+              group: item.group,
+              kind: "station",
+              priority: LABEL_PRIORITY.station,
+              stationId: item.stationId || null,
+              text: item.text,
+              nameAr: item.nameAr,
+              dir: "top",
+              className: "mwb-label mwb-label-station",
+            });
+          }
+        } else if (density === "all") {
+          entries.push({
+            target: item.marker,
+            group: item.group,
+            kind: "landmark",
+            priority: LABEL_PRIORITY.landmark,
+            stationId: null,
+            text: item.text,
+            nameAr: item.nameAr,
+            dir: "top",
+            className: "mwb-label mwb-label-landmark",
+          });
+        }
+      }
+      for (const item of wbState.reportMarkers) {
+        if (density !== "all") continue;
+        entries.push({
+          target: item.marker,
+          group: item.group,
+          kind: item.kind,
+          priority: LABEL_PRIORITY[item.kind] || LABEL_PRIORITY.report,
+          stationId: null,
+          text: item.text,
+          nameAr: item.nameAr,
+          dir: "top",
+          className: "mwb-label" + (item.kind === "truck" ? " mwb-label-truck" : " mwb-label-report"),
+        });
+      }
+      // Catchment ids at close zoom when "all".
+      if (density === "all" && closeUp) {
+        for (const [id, layer] of wbState.catchmentById) {
+          entries.push({
+            target: layer,
+            group: "catchments",
+            kind: "catchment",
+            priority: LABEL_PRIORITY.catchment,
+            stationId: null,
+            text: id,
+            nameAr: null,
+            dir: "center",
+            className: "mwb-label mwb-label-catchment",
+          });
+        }
+      }
+    }
+    // One tooltip per target: the highest-priority entry wins.
+    const byTarget = new Map();
+    for (const entry of entries) {
+      const prev = byTarget.get(entry.target);
+      if (!prev || entry.priority > prev.priority) byTarget.set(entry.target, entry);
+    }
+    return [...byTarget.values()];
+  }
+
   function refreshLabels() {
     for (const { marker } of wbState.labelMarkers) {
+      try {
+        marker.unbindTooltip();
+      } catch {
+        /* nothing bound */
+      }
+    }
+    for (const { marker } of wbState.reportMarkers) {
       try {
         marker.unbindTooltip();
       } catch {
@@ -1222,48 +1540,7 @@ export function createWorkbench(container, opts) {
         /* nothing bound */
       }
     }
-    const entries = [];
-    const closeUp = map.getZoom() >= 13;
-    if (wbState.labelDensity === "some") {
-      for (const item of wbState.labelMarkers) {
-        // Stations always; critical landmarks join at close zoom to avoid
-        // label stacks on the projector view.
-        if (item.kind === "station" || (item.critical && closeUp)) {
-          entries.push({
-            target: item.marker,
-            group: item.group,
-            text: item.text,
-            dir: "top",
-            className: item.kind === "station" ? "mwb-label mwb-label-station" : "mwb-label" + (item.critical ? " mwb-label-fault" : ""),
-            anchor: () => item.marker.getLatLng(),
-          });
-        }
-      }
-    } else if (wbState.labelDensity === "all") {
-      for (const item of wbState.labelMarkers) {
-        entries.push({
-          target: item.marker,
-          group: item.group,
-          text: item.text,
-          dir: "top",
-          className: item.kind === "station" ? "mwb-label mwb-label-station" : "mwb-label" + (item.critical ? " mwb-label-fault" : ""),
-          anchor: () => item.marker.getLatLng(),
-        });
-      }
-      // Catchment ids at close zoom when "all".
-      if (closeUp) {
-        for (const [id, layer] of wbState.catchmentById) {
-          entries.push({
-            target: layer,
-            group: "catchments",
-            text: id,
-            dir: "center",
-            className: "mwb-label mwb-label-catchment",
-            anchor: () => layer.getBounds().getCenter(),
-          });
-        }
-      }
-    }
+    const entries = collectLabelEntries();
     for (const entry of entries) {
       const tip = L.tooltip({
         permanent: true,
@@ -1271,7 +1548,7 @@ export function createWorkbench(container, opts) {
         offset: entry.dir === "top" ? L.point(0, -12) : L.point(0, 0),
         className: entry.className,
         opacity: 1,
-      }).setContent(entry.text);
+      }).setContent(labelContent(entry.text, entry.nameAr));
       try {
         entry.target.bindTooltip(tip);
       } catch {
@@ -1280,59 +1557,102 @@ export function createWorkbench(container, opts) {
     }
     wbState.labelEntries = entries;
     applyLabelCull();
+    applyMarkerTabOrder();
+    requestCull();
     scheduleLabelCull();
   }
 
-  // Geometric collision cull. Label boxes are estimated from the anchor
-  // screen point and the text length — pure map math, no DOM measurement,
-  // so the result cannot depend on paint or animation timing.
-  function labelBoxFor(entry, point) {
-    const w = entry.text.length * 3.4 + 10;
+  // Estimated box when the tooltip node cannot be measured yet.
+  function estimateBox(entry, point) {
+    const w = String(entry.text).length * 7 + 16;
     if (entry.dir === "center") {
       return { x0: point.x - w / 2, y0: point.y - 11, x1: point.x + w / 2, y1: point.y + 11 };
     }
-    return { x0: point.x - w / 2, y0: point.y - 36, x1: point.x + w / 2, y1: point.y - 10 };
+    return { x0: point.x - w / 2, y0: point.y - 40, x1: point.x + w / 2, y1: point.y - 8 };
   }
 
+  function tooltipNode(entry) {
+    try {
+      const tooltip = entry.target.getTooltip ? entry.target.getTooltip() : null;
+      return tooltip && tooltip.getElement ? tooltip.getElement() : null;
+    } catch {
+      return null;
+    }
+  }
+
+  // Screen-space collision cull, highest priority first. A lower-priority
+  // label is dropped rather than overlapped. Suction-truck badges painted by
+  // the Ops page hold the truck slot (priority 60) without any map API.
   function applyLabelCull() {
-    const entries = wbState.labelEntries || [];
-    if (wbState.labelDensity === "none" || wbState.destroyed) return;
+    const entries = (wbState.labelEntries || []).slice().sort((a, b) => b.priority - a.priority);
+    if (wbState.destroyed) return;
+    let size = null;
+    try {
+      size = map.getSize();
+    } catch {
+      size = null;
+    }
+    let mapRect = null;
+    try {
+      mapRect = mapEl.getBoundingClientRect();
+    } catch {
+      mapRect = null;
+    }
     const kept = [];
-    for (const entry of entries) {
-      let node = null;
+    if (mapRect) {
       try {
-        const tooltip = entry.target.getTooltip ? entry.target.getTooltip() : null;
-        node = tooltip && tooltip.getElement ? tooltip.getElement() : null;
+        for (const badge of mapEl.querySelectorAll(".truck-badge")) {
+          const r = badge.getBoundingClientRect();
+          if (r.width <= 0 || r.height <= 0) continue;
+          kept.push({
+            priority: LABEL_PRIORITY.truck,
+            x0: r.left - mapRect.left - 3,
+            y0: r.top - mapRect.top - 3,
+            x1: r.right - mapRect.left + 3,
+            y1: r.bottom - mapRect.top + 1,
+          });
+        }
       } catch {
-        /* no tooltip element */
+        /* external badges are optional */
       }
+    }
+    for (const entry of entries) {
+      const node = tooltipNode(entry);
       if (!node) continue;
       const groupOn = !entry.group || !layerGroups[entry.group] || map.hasLayer(layerGroups[entry.group]);
+      const anchor = anchorOf(entry.target, entry.dir);
       let point = null;
-      try {
-        point = map.latLngToContainerPoint(entry.anchor());
-      } catch {
-        /* anchor unavailable */
+      if (anchor) {
+        try {
+          point = map.latLngToContainerPoint(anchor);
+        } catch {
+          point = null;
+        }
       }
       if (!groupOn || !point) {
         node.style.display = "none";
         continue;
       }
-      const box = labelBoxFor(entry, point);
-      // Hide labels that would bleed off the sheet frame.
-      let size;
-      try {
-        size = map.getSize();
-      } catch {
-        size = null;
+      let box = null;
+      if (mapRect) {
+        try {
+          const r = node.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) {
+            box = { x0: r.left - mapRect.left, y0: r.top - mapRect.top, x1: r.right - mapRect.left, y1: r.bottom - mapRect.top };
+          }
+        } catch {
+          box = null;
+        }
       }
+      if (!box) box = estimateBox(entry, point);
+      // Hide labels that would bleed off the sheet frame.
       if (size && (box.x0 < -4 || box.x1 > size.x + 4 || box.y0 < -4 || box.y1 > size.y + 4)) {
         node.style.display = "none";
         continue;
       }
       let overlaps = false;
       for (const other of kept) {
-        if (box.x0 < other.x1 && box.x1 > other.x0 && box.y0 < other.y1 && box.y1 > other.y0) {
+        if (other.priority >= entry.priority && box.x0 < other.x1 && box.x1 > other.x0 && box.y0 < other.y1 && box.y1 > other.y0) {
           overlaps = true;
           break;
         }
@@ -1341,17 +1661,71 @@ export function createWorkbench(container, opts) {
         node.style.display = "none";
       } else {
         node.style.display = "";
-        kept.push({ x0: box.x0 - 3, y0: box.y0 - 3, x1: box.x1 + 3, y1: box.y1 + 1 });
+        kept.push({ priority: entry.priority, x0: box.x0 - 3, y0: box.y0 - 3, x1: box.x1 + 3, y1: box.y1 + 1 });
       }
     }
   }
 
+  // rAF-throttled recompute on zoom/move (F20).
+  function requestCull() {
+    if (wbState.cullQueued || wbState.destroyed) return;
+    wbState.cullQueued = true;
+    const run = () => {
+      wbState.cullQueued = false;
+      if (!wbState.destroyed) applyLabelCull();
+    };
+    if (typeof window.requestAnimationFrame === "function") window.requestAnimationFrame(run);
+    else window.setTimeout(run, 16);
+  }
+
   function scheduleLabelCull() {
     // The map may still be animating (fitBounds); re-run until it settles.
-    for (const delay of [60, 350, 1000, 2000]) {
+    for (const delay of [120, 600]) {
       window.setTimeout(() => {
-        if (!wbState.destroyed) applyLabelCull();
+        if (!wbState.destroyed) requestCull();
       }, delay);
+    }
+  }
+
+  /* ---------- keyboard: only labelled stations and the fault tab in ---------- */
+  function applyMarkerTabOrder() {
+    const focusable = new Set();
+    for (const entry of wbState.labelEntries || []) {
+      if ((entry.kind === "station" || entry.kind === "fault") && entry.stationId) focusable.add(entry.stationId);
+    }
+    if (wbState.faultStationId) focusable.add(wbState.faultStationId);
+    const setTab = (marker, on) => {
+      try {
+        const node = marker.getElement && marker.getElement();
+        if (node) node.setAttribute("tabindex", on ? "0" : "-1");
+      } catch {
+        /* not on the map */
+      }
+    };
+    for (const [id, marker] of wbState.stationById) setTab(marker, focusable.has(id));
+    for (const { marker } of wbState.reportMarkers) setTab(marker, false);
+    for (const { marker } of wbState.labelMarkers) {
+      if (marker && !wbState.stationById.has(marker)) {
+        // Landmark markers: never in the tab order.
+        const known = [...wbState.stationById.values()].includes(marker);
+        if (!known) setTab(marker, false);
+      }
+    }
+    try {
+      layerGroups.hazards.eachLayer((layer) => {
+        if (layer && layer.getElement) setTab(layer, false);
+      });
+    } catch {
+      /* hazards optional */
+    }
+    // Sweep: any marker icon without an explicit order (including layers
+    // painted by the host page, like the Ops truck badges) is skipped.
+    try {
+      for (const node of mapEl.querySelectorAll('.leaflet-marker-icon:not([tabindex])')) {
+        node.setAttribute("tabindex", "-1");
+      }
+    } catch {
+      /* DOM not ready */
     }
   }
 
@@ -1412,8 +1786,13 @@ export function createWorkbench(container, opts) {
     switch (wbState.colorBy) {
       case "depth": {
         if (!hasColorData()) return { title: "Flood depth", chips: [], empty: "Run a scenario to colour by depth" };
+        const title = wbState.floodSource === "reported"
+          ? "Reported depth (residents)"
+          : wbState.floodSource === "modelled"
+            ? "Modelled depth (engine)"
+            : "Flood depth (m)";
         return {
-          title: "Flood depth (m)",
+          title,
           chips: [
             { color: DEPTH_RAMP[0], label: "< 0.15 ankle" },
             { color: DEPTH_RAMP[1], label: "0.15–0.35 tire" },
@@ -1548,8 +1927,16 @@ export function createWorkbench(container, opts) {
   drawerToggle.setAttribute("aria-expanded", "true");
   drawerToggle.setAttribute("aria-controls", "mwb-panel");
   drawerToggle.appendChild(el("span", null, "Workbench"));
-  const drawerChevron = el("span", null, "▾");
+  const drawerChevron = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  drawerChevron.setAttribute("class", "mwb-chevron");
+  drawerChevron.setAttribute("viewBox", "0 0 12 8");
   drawerChevron.setAttribute("aria-hidden", "true");
+  const chevronPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  chevronPath.setAttribute("d", "M1 1.5 6 6.5 11 1.5");
+  chevronPath.setAttribute("fill", "none");
+  chevronPath.setAttribute("stroke", "currentColor");
+  chevronPath.setAttribute("stroke-width", "2");
+  drawerChevron.appendChild(chevronPath);
   drawerToggle.appendChild(drawerChevron);
   const panel = el("div", "mwb-panel");
   panel.id = "mwb-panel";
@@ -1559,7 +1946,7 @@ export function createWorkbench(container, opts) {
     const open = panel.hidden;
     panel.hidden = !open;
     drawerToggle.setAttribute("aria-expanded", String(open));
-    drawerChevron.textContent = open ? "▾" : "▸";
+    drawerChevron.classList.toggle("is-collapsed", !open);
   });
   drawerAnchor.appendChild(drawerToggle);
   drawerAnchor.appendChild(panel);
@@ -1569,7 +1956,7 @@ export function createWorkbench(container, opts) {
     if (window.matchMedia("(max-width: 640px)").matches) {
       panel.hidden = true;
       drawerToggle.setAttribute("aria-expanded", "false");
-      drawerChevron.textContent = "▸";
+      drawerChevron.classList.add("is-collapsed");
     }
   } catch {
     /* keep the panel open */
@@ -1740,6 +2127,7 @@ export function createWorkbench(container, opts) {
   const colourHead = el("h3", "mwb-section-head", "Colour by");
   sections.colour.appendChild(colourHead);
   const colorSeg = segControl(COLOR_MODES, COLOR_LABEL, wbState.colorBy, (v) => setColorBy(v), "Colour catchments by");
+  colorSeg.classList.add("mwb-seg-colour");
   sections.colour.appendChild(colorSeg);
   const panelLegend = el("div", "mwb-panel-legend");
   sections.colour.appendChild(panelLegend);
@@ -2083,6 +2471,8 @@ export function createWorkbench(container, opts) {
     const lonStep = niceStep(east - west, 5);
     for (let lon = Math.ceil(west / lonStep) * lonStep; lon <= east; lon += lonStep) {
       const xPct = ((lon - west) / Math.max(1e-9, east - west)) * 100;
+      // No tick may collide with the frame corner (F47).
+      if (xPct < 5 || xPct > 95) continue;
       for (const ruler of [rulerTop, rulerBottom]) {
         const tick = el("span", "mwb-tick-x");
         tick.style.left = xPct.toFixed(2) + "%";
@@ -2093,6 +2483,7 @@ export function createWorkbench(container, opts) {
     const latStep = niceStep(northLat - south, 4);
     for (let lat = Math.ceil(south / latStep) * latStep; lat <= northLat; lat += latStep) {
       const yPct = ((northLat - lat) / Math.max(1e-9, northLat - south)) * 100;
+      if (yPct < 8 || yPct > 92) continue;
       const tick = el("span", "mwb-tick-y");
       tick.style.top = yPct.toFixed(2) + "%";
       tick.appendChild(el("span", null, fmtCoord(lat, true)));
@@ -2145,9 +2536,27 @@ export function createWorkbench(container, opts) {
   });
   map.on("moveend", () => {
     updateFrame();
-    applyLabelCull();
+    requestCull();
+    scheduleLabelCull();
   });
+  // Continuous zoom/move recompute the label cull through the rAF throttle.
+  map.on("zoom move viewreset", requestCull);
   map.on("resize", updateFrame);
+  // Late passes: webfont swaps widen labels after the first paint, and no
+  // map event fires for that, so re-cull once fonts and tiles settle.
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      if (!wbState.destroyed) requestCull();
+    }).catch(() => {
+      /* fonts are optional */
+    });
+  }
+  window.setTimeout(() => {
+    if (!wbState.destroyed) requestCull();
+  }, 1500);
+  window.setTimeout(() => {
+    if (!wbState.destroyed) requestCull();
+  }, 4000);
 
   /* ---------- public API ---------- */
   const api = {
@@ -2155,6 +2564,10 @@ export function createWorkbench(container, opts) {
     setFlood,
     setReports,
     setHazards,
+    setFault,
+    highlight,
+    setVerdict,
+    setStale,
     pulse,
     on(kind, fn) {
       if (kind !== "select" || typeof fn !== "function") return () => {};
