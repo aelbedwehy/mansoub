@@ -427,9 +427,48 @@ export function createWorkbench(container, opts) {
   }
 
   /* ---------- Leaflet map ---------- */
-  /* Leaflet zoom lives bottom-left: top-left belongs to the workbench toolbar. */
+  /* Leaflet zoom lives bottom-left: top-left belongs to the workbench toolbar.
+   * On narrow screens (< 900 px) it moves to the bottom-right so it never
+   * covers station labels (round-2 mobile fix). */
+  function isNarrow() {
+    try {
+      if (typeof window.matchMedia === "function" && window.matchMedia("(max-width: 899px)").matches) return true;
+    } catch {
+      /* ignore */
+    }
+    try {
+      if (typeof window.innerWidth === "number" && window.innerWidth < 900) return true;
+    } catch {
+      /* ignore */
+    }
+    try {
+      if (container && container.clientWidth > 0 && container.clientWidth < 900) return true;
+    } catch {
+      /* ignore */
+    }
+    return false;
+  }
+
   const map = L.map(mapEl, { zoomControl: false, zoomSnap: 0.25, attributionControl: false }).setView([30.035, 31.47], 12);
-  L.control.zoom({ position: "bottomleft" }).addTo(map);
+  let zoomControl = L.control.zoom({ position: isNarrow() ? "bottomright" : "bottomleft" });
+  zoomControl.addTo(map);
+  function placeZoom() {
+    const want = isNarrow() ? "bottomright" : "bottomleft";
+    let current;
+    try {
+      current = zoomControl && zoomControl.getPosition ? zoomControl.getPosition() : null;
+    } catch {
+      current = "unknown";
+    }
+    if (current === want) return;
+    try {
+      if (zoomControl) map.removeControl(zoomControl);
+    } catch {
+      /* not added */
+    }
+    zoomControl = L.control.zoom({ position: want });
+    zoomControl.addTo(map);
+  }
   const canvasRenderer = L.canvas({ padding: 0.5 });
 
   const layerGroups = {};
@@ -1424,11 +1463,48 @@ export function createWorkbench(container, opts) {
     }
   }
 
+  // Narrow screens (< 900 px): fault label + truck badges (external DOM) +
+  // at most 4 station labels. Landmark, report and catchment labels are
+  // skipped entirely (round-2 mobile fix).
+  function narrowStationPicks(candidates) {
+    let center = null;
+    try {
+      center = map.getCenter();
+    } catch {
+      center = null;
+    }
+    const scored = candidates.map((item) => {
+      let load = 0;
+      try {
+        const v = item.stationId ? wbState.stationLoad.get(item.stationId) : undefined;
+        if (Number.isFinite(Number(v))) load = Number(v);
+      } catch {
+        load = 0;
+      }
+      let dist = Infinity;
+      try {
+        if (center && item.marker && item.marker.getLatLng) dist = center.distanceTo(item.marker.getLatLng());
+      } catch {
+        dist = Infinity;
+      }
+      return { item, load, dist };
+    });
+    scored.sort((a, b) => {
+      if (b.load !== a.load) return b.load - a.load;
+      if (a.dist !== b.dist) return a.dist - b.dist;
+      const at = a.item.text || "";
+      const bt = b.item.text || "";
+      return at < bt ? -1 : at > bt ? 1 : 0;
+    });
+    return scored.slice(0, 4).map((s) => s.item);
+  }
+
   function collectLabelEntries() {
     const entries = [];
     const closeUp = map.getZoom() >= 13;
     const density = wbState.labelDensity;
     const faultId = wbState.faultStationId;
+    const narrow = isNarrow();
     if (faultId && wbState.stationById.has(faultId)) {
       entries.push({
         target: wbState.stationById.get(faultId),
@@ -1442,7 +1518,30 @@ export function createWorkbench(container, opts) {
         className: "mwb-label mwb-label-fault mwb-label-fault-station",
       });
     }
-    if (density === "some" || density === "all") {
+    if (narrow) {
+      // Fault + up to 4 stations; truck badges are external DOM blockers.
+      const candidates = [];
+      if (density !== "none") {
+        for (const item of wbState.labelMarkers) {
+          if (item.kind !== "station") continue;
+          if (item.stationId && item.stationId === faultId) continue; // fault label wins
+          candidates.push(item);
+        }
+      }
+      for (const item of narrowStationPicks(candidates)) {
+        entries.push({
+          target: item.marker,
+          group: item.group,
+          kind: "station",
+          priority: LABEL_PRIORITY.station,
+          stationId: item.stationId || null,
+          text: item.text,
+          nameAr: item.nameAr,
+          dir: "top",
+          className: "mwb-label mwb-label-station",
+        });
+      }
+    } else if (density === "some" || density === "all") {
       for (const item of wbState.labelMarkers) {
         if (item.kind === "station") {
           if (item.stationId && item.stationId === faultId) continue; // fault label wins
@@ -1578,6 +1677,18 @@ export function createWorkbench(container, opts) {
   // Screen-space collision cull, highest priority first. A lower-priority
   // label is dropped rather than overlapped. Suction-truck badges painted by
   // the Ops page hold the truck slot (priority 60) without any map API.
+  // Frame furniture (zoom, toolbar, drawer, verdict) also blocks labels so
+  // nothing ever sits under a control (round-2 mobile fix).
+  function rectToMapBox(r, mapRect, pad) {
+    const p = pad === undefined ? 3 : pad;
+    return {
+      x0: r.left - mapRect.left - p,
+      y0: r.top - mapRect.top - p,
+      x1: r.right - mapRect.left + p,
+      y1: r.bottom - mapRect.top + p,
+    };
+  }
+
   function applyLabelCull() {
     const entries = (wbState.labelEntries || []).slice().sort((a, b) => b.priority - a.priority);
     if (wbState.destroyed) return;
@@ -1596,16 +1707,51 @@ export function createWorkbench(container, opts) {
     const kept = [];
     if (mapRect) {
       try {
-        for (const badge of mapEl.querySelectorAll(".truck-badge")) {
+        // Truck badges: Ops paints `.ops-truck`, older builds `.truck-badge`.
+        for (const badge of mapEl.querySelectorAll(".truck-badge, .ops-truck")) {
           const r = badge.getBoundingClientRect();
           if (r.width <= 0 || r.height <= 0) continue;
-          kept.push({
-            priority: LABEL_PRIORITY.truck,
-            x0: r.left - mapRect.left - 3,
-            y0: r.top - mapRect.top - 3,
-            x1: r.right - mapRect.left + 3,
-            y1: r.bottom - mapRect.top + 1,
-          });
+          const box = rectToMapBox(r, mapRect, 3);
+          box.priority = LABEL_PRIORITY.truck;
+          box.external = true;
+          kept.push(box);
+        }
+        // Lab hazard labels (e.g. "R1 · 6 mm/h") are bound directly by
+        // setHazards, outside the label entries. They hold a slot below the
+        // trucks so station labels yield to them instead of overlapping.
+        for (const badge of mapEl.querySelectorAll(".mwb-label-hazard")) {
+          const r = badge.getBoundingClientRect();
+          if (r.width <= 0 || r.height <= 0) continue;
+          const box = rectToMapBox(r, mapRect, 3);
+          box.priority = LABEL_PRIORITY.report;
+          box.external = true;
+          kept.push(box);
+        }
+        // Frame furniture blocks every label except the fault label.
+        const stageEl = stage || (mapEl && mapEl.parentElement) || null;
+        const scope = stageEl || container;
+        if (scope && scope.querySelectorAll) {
+          const selectors = ".leaflet-control-zoom, .mwb-toolbar, .mwb-drawer-anchor, .mwb-measure-bar, .mwb-verdict, .mwb-stale-tag";
+          for (const node of scope.querySelectorAll(selectors)) {
+            if (!node || node.hidden) continue;
+            let r = null;
+            try {
+              r = node.getBoundingClientRect();
+            } catch {
+              r = null;
+            }
+            if (!r || r.width <= 0 || r.height <= 0) continue;
+            // Skip zero-area anchors (e.g. an empty drawer anchor with only
+            // an overhanging toggle handled via its own rect below).
+            const box = rectToMapBox(r, mapRect, 4);
+            // Ignore furniture fully outside the map plate.
+            if (box.x1 < 0 || box.y1 < 0) continue;
+            if (size && (box.x0 > size.x || box.y0 > size.y)) continue;
+            box.priority = LABEL_PRIORITY.fault;
+            box.external = true;
+            box.furniture = true;
+            kept.push(box);
+          }
         }
       } catch {
         /* external badges are optional */
@@ -1647,7 +1793,16 @@ export function createWorkbench(container, opts) {
       }
       let overlaps = false;
       for (const other of kept) {
-        if (other.priority >= entry.priority && box.x0 < other.x1 && box.x1 > other.x0 && box.y0 < other.y1 && box.y1 > other.y0) {
+        if (box.x0 >= other.x1 || box.x1 <= other.x0 || box.y0 >= other.y1 || box.y1 <= other.y0) continue;
+        // Entries run highest-priority first, so any overlap with a kept box
+        // drops the current label. External blockers (truck badges, zoom and
+        // frame furniture) hold their slot against everything except fault.
+        if (other.external) {
+          if (entry.priority < LABEL_PRIORITY.fault) {
+            overlaps = true;
+            break;
+          }
+        } else if (other.priority >= entry.priority) {
           overlaps = true;
           break;
         }
@@ -1778,14 +1933,30 @@ export function createWorkbench(container, opts) {
 
   function legendChips() {
     // Returns {title, chips: [{color, label}], empty: string|null}
+    // Narrow screens get short chip text so the margin fits in one row.
+    const narrow = isNarrow();
     switch (wbState.colorBy) {
       case "depth": {
         if (!hasColorData()) return { title: "Flood depth", chips: [], empty: "Run a scenario to colour by depth" };
-        const title = wbState.floodSource === "reported"
-          ? "Reported depth (residents)"
-          : wbState.floodSource === "modelled"
-            ? "Modelled depth (engine)"
-            : "Flood depth (m)";
+        const title = narrow
+          ? "Depth"
+          : wbState.floodSource === "reported"
+            ? "Reported depth (residents)"
+            : wbState.floodSource === "modelled"
+              ? "Modelled depth (engine)"
+              : "Flood depth (m)";
+        if (narrow) {
+          return {
+            title,
+            chips: [
+              { color: DEPTH_RAMP[0], label: "ankle" },
+              { color: DEPTH_RAMP[1], label: "tire" },
+              { color: DEPTH_RAMP[2], label: "knee" },
+              { color: DEPTH_RAMP[3], label: "seat" },
+            ],
+            empty: null,
+          };
+        }
         return {
           title,
           chips: [
@@ -1799,6 +1970,17 @@ export function createWorkbench(container, opts) {
       }
       case "load": {
         if (!hasColorData()) return { title: "Station load", chips: [], empty: "Run a scenario to colour by load" };
+        if (narrow) {
+          return {
+            title: "Load",
+            chips: [
+              { color: OK_GREEN, label: "<70%" },
+              { color: WARN_AMBER, label: "70–90%" },
+              { color: FAULT_RED, label: ">90%" },
+            ],
+            empty: null,
+          };
+        }
         return {
           title: "Station load",
           chips: [
@@ -1823,6 +2005,19 @@ export function createWorkbench(container, opts) {
         };
       }
       case "provenance":
+        if (narrow) {
+          return {
+            title: "Source",
+            chips: [
+              { color: PROVENANCE_COLOR.sourced, label: "sourc." },
+              { color: PROVENANCE_COLOR.derived, label: "deriv." },
+              { color: PROVENANCE_COLOR.assumed, label: "assum." },
+              { color: PROVENANCE_COLOR.calibrated, label: "calib." },
+              { color: PROVENANCE_COLOR.reconstructed, label: "recon." },
+            ],
+            empty: null,
+          };
+        }
         return {
           title: "Provenance",
           chips: [
@@ -2463,11 +2658,23 @@ export function createWorkbench(container, opts) {
     rulerBottom.replaceChildren();
     rulerLeft.replaceChildren();
     rulerRight.replaceChildren();
+    // Pixel-aware tick culling: no two coordinate labels may overlap and
+    // none may touch the frame corners (F47). Guards are in px, not %.
+    const rulerW = rulerTop.clientWidth || stage.clientWidth || 600;
+    const rulerH = rulerLeft.clientHeight || stage.clientHeight || 400;
+    const xGuard = 44;
+    const xGap = 76;
+    const yGuard = 26;
+    const yGap = 30;
     const lonStep = niceStep(east - west, 5);
+    let lastX = -Infinity;
     for (let lon = Math.ceil(west / lonStep) * lonStep; lon <= east; lon += lonStep) {
       const xPct = ((lon - west) / Math.max(1e-9, east - west)) * 100;
+      const xPx = (xPct / 100) * rulerW;
       // No tick may collide with the frame corner (F47).
-      if (xPct < 5 || xPct > 95) continue;
+      if (xPx < xGuard || xPx > rulerW - xGuard) continue;
+      if (xPx - lastX < xGap) continue;
+      lastX = xPx;
       for (const ruler of [rulerTop, rulerBottom]) {
         const tick = el("span", "mwb-tick-x");
         tick.style.left = xPct.toFixed(2) + "%";
@@ -2476,9 +2683,13 @@ export function createWorkbench(container, opts) {
       }
     }
     const latStep = niceStep(northLat - south, 4);
+    let lastY = -Infinity;
     for (let lat = Math.ceil(south / latStep) * latStep; lat <= northLat; lat += latStep) {
       const yPct = ((northLat - lat) / Math.max(1e-9, northLat - south)) * 100;
-      if (yPct < 8 || yPct > 92) continue;
+      const yPx = (yPct / 100) * rulerH;
+      if (yPx < yGuard || yPx > rulerH - yGuard) continue;
+      if (yPx - lastY < yGap) continue;
+      lastY = yPx;
       const tick = el("span", "mwb-tick-y");
       tick.style.top = yPct.toFixed(2) + "%";
       tick.appendChild(el("span", null, fmtCoord(lat, true)));
@@ -2503,19 +2714,22 @@ export function createWorkbench(container, opts) {
       const y = (h * j) / rows;
       gridSvg.appendChild(svgEl("line", { x1: 0, y1: y, x2: w, y2: y, class: "mwb-grid-line" }));
     }
-    // Scale bar: nice distance for ~100 px.
+    // Scale bar: nice distance for ~100 px on desktop, ~64 px on narrow
+    // screens so the margin never overflows the frame at 390 px.
     try {
+      const narrowBar = isNarrow();
+      const barPx = narrowBar ? 64 : 100;
       const center = map.getCenter();
       const p1 = map.latLngToContainerPoint(center);
-      const p2 = L.point(p1.x + 100, p1.y);
-      const meters100 = map.containerPointToLatLng(p1).distanceTo(map.containerPointToLatLng(p2));
-      const target = meters100;
+      const p2 = L.point(p1.x + barPx, p1.y);
+      const metersBar = map.containerPointToLatLng(p1).distanceTo(map.containerPointToLatLng(p2));
+      const target = metersBar;
       const mag = Math.pow(10, Math.floor(Math.log10(Math.max(1, target))));
       let nice = mag;
       for (const m of [1, 2, 5, 10]) {
         if (target >= m * mag * 0.7) nice = m * mag;
       }
-      const px = (nice / meters100) * 100;
+      const px = Math.min((nice / metersBar) * barPx, narrowBar ? 84 : 180);
       scaleTrack.style.width = px.toFixed(0) + "px";
       scaleEnd.textContent = fmtKm(nice);
     } catch {
@@ -2534,9 +2748,57 @@ export function createWorkbench(container, opts) {
     requestCull();
     scheduleLabelCull();
   });
+  // Late-arriving DOM (Ops truck badges, Lab hazard shapes, label tooltips
+  // binding after fitBounds) never triggers a map event, so re-cull on any
+  // subtree change. requestCull is rAF-throttled, so bursts are cheap.
+  let cullObserver = null;
+  try {
+    if (typeof MutationObserver === "function") {
+      cullObserver = new MutationObserver(() => requestCull());
+      cullObserver.observe(stage, { childList: true, subtree: true });
+    }
+  } catch {
+    cullObserver = null;
+  }
   // Continuous zoom/move recompute the label cull through the rAF throttle.
   map.on("zoom move viewreset", requestCull);
   map.on("resize", updateFrame);
+  // Breakpoint crossing (< 900 px) changes the zoom corner, the station cap
+  // and the legend short text: re-run everything that depends on width.
+  let lastNarrow;
+  try {
+    lastNarrow = isNarrow();
+  } catch {
+    lastNarrow = null;
+  }
+  function onWidthChange() {
+    if (wbState.destroyed) return;
+    let narrow;
+    try {
+      narrow = isNarrow();
+    } catch {
+      return;
+    }
+    placeZoom();
+    if (narrow !== lastNarrow) {
+      lastNarrow = narrow;
+      refreshLabels();
+      repaintFlood();
+      updateFrame();
+    } else {
+      requestCull();
+      updateFrame();
+    }
+  }
+  try {
+    const mq = window.matchMedia("(max-width: 899px)");
+    const onMq = () => onWidthChange();
+    if (mq.addEventListener) mq.addEventListener("change", onMq);
+    else if (mq.addListener) mq.addListener(onMq);
+  } catch {
+    /* matchMedia unavailable */
+  }
+  window.addEventListener("resize", onWidthChange);
   // Late passes: webfont swaps widen labels after the first paint, and no
   // map event fires for that, so re-cull once fonts and tiles settle.
   if (document.fonts && document.fonts.ready) {
@@ -2579,6 +2841,11 @@ export function createWorkbench(container, opts) {
     destroy() {
       wbState.destroyed = true;
       for (const t of wbState.pulseTimers) window.clearTimeout(t);
+      try {
+        if (cullObserver) cullObserver.disconnect();
+      } catch {
+        /* ignore */
+      }
       try {
         document.removeEventListener("keydown", onMeasureKey, true);
       } catch {
