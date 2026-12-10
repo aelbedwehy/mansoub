@@ -651,6 +651,9 @@ export function mountShell({ page = "ops", mainId = "main" } = {}) {
     settingsTrigger.setAttribute("aria-expanded", "true");
     document.addEventListener("keydown", handleDrawerKeydown);
     window.requestAnimationFrame(() => {
+      if (!isOpen) {
+        return;
+      }
       drawerBackdrop.dataset.open = "true";
       drawer.dataset.open = "true";
       closeBtn.focus();
