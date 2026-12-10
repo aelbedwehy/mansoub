@@ -1,0 +1,52 @@
+/* Shared top navigation across Ops Room (/flood-ops), Scenario Lab (/lab), and RESILYX (/resilyx). */
+
+.site-nav {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.site-nav__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  color: var(--site-nav-text, #c7d3e3);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
+}
+
+.site-nav__link:hover {
+  color: var(--site-nav-text-hover, #f3f6fb);
+  background: rgba(255, 255, 255, 0.08);
+  text-decoration: none;
+}
+
+.site-nav__link:focus-visible {
+  outline: 2px solid var(--site-nav-accent, #e8c474);
+  outline-offset: 2px;
+}
+
+.site-nav__link.is-current {
+  background: var(--site-nav-accent, #e8c474);
+  color: var(--site-nav-accent-ink, #171a21);
+  font-weight: 600;
+}
+
+.site-nav__link.is-current:hover {
+  background: var(--site-nav-accent-hover, #f2d48e);
+  color: var(--site-nav-accent-ink, #171a21);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-nav__link {
+    transition: none;
+  }
+}
