@@ -12,175 +12,168 @@
   <link rel="stylesheet" href="/static/resilyx.css">
   <script type="module" src="/static/resilyx.js"></script>
 </head>
-<body>
-  <main class="rx-sheet" id="main" tabindex="-1">
-    <div class="rx-titleblock">
-      <p class="rx-plate-ref">Sheet R-7 · Greater Cairo heat-stress exercise</p>
-      <div class="rx-title-row">
-        <h1 class="rx-title" id="page-title">RESILYX recovery exercise</h1>
-        <span class="rx-fiction-chip" role="note" aria-label="The service network on this page is fictional">
-          <span class="rx-fiction-chip-mark" aria-hidden="true"></span>Fictional network · synthetic
-        </span>
+<body data-page="resilyx">
+  <main class="sheet" id="main" tabindex="-1">
+    <section class="sheet-map" aria-label="Schematic service network plate">
+      <header class="sheet-titleblock">
+        <p class="section-label">Sheet R-7 · Greater Cairo heat-stress exercise</p>
+        <h1 class="sheet-title" id="page-title">RESILYX recovery exercise</h1>
+        <p class="sheet-subtitle"><span class="rx-subtitle-text">A teammate-run research exercise: a heatwave disrupts synthetic essential
+          services, and four recovery schedules compete on the same sampled assumptions.</span>
+          <span class="chip chip-fault rx-fiction-chip" role="note">Fictional network · synthetic</span></p>
+      </header>
+      <div class="sheet-plate">
+        <div class="plate-frame">
+          <svg class="plate-grid" id="plate-grid" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>
+          <svg class="plate-edges" id="plate-edges" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>
+          <div class="plate-ticks plate-ticks-top" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div>
+          <div class="plate-ticks plate-ticks-left" aria-hidden="true"><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div>
+          <div class="plate-markers" id="map-markers" role="group" aria-label="Facilities"></div>
+        </div>
+        <div class="plate-controls" id="map-controls" hidden>
+          <label class="rx-slider-label" for="time-slider">Simulation minute</label>
+          <input id="time-slider" type="range" min="0" max="0" value="0" step="1">
+          <output class="tabular-nums" id="minute-label" for="time-slider">0</output>
+        </div>
+        <div class="rx-inspector" id="asset-inspector" tabindex="-1" aria-live="polite">
+          Select a facility on the plate to inspect its state and dependencies.
+        </div>
       </div>
-      <p class="rx-subtitle">A teammate-run research exercise: a heatwave disrupts synthetic essential services, and four recovery schedules compete on the same sampled assumptions. Every asset, dependency and location on this plate is fictional.</p>
-      <dl class="rx-title-meta" id="scenario-title-meta"></dl>
-    </div>
+      <footer class="sheet-legend" aria-label="Plate legend">
+        <span class="legend-block" id="map-time">Before run</span>
+        <span class="legend-block legend-service"><span class="legend-swatch legend-swatch-service" aria-hidden="true"></span>Service dependency</span>
+        <span class="legend-block legend-access"><span class="legend-swatch legend-swatch-access" aria-hidden="true"></span>Crew access route</span>
+        <span class="legend-block legend-hazard"><span class="legend-swatch legend-swatch-hazard" aria-hidden="true"></span>Direct heat impact</span>
+        <span class="legend-block legend-fiction"><span class="legend-swatch legend-swatch-fiction" aria-hidden="true"></span>Fictional asset</span>
+        <span class="sheet-source-line">Plate R-7 · schematic, not to scale · node positions schematic · dependencies, access routes and capacities are synthetic assumptions · <span id="plate-source-line">Source loading…</span></span>
+      </footer>
+    </section>
 
-    <div class="rx-layout">
-      <div class="rx-plate-col">
-        <section class="sheet-panel rx-plate-panel" aria-labelledby="plate-title">
-          <div class="sheet-panel-head">
-            <div>
-              <h2 id="plate-title">Schematic service network</h2>
-              <p class="sheet-panel-sub">Survey plate, not a map. Positions are schematic; links are modelled assumptions.</p>
-            </div>
-            <span class="legend-block" id="map-time">Before run</span>
-          </div>
-          <div class="plate-frame">
-            <svg class="plate-grid" id="plate-grid" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>
-            <svg class="plate-edges" id="plate-edges" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>
-            <div class="plate-ticks plate-ticks-top" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div>
-            <div class="plate-ticks plate-ticks-left" aria-hidden="true"><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div>
-            <div class="plate-markers" id="map-markers" role="group" aria-label="Facilities"></div>
-          </div>
-          <div class="plate-legend" aria-label="Plate legend">
-            <span class="legend-block legend-service"><span class="legend-swatch legend-swatch-service" aria-hidden="true"></span>Service dependency</span>
-            <span class="legend-block legend-access"><span class="legend-swatch legend-swatch-access" aria-hidden="true"></span>Crew access route</span>
-            <span class="legend-block legend-hazard"><span class="legend-swatch legend-swatch-hazard" aria-hidden="true"></span>Direct heat impact</span>
-            <span class="legend-block legend-fiction"><span class="legend-swatch legend-swatch-fiction" aria-hidden="true"></span>Fictional asset</span>
-          </div>
-          <div class="plate-controls" id="map-controls" hidden>
-            <label class="rx-slider-label" for="time-slider">Simulation minute</label>
-            <input id="time-slider" type="range" min="0" max="0" value="0" step="1">
-            <output class="tabular-nums" id="minute-label" for="time-slider">0</output>
-          </div>
-          <div class="rx-inspector" id="asset-inspector" tabindex="-1" aria-live="polite">
-            Select a facility on the plate to inspect its state and dependencies.
-          </div>
-          <p class="plate-source">Plate R-7 · schematic, not to scale · node positions schematic · dependencies, access routes and capacities are synthetic assumptions · <span id="plate-source-line">Source loading…</span></p>
-        </section>
+    <aside class="sheet-margin" id="margin" tabindex="-1">
+      <section class="margin-section" aria-labelledby="run-title">
+        <h2 class="section-label" id="run-title">Run</h2>
+        <button class="btn btn-ink btn--ink btn-block" id="run-button" type="submit" form="scenario-form">
+          <span class="btn__label">Run simulation</span>
+          <span class="btn__sub">Same scenario, same sampled assumptions for every schedule</span>
+        </button>
+        <p class="rx-margin-status" id="run-status" role="status" aria-live="polite">Loading scenario…</p>
+        <p class="rx-form-error" id="run-error" role="alert" hidden></p>
+        <button class="btn btn-ghost" id="reload-scenarios" type="button" hidden>Reload scenario</button>
+        <div class="rx-run-summary" id="run-summary" hidden>
+          <p class="rx-run-summary-label">Run ID</p>
+          <p class="rx-run-summary-id" id="run-id"></p>
+        </div>
+      </section>
 
-        <section class="sheet-panel" aria-labelledby="scenario-title">
-          <div class="sheet-panel-head">
-            <div>
-              <h2 id="scenario-title">Scenario setup</h2>
-              <p class="sheet-panel-sub">Same scenario, same sampled assumptions for every schedule.</p>
-            </div>
-          </div>
-          <form id="scenario-form">
-            <fieldset id="scenario-fields" disabled>
-              <legend class="sr-only">Scenario parameters</legend>
-              <label class="rx-field">Scenario
-                <select id="scenario-select" name="scenario_id" required></select>
-              </label>
-              <p class="rx-scenario-desc" id="scenario-description"></p>
-              <div class="rx-form-grid">
-                <label class="rx-field">Heatwave severity
-                  <select name="severity" required>
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                  </select>
-                </label>
-                <label class="rx-field"><span>Horizon <small>minutes</small></span>
-                  <input type="number" name="horizon_minutes" min="60" max="1440" step="1" required>
-                </label>
-                <label class="rx-field">Repair crews
-                  <input type="number" name="crews" min="0" max="3" step="1" required>
-                </label>
-                <label class="rx-field"><span>Budget <small>model credits</small></span>
-                  <input type="number" name="budget" min="0" max="1000" step="1" required>
-                </label>
-                <label class="rx-field">Backup power
-                  <select name="backup_profile" required>
-                    <option value="reference">Reference</option>
-                    <option value="short">Shorter duration</option>
-                  </select>
-                </label>
-                <label class="rx-field">Simulation seed
-                  <input type="number" name="seed" min="0" max="4294967295" step="1" required>
-                </label>
+      <section class="margin-section" aria-labelledby="scenario-title">
+        <h2 class="section-label" id="scenario-title">Scenario setup</h2>
+        <form id="scenario-form">
+          <fieldset id="scenario-fields" disabled>
+            <legend class="sr-only">Scenario parameters</legend>
+            <div class="field">
+              <label class="field-label" for="scenario-select">Scenario</label>
+              <div class="select-wrap">
+                <select class="select" id="scenario-select" name="scenario_id" required></select>
+                <svg class="select-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" aria-hidden="true"><polyline points="5,7.5 10,12.5 15,7.5"></polyline></svg>
               </div>
-              <button class="btn btn-ink btn-block" id="run-button" type="submit">Run simulation</button>
-            </fieldset>
-          </form>
-          <div class="rx-run-feedback">
-            <p id="run-status" role="status" aria-live="polite">Loading scenario…</p>
-            <p class="rx-form-error" id="run-error" role="alert" hidden></p>
-            <button class="btn btn-ghost" id="reload-scenarios" type="button" hidden>Reload scenario</button>
-          </div>
-          <dl class="rx-meta-list" id="scenario-metadata"></dl>
-        </section>
-
-        <section class="sheet-panel" aria-labelledby="recovery-title">
-          <div class="sheet-panel-head">
-            <div>
-              <h2 id="recovery-title" tabindex="-1">Strategy comparison · B1–B4</h2>
-              <p class="sheet-panel-sub">Ranked by worst-decile outage, then modelled objective and cost.</p>
+              <p class="field-hint rx-scenario-desc" id="scenario-description"></p>
             </div>
-          </div>
-          <p class="rx-empty" id="recovery-empty">Run the simulation to compare plans.</p>
-          <div class="rx-stamp-wrap" id="plan-selection" hidden></div>
-          <div class="rx-table-wrap" id="plan-table-wrap" role="region" aria-label="Strategy comparison table" tabindex="0" hidden>
-            <table class="rx-table tabular-nums" id="plan-table"></table>
-          </div>
-          <div class="rx-plan-actions" id="plan-actions" hidden></div>
-        </section>
-
-        <section class="sheet-panel" aria-labelledby="evidence-title">
-          <div class="sheet-panel-head">
-            <div>
-              <h2 id="evidence-title" tabindex="-1">Data and evidence</h2>
-              <p class="sheet-panel-sub">Inputs, modelled assumptions and the full run record.</p>
+            <div class="field">
+              <label class="field-label" for="severity-select">Heatwave severity</label>
+              <div class="select-wrap">
+                <select class="select" id="severity-select" name="severity" required>
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                </select>
+                <svg class="select-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" aria-hidden="true"><polyline points="5,7.5 10,12.5 15,7.5"></polyline></svg>
+              </div>
             </div>
-          </div>
-          <dl class="rx-meta-list" id="provenance-metadata"></dl>
-          <div id="provenance-body"></div>
-          <div class="rx-export-row">
-            <button class="btn btn-ghost" type="button" id="download-run">Download run JSON</button>
-          </div>
-          <div class="rx-export-row" id="exports" hidden>
-            <button class="btn btn-ghost" type="button" data-export="timeline">Event timeline</button>
-            <button class="btn btn-ghost" type="button" data-export="agents">Agent log</button>
-            <button class="btn btn-ghost" type="button" data-export="plans">Plan comparison</button>
-            <button class="btn btn-ghost" type="button" data-export="provenance">Provenance report</button>
-            <button class="btn btn-ghost" type="button" data-export="report">Run summary</button>
-          </div>
-        </section>
-      </div>
+            <div class="field param-row">
+              <label class="field-label" for="horizon-input">Horizon <span class="field-unit">minutes</span></label>
+              <input class="input" id="horizon-input" type="number" name="horizon_minutes" min="60" max="1440" step="1" inputmode="numeric" required>
+            </div>
+            <div class="field param-row">
+              <label class="field-label" for="crews-input">Repair crews</label>
+              <input class="input" id="crews-input" type="number" name="crews" min="0" max="3" step="1" inputmode="numeric" required>
+            </div>
+            <div class="field param-row">
+              <label class="field-label" for="budget-input">Budget <span class="field-unit">model credits</span></label>
+              <input class="input" id="budget-input" type="number" name="budget" min="0" max="1000" step="1" inputmode="numeric" required>
+            </div>
+            <div class="field">
+              <label class="field-label" for="backup-select">Backup power</label>
+              <div class="select-wrap">
+                <select class="select" id="backup-select" name="backup_profile" required>
+                  <option value="reference">Reference</option>
+                  <option value="short">Shorter duration</option>
+                </select>
+                <svg class="select-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" aria-hidden="true"><polyline points="5,7.5 10,12.5 15,7.5"></polyline></svg>
+              </div>
+            </div>
+            <div class="field param-row">
+              <label class="field-label" for="seed-input">Simulation seed</label>
+              <input class="input" id="seed-input" type="number" name="seed" min="0" max="4294967295" step="1" inputmode="numeric" required>
+            </div>
+          </fieldset>
+        </form>
+        <dl class="rx-meta-list" id="scenario-metadata"></dl>
+      </section>
 
-      <div class="rx-margin">
-        <section class="sheet-panel rx-margin-run" aria-labelledby="margin-run-title">
-          <h2 id="margin-run-title">Run</h2>
-          <button class="btn btn-ink btn-block" id="margin-run-button" type="button">Run simulation</button>
-          <p class="rx-margin-status" id="margin-run-status" role="status" aria-live="polite">Loading scenario…</p>
-          <div class="rx-run-summary" id="run-summary" hidden>
-            <p class="rx-run-summary-label">Run ID</p>
-            <p class="rx-run-summary-id" id="run-id"></p>
-          </div>
-        </section>
-
-        <section class="sheet-panel rx-margin-entries" aria-labelledby="timeline-title">
-          <h2 id="timeline-title">Cascading events</h2>
-          <p class="rx-margin-sub">Ruled entries. Select an event to inspect the plate at that minute.</p>
-          <label class="rx-field rx-trace-field" id="trace-mode-field" hidden>Simulation trace
-            <select id="trace-mode">
+      <section class="margin-section" aria-labelledby="timeline-title">
+        <h2 class="section-label" id="timeline-title">Cascading events</h2>
+        <p class="rx-margin-sub">Select an event to inspect the plate at that minute.</p>
+        <div class="field" id="trace-mode-field" hidden>
+          <label class="field-label" for="trace-mode">Simulation trace</label>
+          <div class="select-wrap">
+            <select class="select" id="trace-mode">
               <option value="baseline">Without recovery plan</option>
               <option value="recovery">With selected recovery plan</option>
             </select>
-          </label>
-          <p class="rx-empty" id="timeline-empty">Run the simulation to view events.</p>
-          <ol class="rx-ruled-list" id="timeline-list"></ol>
-        </section>
+            <svg class="select-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" aria-hidden="true"><polyline points="5,7.5 10,12.5 15,7.5"></polyline></svg>
+          </div>
+        </div>
+        <p class="rx-empty" id="timeline-empty">Run the simulation to view events.</p>
+        <ol class="margin-list" id="timeline-list"></ol>
+      </section>
 
-        <section class="sheet-panel rx-margin-entries" aria-labelledby="agents-title">
-          <h2 id="agents-title">Six-role review</h2>
-          <p class="rx-margin-sub">Ruled entries. Every observation links its evidence.</p>
-          <p class="rx-empty" id="agents-empty">Run the simulation to view the review log.</p>
-          <ol class="rx-ruled-list" id="agent-list"></ol>
-        </section>
-      </div>
-    </div>
+      <section class="margin-section" aria-labelledby="recovery-title">
+        <h2 class="section-label" id="recovery-title">Strategy comparison · B1–B4</h2>
+        <p class="rx-margin-sub">Ranked by worst-decile outage, then modelled objective and cost.</p>
+        <p class="rx-scripted-note">Scripted policies · no LLM calls in this exercise</p>
+        <p class="rx-empty" id="recovery-empty">Run the simulation to compare plans.</p>
+        <div class="rx-stamp-wrap" id="plan-selection" hidden></div>
+        <div class="rx-table-wrap" id="plan-table-wrap" role="region" aria-label="Strategy comparison table" tabindex="0" hidden>
+          <table class="rx-table tabular-nums" id="plan-table"></table>
+        </div>
+        <div class="rx-plan-actions" id="plan-actions" hidden></div>
+      </section>
+
+      <section class="margin-section" aria-labelledby="agents-title">
+        <h2 class="section-label" id="agents-title">Six-role review</h2>
+        <p class="rx-margin-sub">Scripted review policies read the same sampled evidence a council would.</p>
+        <p class="rx-empty" id="agents-empty">Run the simulation to view the review log.</p>
+        <ol class="margin-list" id="agent-list"></ol>
+        <p class="rx-margin-note">Same council method, different hazard — draw your own storm in the <a href="/lab">Scenario Lab</a>.</p>
+      </section>
+
+      <section class="margin-section" aria-labelledby="evidence-title">
+        <h2 class="section-label" id="evidence-title">Export</h2>
+        <dl class="rx-meta-list" id="scenario-title-meta"></dl>
+        <dl class="rx-meta-list" id="provenance-metadata"></dl>
+        <div id="provenance-body"></div>
+        <div class="rx-export-row">
+          <button class="btn btn-ghost" type="button" id="download-run">Download run JSON</button>
+        </div>
+        <div class="rx-export-row" id="exports" hidden>
+          <button class="btn btn-ghost" type="button" data-export="timeline">Event timeline</button>
+          <button class="btn btn-ghost" type="button" data-export="agents">Agent log</button>
+          <button class="btn btn-ghost" type="button" data-export="plans">Plan comparison</button>
+          <button class="btn btn-ghost" type="button" data-export="provenance">Provenance report</button>
+          <button class="btn btn-ghost" type="button" data-export="report">Run summary</button>
+        </div>
+      </section>
+    </aside>
   </main>
 </body>
 </html>
