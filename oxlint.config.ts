@@ -12,6 +12,7 @@ export default defineConfig({
     '.claude/**',
     '.venv/**',
     'docs/**',
+    'frontend/vendor/**',
   ],
   // Migration baseline (migrate-oxlint-config step 1): rules that failed on adoption
   // (2026-12-08, 279 findings in frontend/*.js). Each one is temporary: re-enable it in
