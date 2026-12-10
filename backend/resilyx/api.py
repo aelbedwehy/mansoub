@@ -1,9 +1,11 @@
 """API for the bounded, fictional RESILYX exercise."""
 
 from dataclasses import asdict
+from datetime import datetime, timezone
 from hashlib import sha256
 import json
 from math import ceil
+import os
 from random import Random
 from statistics import mean
 from uuid import NAMESPACE_URL, uuid5
@@ -154,5 +156,7 @@ def run_scenario(request: Request, inputs: RunRequest):
         "manifest": {"engine_version": ENGINE_VERSION, "simulation_version": SIMULATION_VERSION,
                      "data_class": "synthetic", "assumptions": ASSUMPTIONS,
                      "belief_seeds": beliefs, "holdout_seeds": held_out, "llm_mode": "fallback",
-                     "schedule_grid_minutes": 5, "assessment": "synthetic research exercise"},
+                     "schedule_grid_minutes": 5, "assessment": "synthetic research exercise",
+                     "generated_at": datetime.now(timezone.utc).isoformat(),
+                     "code_commit": os.getenv("APP_COMMIT") or None},
     }
