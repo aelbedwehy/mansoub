@@ -38,7 +38,7 @@ const S = {
   map: null, layers: {}, cLayer: new Map(), cStyle: new Map(), sMarker: new Map(), sProps: new Map(),
   landmarks: new Map(), hLayer: new Map(), presets: [], hazards: [], paramsEdited: false,
   tool: null, draw: null, sim: null, robust: new Map(), agents: new Map(Object.entries(DEF_AGENTS)),
-  abort: null, msgCount: 0, lastPhase: null, lastRound: null, timers: new Map(),
+  abort: null, msgCount: 0, lastPhase: null, lastRound: null, timers: new Map(), voted: new Set(),
   queue: [], rafId: 0, firstArr: null, firstRen: null, refsTotal: 0, refsLit: 0, autoplayDone: false,
 };
 
@@ -622,7 +622,7 @@ const nearBottom = () => { const f = $("council-feed"); return f.scrollHeight - 
 const voteBadge = (d) => el("span", "vote-badge " + (d === "agree" ? "vote-badge--agree" : "vote-badge--object"), d === "agree" ? "\u2713 Agree" : "\u2717 Object");
 
 function resetCouncil() {
-  Object.assign(S, { msgCount: 0, lastPhase: null, lastRound: null, refsTotal: 0, refsLit: 0, queue: [] });
+  Object.assign(S, { msgCount: 0, lastPhase: null, lastRound: null, refsTotal: 0, refsLit: 0, queue: [], voted: new Set() });
   if (S.rafId) { window.cancelAnimationFrame(S.rafId); S.rafId = 0; }
   $("council-feed").replaceChildren();
   showTyping(null); setStepper(null, null);
@@ -733,6 +733,7 @@ function flush() {
       add(withColor(el("div", "tool-row", el("span", "tool-name", a.name + " \u00b7 " + (ev.name || "tool")), ev.summary && el("span", "tool-summary", ev.summary)), a));
     } else if (ev.type === "message") {
       showTyping(null); add(msgNode(ev)); S.msgCount += 1;
+      if (ev.vote?.decision && typeof ev.agent === "string") S.voted.add(ev.agent + ":" + ev.round);
       if (S.firstRen === null) S.firstRen = performance.now();
       const cs = Array.isArray(ev.refs?.catchments) ? ev.refs.catchments.filter((x) => typeof x === "string") : [];
       const ss = Array.isArray(ev.refs?.stations) ? ev.refs.stations.filter((x) => typeof x === "string") : [];
@@ -740,7 +741,14 @@ function flush() {
     } else if (ev.type === "vote") {
       showTyping(null);
       const a = agentOf(ev.agent);
-      add(withColor(el("div", "vote-row", avEl(a, "avatar avatar-sm"), voteBadge(ev.decision), el("span", "vote-reason", el("strong", null, a.name + ": "), ev.reason || (ev.decision === "agree" ? "Agreed" : "Objected"))), a));
+      // The stream emits each vote twice: embedded in the agent's message and
+      // as a standalone event (the standalone is the only record when the 24-
+      // message budget is exhausted). Skip the duplicate when already shown.
+      const vk = ev.agent + ":" + S.lastRound;
+      if (!S.voted.has(vk)) {
+        S.voted.add(vk);
+        add(withColor(el("div", "vote-row", avEl(a, "avatar avatar-sm"), voteBadge(ev.decision), el("span", "vote-reason", el("strong", null, a.name + ": "), ev.reason || (ev.decision === "agree" ? "Agreed" : "Objected"))), a));
+      }
     } else if (ev.type === "consensus") {
       showTyping(null); setStepper("consensus", ev.rounds);
       add(consensusNode(ev)); cons = ev;
