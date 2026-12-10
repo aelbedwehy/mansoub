@@ -3,12 +3,12 @@
 All six parts run in parallel against the contracts in `design.md`. Each part owns its own files. Claude merges the parts, runs every check, screenshots the pages, and runs a second critique.
 
 ## P1. Sheet shell, type, controls (branch `polish/shell`; Claude Opus)
-- [ ] Self-host the fonts in `frontend/vendor/fonts/` as woff2 with their OFL files: Barlow (400/500/600), Barlow Semi Condensed (500/600), Barlow Condensed (500/600/700), Source Serif 4 (400 and italic 400, optical sizes if available) and Noto Naskh Arabic (400/600). Use Latin subsets plus the Arabic subset. Remove Archivo.
-- [ ] Rewrite `frontend/shared/tokens.css` to design §2. Add `[hidden]{display:none!important}`.
-- [ ] Add the shell layout from design §1 and the component classes from §2 to `frontend/shared/shell.css`.
-- [ ] Update `shell.js` per design §3.
-- [ ] Rebuild `frontend/styleguide.html` to show every component in every state.
-- [ ] Owns F5, F10, F14–F16, F26–F28, F31, F45, F52, B8, B9, and the shell side of F2 and F13.
+- [x] Self-host the fonts in `frontend/vendor/fonts/` as woff2 with their OFL files: Barlow (400/500/600), Barlow Semi Condensed (500/600), Barlow Condensed (500/600/700), Source Serif 4 (400 and italic 400, optical sizes if available) and Noto Naskh Arabic (400/600). Use Latin subsets plus the Arabic subset. Remove Archivo.
+- [x] Rewrite `frontend/shared/tokens.css` to design §2. Add `[hidden]{display:none!important}`.
+- [x] Add the shell layout from design §1 and the component classes from §2 to `frontend/shared/shell.css`.
+- [x] Update `shell.js` per design §3.
+- [x] Rebuild `frontend/styleguide.html` to show every component in every state.
+- [x] Owns F5, F10, F14–F16, F26–F28, F31, F45, F52, B8, B9, and the shell side of F2 and F13.
 
 ## P2. Map label layer (branch `polish/map`; Muse Spark 1.3)
 - [ ] Implement design §4 in `frontend/shared/map.js` and `map.css`.
