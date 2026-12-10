@@ -57,8 +57,27 @@ def test_replay_dec_returns_station_fault_with_rules(client):
     assert body["diagnosis"]["hypothesis"] == "station_fault"
     assert body["diagnosis"]["station_id"] == "LS-CITY-CENTER"
     assert body["diagnosis"]["method"] == "rules"
+    assert "City Center lift station" in body["diagnosis"]["summary_en"]
     assert len(body["reports"]) == 8
     assert body["plan"]["station_crew"] == "LS-CITY-CENTER"
+    assert "City Center lift station" in body["plan"]["explanation_en"]
+
+
+def test_diagnose_returns_english_summary_and_explanation(client):
+    response = client.post(
+        "/api/v1/incidents/diagnose",
+        json={
+            "reports": [
+                {"id": "r1", "text": "المية لحد الكاوتش قدام الأمريكية"},
+                {"id": "r2", "text": "جنوب الأكاديمية غرقان لحد الركبة"},
+                {"id": "r3", "text": "عند النائب العام المية لحد الكعب"},
+            ]
+        },
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert "City Center lift station" in body["diagnosis"]["summary_en"]
+    assert "City Center lift station" in body["plan"]["explanation_en"]
 
 
 def test_slow_llm_does_not_block_network(monkeypatch):

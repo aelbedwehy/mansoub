@@ -22,11 +22,11 @@ except ImportError:  # top-level ``main`` module (uvicorn main:app from backend/
 try:
     from .data import data_dir, load_incident
     from .diagnosis import diagnose_agent
-    from .dispatch import explain, plan
+    from .dispatch import explain, explain_en, plan
     from .triage import triage
 except ImportError:  # running with backend/mansoub/ itself on sys.path
     from diagnosis import diagnose_agent
-    from dispatch import explain, plan
+    from dispatch import explain, explain_en, plan
     from triage import triage
 
     from data import data_dir, load_incident
@@ -75,6 +75,7 @@ class ReplayRequest(BaseModel):
 def _with_explanation(diagnosis: dict, triaged: list) -> dict:
     plan_out = plan(diagnosis, triaged)
     plan_out["explanation_ar"] = explain(plan_out)
+    plan_out["explanation_en"] = explain_en(plan_out)
     return plan_out
 
 
@@ -167,6 +168,7 @@ async def get_network(request: Request) -> dict:
             "properties": {
                 "id": lm.get("id"),
                 "name_ar": lm.get("name_ar"),
+                "name_en": lm.get("name_en"),
                 "aliases": lm.get("aliases", []),
                 "critical": bool(lm.get("critical")),
                 "provenance": lm.get("provenance"),

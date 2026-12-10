@@ -6,7 +6,7 @@ import os
 import mansoub.dispatch as dispatch_mod
 import pytest
 from mansoub.diagnosis import diagnose_rules
-from mansoub.dispatch import explain, plan
+from mansoub.dispatch import explain, explain_en, plan
 from mansoub.triage import triage_rules
 
 FIXTURE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "new_cairo")
@@ -162,3 +162,18 @@ def test_negative_truck_fleet_clamps_to_zero():
     result = plan(diagnosis, triaged, trucks_available=-3)
     assert result["trucks_available"] == 0
     assert result["truck_assignments"] == []
+
+
+def test_explain_en_station_fault_and_local_blockage():
+    diagnosis, triaged = _dec_inputs()
+    fault_plan = plan(diagnosis, triaged, trucks_available=25)
+    text_fault = explain_en(fault_plan)
+    assert "City Center lift station" in text_fault
+    assert "25 suction trucks" in text_fault
+    assert "5 locations" in text_fault
+
+    local_plan = plan({"hypothesis": "local_blockage", "station_id": None}, triaged[:1], trucks_available=1)
+    text_local = explain_en(local_plan)
+    assert "1 suction truck" in text_local
+    assert "1 location" in text_local
+    assert "no fixed station crew" in text_local

@@ -82,6 +82,8 @@ def test_agent_trace_for_agreeing_answer(monkeypatch):
     assert diagnosis["method"] == "agent"
     assert diagnosis["hypothesis"] == "station_fault"
     assert diagnosis["station_id"] == "LS-CITY-CENTER"
+    assert "City Center lift station" in diagnosis["summary_en"]
+    assert f"{round(diagnosis['confidence'] * 100)}%" in diagnosis["summary_en"]
     assert len(diagnosis["trace"]) == 6
     assert [s["tool"] for s in diagnosis["trace"]] == [
         "get_reports",
