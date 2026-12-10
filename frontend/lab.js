@@ -676,14 +676,16 @@ function stampNodes(ev) {
   const root = p.root_cause_station;
   const fixes = Array.isArray(p.prevention?.fixes) ? p.prevention.fixes.filter((f) => f?.station_id) : [];
   const key = (k, v) => el("div", "key-number", el("dt", "key-number__label", k), el("dd", "key-number__value", v));
-  const chips = fl.map((f) => {
+  // F18: the map does not label catchment IDs, so list only the deepest few and let the button show all.
+  const deepest = [...fl].sort((x, y) => (y.depth_cm || 0) - (x.depth_cm || 0)).slice(0, 6);
+  const chips = deepest.map((f) => {
     const c = el("button", "chip chip-depth-" + String(f.depth_class || "dry").replace("_", "-"), f.catchment_id);
     c.type = "button";
     c.setAttribute("aria-label", "Show district " + f.catchment_id + ", " + (DEPTH_LBL[f.depth_class] || "") + " " + fmt(f.depth_cm, 1) + " cm");
     c.addEventListener("click", () => S.wb?.pulse({ catchments: [f.catchment_id] }, PULSE_MS));
     return hoverLink(c, { catchments: [f.catchment_id] });
   });
-  const allBtn = fl.length > 1 && hoverLink(btn("btn btn--ghost lab-all", "Show all " + fl.length + " on the map", () => S.wb?.pulse({ catchments: fl.map((f) => f.catchment_id) }, PULSE_MS * 2)), { catchments: fl.map((f) => f.catchment_id) });
+  const allBtn = fl.length > 1 && hoverLink(btn("btn btn--ghost lab-all", (fl.length > deepest.length ? "Deepest " + deepest.length + " · show all " : "Show all ") + fl.length + " on the map", () => S.wb?.pulse({ catchments: fl.map((f) => f.catchment_id) }, PULSE_MS * 2)), { catchments: fl.map((f) => f.catchment_id) });
   const link = el("a", "cross-link", "See how the agent found it from residents' reports →");
   link.href = "/flood-ops?autoplay=1";
   return [

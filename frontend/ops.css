@@ -204,8 +204,10 @@
   border-block: var(--rule-thin) solid var(--color-rule-soft);
 }
 
+/* Three keys share one row even in the 1440 margin. */
 .ops-keys .key-number {
-  flex: 1 1 8rem;
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .ops-ar {
