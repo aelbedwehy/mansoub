@@ -1,28 +1,28 @@
 id,place,severity,note
-P-001,none,unknown,General New Cairo flooding; no specific depth or landmark.
-P-002,none,unknown,Home and basement flooded; no landmark or depth stated.
-P-003,none,unknown,Water reached a car in a garage; entry and depth unspecified.
-P-004,none,unknown,Water entered the house; car entry and depth unspecified.
-P-005,none,unknown,Discusses drainage infrastructure generally; no specific flooding location or depth.
+P-001,none,unknown,Main roads unnamed; no depth stated.
+P-002,none,unknown,Home and basement unnamed; no depth stated.
+P-003,none,unknown,Water reached car; entry or depth not stated.
+P-004,none,unknown,Water entered home; car entry and depth unstated.
+P-005,none,unknown,General New Cairo infrastructure; no depth stated.
 P-006,none,unknown,No location or depth stated.
-P-007,none,unknown,Ninetieth Street is generic; no depth stated.
-P-008,LM-AUC,unknown,Flooding is at the American University; no depth stated.
-P-009,none,unknown,Generic Tagamoa road closures; no depth stated.
+P-007,LM-RD-90,unknown,90th Street named without direction; no depth stated.
+P-008,LM-AUC,unknown,Flooding near American University; no depth stated.
+P-009,none,unknown,Main streets unnamed; no depth stated.
 P-010,none,unknown,No location or depth stated.
-P-011,none,unknown,Generic question about flooding in Egypt; no depth stated.
+P-011,none,unknown,General reference to Egypt; no depth stated.
 P-012,none,unknown,No location or depth stated.
 P-013,none,unknown,No location or depth stated.
-P-014,none,unknown,Generic Tagamoa street flooding; no depth stated.
-P-015,none,unknown,Flooding in generic Fifth Settlement; no depth stated.
-P-016,none,unknown,Generic Tagamoa flooding metaphor; no depth stated.
-P-019,none,unknown,Generic New Cairo infrastructure comment; no depth stated.
-P-021,none,unknown,Ninetieth Street is generic; no depth stated.
-P-031,none,unknown,No specific landmark or depth stated.
-P-032,none,unknown,Generic Tagamoa infrastructure complaint; no depth stated.
-P-033,none,unknown,Generic Tagamoa drainage complaint; no depth stated.
-P-034,none,unknown,Generic Tagamoa rain disaster; no depth stated.
-P-035,none,unknown,Generic Tagamoa rain and drainage complaint; no depth stated.
-P-038,none,unknown,"Generic Ninetieth Street; high water reaches bus engines, without a guide depth."
-P-039,none,unknown,A joke about water entering homes; no landmark or depth stated.
-P-040,none,unknown,Generic Tagamoa flooding metaphor; no depth stated.
-P-041,none,unknown,Generic Tagamoa complaint; no depth stated.
+P-014,none,unknown,Generic Fifth Settlement flooding; no depth stated.
+P-015,none,unknown,Generic Fifth Settlement flooding; no depth stated.
+P-016,none,unknown,Generic Fifth Settlement reference; no depth stated.
+P-019,none,unknown,Generic New Cairo reference; no depth stated.
+P-021,LM-RD-90,unknown,90th Street named without direction; no depth stated.
+P-031,none,unknown,Flooded areas unnamed; no depth stated.
+P-032,none,unknown,Generic Settlement reference; no depth stated.
+P-033,none,unknown,Generic Settlement reference; no depth stated.
+P-034,none,unknown,Generic Settlement reference; no depth stated.
+P-035,none,unknown,Generic Settlement reference; no depth stated.
+P-038,LM-RD-90,unknown,"90th Street; water reached bus engine, depth unspecified."
+P-039,none,unknown,Joke mentions flooded homes; no location or depth.
+P-040,none,unknown,Generic Settlement reference; no depth stated.
+P-041,none,unknown,Generic Settlement reference; no depth stated.

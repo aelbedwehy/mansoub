@@ -128,3 +128,14 @@ def test_api_key_is_stripped_in_header(monkeypatch):
 
 def test_json_mode_changes_cache_key():
     assert llm._cache_key("m", MESSAGES, None, False) != llm._cache_key("m", MESSAGES, None, True)
+
+
+def test_replay_mode_counts_as_configured_without_key(monkeypatch):
+    monkeypatch.setenv("LLM_MODEL", "m")
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    monkeypatch.setenv("LLM_CACHE_MODE", "off")
+    assert not llm.llm_configured()
+    monkeypatch.setenv("LLM_CACHE_MODE", "replay")
+    assert llm.llm_configured()
+    monkeypatch.delenv("LLM_MODEL")
+    assert not llm.llm_configured()

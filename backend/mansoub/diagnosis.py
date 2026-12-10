@@ -16,7 +16,7 @@ except ImportError:  # running with backend/mansoub/ itself on sys.path
 
 HYPOTHESES = ("station_fault", "local_blockage", "insufficient_evidence")
 # Inspection tool calls per agent run. submit_diagnosis never counts toward this cap.
-MAX_INSPECTION_CALLS = 12
+MAX_INSPECTION_CALLS = 16  # one catchment_of per report (8 in the 2 Dec replay) + station checks
 
 _TOOLS = [
     {
@@ -89,10 +89,11 @@ _SYSTEM_PROMPT = (
     "repeat the list if needed). A report drains through its catchment station and "
     "every lift station downstream of it; a blocked station backs up everything "
     "upstream, so prefer the most upstream station whose reports meet the thresholds. "
-    "Never guess coordinates. "
+    "You have at most 16 inspection calls, so do not repeat a call. Never guess coordinates. "
     "Finish by calling submit_diagnosis with hypothesis (station_fault, local_blockage "
     "or insufficient_evidence), station_id (or null), confidence (0-1) and summary_ar "
-    "(an Arabic summary)."
+    "(two or three short sentences in Arabic only: write depths as كعب/كاوتش/ركبة/كرسي العربية, "
+    "never English labels)."
 )
 
 
@@ -408,7 +409,7 @@ def diagnose_agent(triaged: list) -> dict:
                 if name != "submit_diagnosis":
                     inspections += 1
                     if inspections > MAX_INSPECTION_CALLS:
-                        print("[WARNING] diagnosis agent exceeded 12 inspection tool calls — falling back to rules")
+                        print(f"[WARNING] diagnosis agent exceeded {MAX_INSPECTION_CALLS} inspection tool calls — falling back to rules")
                         return rules
                 started = time.monotonic()
                 result, is_submit = _execute_tool(triaged, name, args)

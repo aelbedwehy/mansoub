@@ -24,8 +24,12 @@ class LLMUnavailable(Exception):
 
 
 def llm_configured() -> bool:
-    """True only when both ``LLM_API_KEY`` and ``LLM_MODEL`` are set."""
-    return bool(os.getenv("LLM_API_KEY", "").strip()) and bool(os.getenv("LLM_MODEL", "").strip())
+    """True when ``LLM_MODEL`` is set and either ``LLM_API_KEY`` is set or
+    ``LLM_CACHE_MODE=replay`` (replay never calls the network, so needs no key)."""
+    if not os.getenv("LLM_MODEL", "").strip():
+        return False
+    replay = os.getenv("LLM_CACHE_MODE", "off").strip().lower() == "replay"
+    return replay or bool(os.getenv("LLM_API_KEY", "").strip())
 
 
 def _cache_key(model: str, messages: list, tools, json_mode: bool) -> str:

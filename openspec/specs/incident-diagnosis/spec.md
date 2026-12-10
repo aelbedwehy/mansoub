@@ -38,7 +38,7 @@ When several stations qualify, the system SHALL choose the **most upstream** one
 ### Requirement: Tool-using agent with a verifiable trace
 When an LLM is configured, diagnosis SHALL run as a bounded tool-calling loop:
 - **Tools:** `get_reports`, `catchment_of`, `station_status`, `stations_upstream_of`, and `submit_diagnosis`.
-- **Bounds:** at most 12 inspection tool calls (`submit_diagnosis` is not counted), and one overall timeout of `LLM_TIMEOUT_S` shared by all LLM requests.
+- **Bounds:** at most 16 inspection tool calls (`submit_diagnosis` is not counted), and one overall timeout of `LLM_TIMEOUT_S` shared by all LLM requests.
 
 Every tool call and its result SHALL be appended to `trace` as `{step, tool, args, result_summary, t_ms}`.
 
