@@ -14,8 +14,7 @@
 </head>
 <body data-page="ops">
   <a class="skip-link" href="#margin">Skip to controls</a>
-  <!-- btn-ink / btn-ghost: fallback names for the pre-P1 shell.css; harmless once .btn--* lands. -->
-  <main id="main" class="sheet">
+    <main id="main" class="sheet">
     <section class="sheet-map" aria-labelledby="sheet-title">
       <header class="sheet-titleblock">
         <h1 id="sheet-title" class="sheet-title">New Cairo drainage · 2 Dec 2026</h1>
@@ -28,37 +27,40 @@
     </section>
 
     <aside id="margin" class="sheet-margin" tabindex="-1" aria-label="Replay margin">
-      <section class="margin-section ops-run" aria-label="Run">
+      <div class="margin-action ops-run">
         <div class="ops-run__row">
-          <button type="button" id="replay-btn" class="btn btn--ink btn-ink ops-run__btn">
+          <button type="button" id="replay-btn" class="btn btn--ink btn--lg ops-run__btn">
             <span class="btn__label" id="replay-label">Run 2 Dec replay</span>
-            <span class="btn__sub" id="replay-sub">8 resident reports · about 20 s</span>
+            <span class="btn__sub">8 resident reports · about 20 s</span>
           </button>
           <span id="mode-badge" class="chip ops-mode" title="How the diagnosis is produced">Live agent</span>
         </div>
-        <div id="replay-progress" class="progress-rule" role="progressbar" aria-label="Replay progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><span class="progress-rule__fill"></span></div>
-        <p id="ops-empty" class="ops-empty">Run the replay to watch the agent trace eight residents' reports to the one lift station they share, or type a report of your own below.</p>
+        <div id="replay-progress" class="progress-rule" role="progressbar" aria-label="Replay progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+          <span class="progress-rule__label"><span id="replay-step"></span><span id="replay-pct">0%</span></span>
+          <span class="progress-rule__track"></span>
+        </div>
         <p id="replay-error" class="ops-alert" role="alert" hidden></p>
-      </section>
+      </div>
+      <p id="ops-empty" class="statement ops-empty">Run the replay to watch the agent trace eight residents' reports to the one lift station they share, or type a report of your own below.</p>
 
       <section class="margin-section" aria-labelledby="reports-heading">
         <h2 id="reports-heading" class="section-label">Reports</h2>
-        <p id="reports-note" class="ops-note" hidden>Reconstructed from news: Youm7 and Masrawy, 2 Dec 2026. Times are assumed.</p>
+        <p id="reports-note" class="caption" hidden>Reconstructed from news: Youm7 and Masrawy, 2 Dec 2026. Times are assumed.</p>
         <ol id="reports-feed" class="ops-list" aria-live="polite"></ol>
         <form id="live-form" class="ops-live" novalidate>
           <div class="field">
-            <label class="field-label" for="live-input">Add a resident's report</label>
+            <label class="field__label" for="live-input">Add a resident's report</label>
             <textarea id="live-input" class="input" dir="auto" rows="2" maxlength="1000" aria-describedby="live-hint live-error" aria-invalid="false" placeholder="Example: water up to the tires in front of AUC"></textarea>
-            <p id="live-hint" class="field-hint">Arabic or English. The agent finds the place and depth, then diagnoses again with every report.</p>
-            <p id="live-error" class="field-error" role="alert" hidden></p>
+            <p id="live-hint" class="field__hint">Arabic or English. The agent finds the place and depth, then diagnoses again with every report.</p>
+            <p id="live-error" class="field__error" role="alert" hidden></p>
           </div>
-          <button type="submit" id="live-submit" class="btn btn--ghost btn-ghost">Analyze report</button>
+          <button type="submit" id="live-submit" class="btn btn--ghost">Analyze report</button>
         </form>
       </section>
 
       <section id="trace-section" class="margin-section" aria-labelledby="trace-heading" hidden>
         <h2 id="trace-heading" class="section-label">Agent trace</h2>
-        <p class="ops-note">Each step: tool, input, result, then the rule that checks it against the network.</p>
+        <p class="caption">Each step: tool, input, result, then the rule that checks it against the network.</p>
         <ol id="trace-list" class="ops-list ops-trace"></ol>
       </section>
 
@@ -80,11 +82,11 @@
           <div id="eval-body" class="ops-eval"></div>
           <h3 class="ops-evidence__title">Legend</h3>
           <ul class="ops-legend">
-            <li><span class="chip chip-sourced">Sourced</span> taken from a named public source</li>
-            <li><span class="chip chip-derived">Derived</span> computed by Mansoub from sourced data</li>
-            <li><span class="chip chip-assumed">Assumed</span> a stated assumption, not measured</li>
-            <li><span class="chip chip-calibrated">Calibrated</span> tuned to match the official account of 2 Dec</li>
-            <li><span class="chip chip-reconstructed">Reconstructed</span> rebuilt from news reports</li>
+            <li><span class="chip chip--sourced">Sourced</span> taken from a named public source</li>
+            <li><span class="chip chip--derived">Derived</span> computed by Mansoub from sourced data</li>
+            <li><span class="chip chip--assumed">Assumed</span> a stated assumption, not measured</li>
+            <li><span class="chip chip--calibrated">Calibrated</span> tuned to match the official account of 2 Dec</li>
+            <li><span class="chip chip--reconstructed">Reconstructed</span> rebuilt from news reports</li>
           </ul>
           <ul class="ops-legend ops-legend--symbols">
             <li><span class="sym sym-station" aria-hidden="true"></span>Lift station</li>
@@ -93,7 +95,7 @@
             <li><span class="sym sym-line" aria-hidden="true"></span>Trace from a report to the stations it drains through</li>
             <li><span class="sym sym-truck" aria-hidden="true">3</span>Suction trucks sent to a place</li>
           </ul>
-          <p class="ops-note">The network is synthetic, generated from OpenStreetMap streets and the Copernicus GLO-30 terrain model. It is not the city's real sewer map. Built on open-source <a href="https://github.com/roberto3554/WeatherFall" target="_blank" rel="noopener noreferrer">WeatherFall</a> (MIT).</p>
+          <p class="caption">The network is synthetic, generated from OpenStreetMap streets and the Copernicus GLO-30 terrain model. It is not the city's real sewer map. Built on open-source <a href="https://github.com/roberto3554/WeatherFall" target="_blank" rel="noopener noreferrer">WeatherFall</a> (MIT).</p>
         </div>
       </details>
     </aside>

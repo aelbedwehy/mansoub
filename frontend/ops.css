@@ -2,153 +2,6 @@
  * Map sheet left, margin right; the margin is the only scroller.
  * Square corners, ink rules, no shadows, 180 ms motion, never bounce. */
 
-/* ---------- fallback: contract tokens + shell until P1 lands ----------
- * Every rule here is wrapped in :where() so it has zero specificity:
- * P1's tokens.css / shell.css win as soon as they define the same thing.
- * Delete this block once polish/shell is merged and verified. */
-
-:where(:root) {
-  --font-ui: var(--font-sans);
-  --font-semi: var(--font-condensed);
-  --font-cond: var(--font-condensed);
-  --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
-  --font-ar: "Noto Naskh Arabic", "Geeza Pro", "Times New Roman", serif;
-  --text-title: clamp(2.25rem, 2.3vw, 2.75rem);
-  --text-stamp: clamp(2rem, 2.1vw, 2.5rem);
-  --text-key: clamp(2.75rem, 2.9vw, 3.5rem);
-  --text-section: 0.9375rem;
-  --text-agent-name: 1.0625rem;
-  --text-statement: clamp(1.0625rem, 1vw, 1.1875rem);
-  --text-arabic: clamp(1.1875rem, 1.1vw, 1.3125rem);
-  --text-chip: 0.875rem;
-  --margin-width: clamp(26rem, 34vw, 40rem);
-  --tap: 44px;
-}
-
-:where([hidden]) {
-  display: none !important;
-}
-
-:where(.sheet) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--margin-width);
-  height: calc(100dvh - var(--header-height));
-  overflow: hidden;
-}
-
-:where(.sheet-map) {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-  border-right: var(--rule-base) solid var(--color-ink);
-}
-
-:where(.sheet-titleblock) {
-  padding: var(--space-4) var(--space-6) var(--space-3);
-}
-
-:where(.sheet-title) {
-  font-family: var(--font-semi);
-  font-size: var(--text-title);
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-}
-
-:where(.sheet-subtitle) {
-  margin-top: var(--space-1);
-  color: var(--color-ink-muted);
-  font-size: var(--text-body);
-}
-
-:where(.sheet-plate) {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-:where(.sheet-margin) {
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background: var(--color-paper);
-  padding: var(--space-5) var(--space-6) var(--space-10);
-}
-
-:where(.margin-section) {
-  padding: var(--space-5) 0;
-  border-bottom: var(--rule-thin) solid var(--color-rule-soft);
-}
-
-:where(.section-label) {
-  margin: 0 0 var(--space-3);
-  font-family: var(--font-cond);
-  font-size: var(--text-section);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-rule);
-}
-
-:where(.margin-entry__who) {
-  font-size: var(--text-agent-name);
-  font-weight: 600;
-}
-
-:where(.margin-entry__meta) {
-  color: var(--color-ink-muted);
-  font-size: var(--text-caption);
-}
-
-:where(.btn:disabled) {
-  background: var(--color-paper);
-  border-style: dashed;
-  border-color: rgba(17, 17, 17, 0.4);
-  color: rgba(17, 17, 17, 0.6);
-  cursor: progress;
-}
-
-:where(.btn__sub) {
-  display: block;
-  font-size: var(--text-caption);
-  font-weight: 400;
-  opacity: 0.85;
-}
-
-:where(.stamp) {
-  border: var(--rule-strong) solid var(--color-ink);
-  background: var(--color-paper);
-  padding: var(--space-5);
-}
-
-:where(.stamp--fault) {
-  border-color: var(--color-fault);
-}
-
-:where(.stamp--ok) {
-  border-color: var(--color-ok);
-}
-
-:where(.key-number) {
-  font-family: var(--font-semi);
-  font-size: var(--text-key);
-  font-weight: 500;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-:where(.progress-rule) {
-  height: 2px;
-  background: var(--color-rule-soft);
-  overflow: hidden;
-}
-
-:where(.drawer) {
-  border-top: var(--rule-base) solid var(--color-ink);
-}
-
 /* ---------- map sheet ---------- */
 
 .ops-workbench {
@@ -198,10 +51,6 @@
 
 /* ---------- margin: run ---------- */
 
-.ops-run {
-  padding-top: 0;
-}
-
 .ops-run__row {
   display: flex;
   align-items: stretch;
@@ -227,32 +76,8 @@
   align-self: center;
 }
 
-.progress-rule {
-  margin-top: var(--space-3);
-}
-
-.progress-rule__fill {
-  display: block;
-  height: 100%;
-  background: var(--color-ink);
-  transform: scaleX(var(--progress, 0));
-  transform-origin: left center;
-  transition: transform var(--duration-base) var(--ease-out);
-}
-
 .ops-empty {
-  margin-top: var(--space-4);
-  font-family: var(--font-serif);
-  font-size: var(--text-statement);
-  line-height: 1.45;
-  color: var(--color-ink-muted);
-  max-width: 34em;
-}
-
-.ops-note {
-  margin: 0 0 var(--space-3);
-  font-size: var(--text-caption);
-  line-height: 1.45;
+  padding: var(--space-5) 0 var(--space-2);
   color: var(--color-ink-muted);
 }
 
@@ -262,36 +87,6 @@
   list-style: none;
   margin: 0;
   padding: 0;
-}
-
-/* fallback: the pre-P1 .margin-entry is a monogram grid; Ops entries have no monogram. */
-.ops-list > .margin-entry {
-  display: block;
-  padding: var(--space-3) 0;
-  border-bottom: var(--rule-thin) solid var(--color-rule-soft);
-}
-
-.ops-list > .margin-entry:last-child {
-  border-bottom: none;
-}
-
-.ops-report__text {
-  margin: var(--space-1) 0;
-  font-size: var(--text-statement);
-  line-height: 1.45;
-}
-
-.ops-report__text[lang="ar"] {
-  font-family: var(--font-ar);
-  font-size: var(--text-arabic);
-  line-height: 1.7;
-}
-
-.ops-report__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
 }
 
 .ops-swatch {
@@ -414,42 +209,14 @@
 
 /* ---------- margin: diagnosis stamp (F40, F6) ---------- */
 
-.ops-stamp {
-  animation: ops-stamp-in var(--duration-base) var(--ease-out) both;
-}
-
-.ops-stamp__title {
-  font-family: var(--font-cond);
-  font-size: var(--text-stamp);
-  font-weight: 700;
-  line-height: 1.05;
-  color: var(--color-fault-ink);
-}
-
-.stamp--ok .ops-stamp__title {
-  color: var(--color-ink);
-}
-
 .ops-keys {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
-  gap: var(--space-4) var(--space-5);
-  margin: var(--space-4) 0;
+  margin: var(--space-3) 0;
   padding: var(--space-4) 0;
   border-block: var(--rule-thin) solid var(--color-rule-soft);
 }
 
-.ops-key__caption {
-  margin-top: var(--space-2);
-  font-size: var(--text-caption);
-  line-height: 1.35;
-  color: var(--color-ink-muted);
-}
-
-.ops-stamp__summary {
-  font-family: var(--font-serif);
-  font-size: var(--text-statement);
-  line-height: 1.45;
+.ops-keys .key-number {
+  flex: 1 1 8rem;
 }
 
 .ops-ar {
@@ -628,60 +395,29 @@
   to { opacity: 1; transform: none; }
 }
 
-@keyframes ops-stamp-in {
-  from { opacity: 0; transform: scale(1.03); }
-  to { opacity: 1; transform: none; }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .ops-step,
-  .ops-stamp,
-  .progress-rule__fill {
+  .ops-step {
     animation: none;
-    transition: none;
   }
 }
 
-/* ---------- narrow screens: sticky map, margin flows below (F46) ---------- */
+/* Revealed entries land below the sticky Run block, not under it. */
+.sheet-margin .margin-section,
+.ops-step,
+.ops-report {
+  scroll-margin-top: 10rem;
+}
 
-@media (max-width: 56.1875rem) {
-  :where(.sheet) {
-    display: block;
-    height: auto;
-    overflow: visible;
-  }
+/* ---------- narrow screens: P1 makes the map sticky; reveals land below it (F46) ---------- */
 
-  :where(.sheet-map) {
-    position: sticky;
-    top: var(--header-height);
-    z-index: 2;
-    height: 48svh;
-    border-right: none;
-    border-bottom: var(--rule-base) solid var(--color-ink);
-    background: var(--color-ground);
-  }
-
-  :where(.sheet-margin) {
-    overflow: visible;
-    padding: var(--space-4);
-  }
-
-  :where(.sheet-titleblock) {
-    padding: var(--space-2) var(--space-4);
-  }
-
-  .sheet-titleblock .sheet-title {
-    font-size: 1.375rem;
-  }
-
-  .sheet-titleblock .sheet-subtitle {
-    display: none;
-  }
-
-  /* Revealed entries land below the sticky map, not under it. */
+@media (max-width: 899.98px) {
   .margin-section,
   .ops-step,
   .ops-report {
-    scroll-margin-top: calc(var(--header-height) + 48svh + var(--space-4));
+    scroll-margin-top: calc(48svh + var(--space-4));
   }
+}
+
+.ops-list:empty {
+  display: none;
 }

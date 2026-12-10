@@ -11,7 +11,6 @@ import { settings } from "/static/shared/settings.js";
 const T = {
   run: "Run 2 Dec replay",
   runAgain: "Run 2 Dec replay again",
-  runSub: "8 resident reports · about 20 s",
   running: "Replaying 2 Dec",
   modeLive: "Live agent",
   modeScripted: "Scripted replay",
@@ -243,19 +242,19 @@ function reportNumber(id) {
 
 function renderReport(item) {
   const li = el("li", "margin-entry ops-report");
-  const who = el("p", "margin-entry__who");
-  who.append(item.live ? T.liveWho(reportNumber(item.id)) : T.reportWho(reportNumber(item.id)));
+  const head = el("p", "margin-entry__head");
   const place = item.landmark_id ? placeName(item.landmark_id) : "";
-  if (place) who.append(" · " + place);
-  if (!item.live) who.append(" · " + T.minutes(item.t_offset_min));
-  li.appendChild(who);
-  const text = el("p", "margin-entry__statement ops-report__text", item.text);
+  const who = (item.live ? T.liveWho(reportNumber(item.id)) : T.reportWho(reportNumber(item.id))) + (place ? " · " + place : "");
+  head.appendChild(el("span", "margin-entry__who", who));
+  if (!item.live) head.appendChild(el("span", "margin-entry__meta", T.minutes(item.t_offset_min)));
+  li.appendChild(head);
+  const text = el("p", "margin-entry__statement", item.text);
   if (ARABIC_RE.test(item.text)) {
     text.lang = "ar";
     text.dir = "rtl";
   }
   li.appendChild(text);
-  const meta = el("p", "margin-entry__meta ops-report__meta");
+  const meta = el("p", "margin-entry__foot margin-entry__meta");
   const swatch = el("span", "ops-swatch sev-" + item.severity);
   swatch.setAttribute("aria-hidden", "true");
   meta.append(swatch, T.severity[item.severity]);
@@ -501,8 +500,8 @@ function clearMap() {
 /* ---------- stamp + plan ---------- */
 
 function keyNumber(value, caption) {
-  const cell = el("div", "ops-key");
-  cell.append(el("p", "key-number", value), el("p", "ops-key__caption", caption));
+  const cell = el("p", "key-number");
+  cell.append(el("span", "key-number__value", value), el("span", "key-number__label", caption));
   return cell;
 }
 
@@ -512,11 +511,12 @@ function renderStamp(diagnosis) {
   if (!diagnosis) return;
   const fault = diagnosis.hypothesis === "station_fault" && diagnosis.station_id;
   const stamp = el("article", "stamp " + (fault ? "stamp--fault" : "stamp--ok") + " ops-stamp");
+  stamp.dataset.stamped = "true";
   stamp.setAttribute("aria-labelledby", "stamp-title");
-  const title = el("h3", "ops-stamp__title", fault ? stationName(diagnosis.station_id) : T.hypothesis[diagnosis.hypothesis] || String(diagnosis.hypothesis));
+  const title = el("h3", "stamp__headline", fault ? stationName(diagnosis.station_id) : T.hypothesis[diagnosis.hypothesis] || String(diagnosis.hypothesis));
   title.id = "stamp-title";
   stamp.appendChild(title);
-  const row = el("div", "ops-keys");
+  const row = el("div", "key-row ops-keys");
   const confCaption = diagnosis.method === "agent" ? T.stampConfidence : T.stampConfidenceRules;
   row.appendChild(keyNumber(fmtPct(diagnosis.confidence), confCaption));
   if (fault) {
@@ -525,7 +525,7 @@ function renderStamp(diagnosis) {
     row.appendChild(keyNumber(String(stats.places.length), T.stampPlaces));
   }
   stamp.appendChild(row);
-  if (diagnosis.summary_en) stamp.appendChild(el("p", "ops-stamp__summary", diagnosis.summary_en));
+  if (diagnosis.summary_en) stamp.appendChild(el("p", "stamp__detail", diagnosis.summary_en));
   if (typeof diagnosis.summary_ar === "string" && diagnosis.summary_ar.trim()) {
     const details = el("details", "ops-ar");
     details.appendChild(el("summary", null, T.arOriginal));
@@ -541,7 +541,7 @@ function renderStamp(diagnosis) {
 function chip(provenance, label) {
   const known = ["sourced", "derived", "assumed", "calibrated", "reconstructed"];
   const key = known.includes(provenance) ? provenance : "assumed";
-  return el("span", "chip chip-" + key, label || key[0].toUpperCase() + key.slice(1));
+  return el("span", "chip chip--" + key, label || key[0].toUpperCase() + key.slice(1));
 }
 
 /* One chip for the place column; a mixed column says so ("Sourced, 1 assumed")
@@ -576,7 +576,7 @@ function renderPlan(diagnosis, plan) {
   }
   const rows = Array.isArray(plan.truck_assignments) ? plan.truck_assignments : [];
   if (rows.length === 0) {
-    body.appendChild(el("p", "ops-note", T.planNone));
+    body.appendChild(el("p", "caption", T.planNone));
   } else {
     const table = el("table", "ops-table");
     const head = el("tr");
@@ -596,7 +596,7 @@ function renderPlan(diagnosis, plan) {
     }
     table.appendChild(tbody);
     body.appendChild(table);
-    body.appendChild(el("p", "ops-note", T.planFormula({
+    body.appendChild(el("p", "caption", T.planFormula({
       severity_weight: assumption(plan, "severity_weight"),
       report_weight: assumption(plan, "report_weight"),
       critical_bonus: assumption(plan, "critical_bonus"),
@@ -637,10 +637,11 @@ function setRunning(running, sub, frac) {
   btn.disabled = running;
   btn.setAttribute("aria-busy", running ? "true" : "false");
   $("replay-label").textContent = running ? T.running : document.body.dataset.replayDone ? T.runAgain : T.run;
-  $("replay-sub").textContent = running ? sub || "" : T.runSub;
   const bar = $("replay-progress");
   bar.hidden = !running;
   const pct = Math.round(Math.max(0, Math.min(1, frac || 0)) * 100);
+  $("replay-step").textContent = sub || "";
+  $("replay-pct").textContent = pct + "%";
   bar.setAttribute("aria-valuenow", String(pct));
   bar.style.setProperty("--progress", String(pct / 100));
 }
@@ -856,12 +857,12 @@ function renderEval(payload) {
   const body = $("eval-body");
   body.replaceChildren();
   if (!payload) {
-    body.appendChild(el("p", "ops-note", T.evalNone));
+    body.appendChild(el("p", "caption", T.evalNone));
     return;
   }
   const n = payload.n_scored;
   if (!Number.isFinite(n) || n < 20) {
-    body.appendChild(el("p", "ops-note", T.evalSmall(Number.isFinite(n) ? n : 0)));
+    body.appendChild(el("p", "caption", T.evalSmall(Number.isFinite(n) ? n : 0)));
     return;
   }
   const rules = payload.rules || {};
@@ -891,7 +892,7 @@ function renderEval(payload) {
   const ag = payload.agreement || {};
   const trueCounts = (rules.per_class_counts && rules.per_class_counts.true) || {};
   const oneClass = Object.values(trueCounts).filter((v) => v > 0).length <= 1;
-  const kappa = el("p", "ops-note", T.evalKappa(fmtKappa(ag.place_kappa), fmtKappa(ag.severity_kappa)) +
+  const kappa = el("p", "caption", T.evalKappa(fmtKappa(ag.place_kappa), fmtKappa(ag.severity_kappa)) +
     (oneClass && ag.severity_kappa === 0 ? T.evalKappaOneClass : ""));
   body.appendChild(kappa);
 }
@@ -956,10 +957,6 @@ async function loadNetwork() {
 
 async function main() {
   mountShell({ page: "ops" });
-  /* fallback: the pre-P1 shell inserts its own skip link; keep only the first. */
-  document.querySelectorAll(".skip-link").forEach((a, i) => {
-    if (i > 0) a.remove();
-  });
   setMode(null);
   $("replay-btn").addEventListener("click", runReplay);
   $("live-form").addEventListener("submit", (ev) => {
