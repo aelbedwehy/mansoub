@@ -668,7 +668,7 @@
 
 .mwb-layer-hint {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--mwb-ink-muted);
 }
@@ -849,7 +849,7 @@
 
 .mwb-view-mini {
   padding: 3px 6px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 /* ---------- Bottom Sheet Margin (scale bar, north arrow, legend, attribution) ---------- */
@@ -911,7 +911,7 @@
   display: flex;
   justify-content: space-between;
   font-family: var(--mwb-font-condensed);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--mwb-ink);
   line-height: 1;
@@ -928,7 +928,7 @@
 
 .mwb-margin-attr {
   margin-left: auto;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--mwb-ink-muted);
   white-space: nowrap;
 }
@@ -1081,7 +1081,7 @@
   border: 1px solid var(--mwb-contour);
   color: var(--mwb-ink);
   font-family: var(--mwb-font-condensed);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
@@ -1285,7 +1285,7 @@
   padding: 1px 6px;
   border: 1px solid var(--mwb-ink);
   font-family: var(--mwb-font-condensed);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -1498,12 +1498,12 @@
   }
 
   .mwb-legend-title {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .mwb-legend-chip {
     padding: 1px 5px;
-    font-size: 11px;
+    font-size: 12px;
     white-space: nowrap;
   }
 

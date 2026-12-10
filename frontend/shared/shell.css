@@ -749,8 +749,8 @@ button.margin-entry:hover,
 .btn-ink:hover:not(:disabled, [aria-disabled="true"], [aria-busy="true"]),
 .btn--ink[data-state="hover"],
 .btn-ink[data-state="hover"] {
-  background: var(--color-water-deep);
-  border-color: var(--color-water-deep);
+  background: var(--color-ink-hover, #2E2A23);
+  border-color: var(--color-ink-hover, #2E2A23);
 }
 
 .btn--ink:active:not(:disabled, [aria-disabled="true"], [aria-busy="true"]),
