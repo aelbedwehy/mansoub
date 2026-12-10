@@ -1,81 +1,89 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>منسوب — غرفة عمليات التجمع</title>
+  <title>Mansoub — New Cairo Flood Operations Room</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <link rel="stylesheet" href="/static/site-nav.css">
   <link rel="stylesheet" href="/static/ops.css">
 </head>
 <body>
   <header class="ops-header">
-    <h1 class="brand">منسوب — غرفة عمليات التجمع</h1>
+    <div class="header-brand">
+      <h1 class="brand">Mansoub — New Cairo Flood Ops</h1>
+      <nav class="site-nav" aria-label="Main">
+        <a class="site-nav__link is-current" href="/flood-ops" aria-current="page">Ops Room</a>
+        <a class="site-nav__link" href="/lab">Scenario Lab</a>
+        <a class="site-nav__link" href="/resilyx">RESILYX</a>
+      </nav>
+    </div>
     <div class="header-actions">
-      <button type="button" id="replay-btn" class="btn-primary">تشغيل إعادة ٢ ديسمبر</button>
-      <span id="mode-badge" class="mode-badge" role="status" aria-live="polite">بانتظار التشغيل</span>
-      <button type="button" id="legend-toggle" class="btn-ghost" aria-expanded="true" aria-controls="legend">مفتاح الخريطة</button>
+      <button type="button" id="replay-btn" class="btn-primary">Run 2 Dec replay</button>
+      <span id="mode-badge" class="mode-badge" role="status" aria-live="polite">Ready</span>
+      <button type="button" id="legend-toggle" class="btn-ghost" aria-expanded="true" aria-controls="legend">Map legend</button>
     </div>
   </header>
 
   <div class="ops-layout">
-    <aside class="ops-panel" aria-label="لوحات غرفة العمليات">
+    <aside class="ops-panel" aria-label="Operations panels">
       <section class="panel-section" aria-labelledby="reports-heading">
-        <h2 id="reports-heading" class="section-title">البلاغات</h2>
+        <h2 id="reports-heading" class="section-title">Reports</h2>
         <form id="live-form" class="live-form">
-          <label class="live-label" for="live-input">بلاغ جديد</label>
-          <textarea id="live-input" rows="2" maxlength="1000" aria-describedby="live-error" aria-invalid="false" placeholder="مثال: المية لحد الكاوتش قدام الجامعة الأمريكية"></textarea>
-          <button type="submit" id="live-submit" class="btn-secondary">تحليل البلاغ</button>
+          <label class="live-label" for="live-input">New report</label>
+          <textarea id="live-input" rows="2" maxlength="1000" aria-describedby="live-error" aria-invalid="false" placeholder="Example: water up to the tires in front of AUC"></textarea>
+          <button type="submit" id="live-submit" class="btn-secondary">Analyze report</button>
           <p id="live-error" class="live-error" role="alert" hidden></p>
         </form>
         <ol id="reports-feed" class="reports-feed"></ol>
-        <p id="reports-empty" class="empty-note">مفيش بلاغات لسه — شغّل إعادة ٢ ديسمبر أو اكتب بلاغ فوق.</p>
+        <p id="reports-empty" class="empty-note">No reports yet — run the 2 Dec replay or submit a report above.</p>
       </section>
 
       <section class="panel-section" aria-labelledby="trace-heading">
-        <h2 id="trace-heading" class="section-title">تفكير الوكيل</h2>
+        <h2 id="trace-heading" class="section-title">Agent trace</h2>
         <ol id="trace-list" class="trace-list"></ol>
-        <p id="trace-empty" class="empty-note">لسه مفيش خطوات تحليل — شغّل إعادة ٢ ديسمبر.</p>
+        <p id="trace-empty" class="empty-note">No analysis steps yet — run the 2 Dec replay.</p>
       </section>
 
       <section class="panel-section" aria-labelledby="plan-heading">
-        <h2 id="plan-heading" class="section-title">خطة التحرك</h2>
+        <h2 id="plan-heading" class="section-title">Response plan</h2>
         <div id="plan-body"></div>
-        <p id="plan-empty" class="empty-note">لسه مفيش خطة تحرك — شغّل إعادة ٢ ديسمبر.</p>
+        <p id="plan-empty" class="empty-note">No response plan yet — run the 2 Dec replay.</p>
         <div id="eval-body" class="eval-card" aria-live="polite"></div>
       </section>
     </aside>
 
     <main class="ops-map-wrap">
-      <div id="map" aria-label="خريطة التجمع الخامس وشبكة الصرف"></div>
+      <div id="map" aria-label="New Cairo drainage network map"></div>
       <p id="map-error" class="map-error" role="alert" hidden></p>
-      <div id="legend" class="legend" aria-label="مفتاح الخريطة">
-        <h2 class="legend-title">مفتاح الخريطة</h2>
-        <div class="legend-group" aria-label="مصدر البيانات">
-          <span class="chip chip-sourced">مصدر</span>
-          <span class="chip chip-derived">مشتق</span>
-          <span class="chip chip-assumed">افتراض</span>
-          <span class="chip chip-reconstructed">معاد بناؤه</span>
-          <span class="chip chip-calibrated">معاير على الرواية الرسمية</span>
+      <div id="legend" class="legend" aria-label="Map legend">
+        <h2 class="legend-title">Map legend</h2>
+        <div class="legend-group" aria-label="Data provenance">
+          <span class="chip chip-sourced">Sourced</span>
+          <span class="chip chip-derived">Derived</span>
+          <span class="chip chip-assumed">Assumed</span>
+          <span class="chip chip-reconstructed">Reconstructed</span>
+          <span class="chip chip-calibrated">Calibrated</span>
         </div>
-        <p class="legend-note">كل رقم على الشاشة جنبه شارة بتوضح مصدره.</p>
-        <p class="legend-note">معاير: اتعدّل عشان يطابق تصريح المسؤولين عن سبب الغرق.</p>
+        <p class="legend-note">Every figure on screen carries a badge showing its data provenance.</p>
+        <p class="legend-note">Calibrated: adjusted to match the official account of the 2 Dec flooding.</p>
         <ul class="legend-symbols">
-          <li><span class="sym sym-station" aria-hidden="true"></span>محطة رفع</li>
-          <li><span class="sym sym-plant" aria-hidden="true"></span>محطة معالجة</li>
-          <li><span class="sym sym-landmark" aria-hidden="true"></span>معلم رئيسي</li>
-          <li><span class="sym sym-pin" aria-hidden="true"></span>بلاغ (الأغمق = مية أعمق)</li>
-          <li><span class="sym sym-truck" aria-hidden="true">🚛</span>عربيات شفط</li>
+          <li><span class="sym sym-station" aria-hidden="true"></span>Lift station</li>
+          <li><span class="sym sym-plant" aria-hidden="true"></span>Treatment plant</li>
+          <li><span class="sym sym-landmark" aria-hidden="true"></span>Landmark</li>
+          <li><span class="sym sym-pin" aria-hidden="true"></span>Report (darker = deeper water)</li>
+          <li><span class="sym sym-truck" aria-hidden="true">🚛</span>Suction trucks</li>
         </ul>
-        <div class="legend-layers" role="group" aria-label="طبقات الخريطة">
-          <label class="layer-toggle"><input type="checkbox" id="toggle-trunks" checked>المواسير الرئيسية</label>
-          <label class="layer-toggle"><input type="checkbox" id="toggle-detail" checked>كل المواسير (عند التقريب)</label>
-          <label class="layer-toggle"><input type="checkbox" id="toggle-manholes" checked>غرف التفتيش</label>
+        <div class="legend-layers" role="group" aria-label="Map layers">
+          <label class="layer-toggle"><input type="checkbox" id="toggle-trunks" checked>Trunk pipes</label>
+          <label class="layer-toggle"><input type="checkbox" id="toggle-detail" checked>All gravity pipes (close zoom)</label>
+          <label class="layer-toggle"><input type="checkbox" id="toggle-manholes" checked>Manholes</label>
         </div>
-        <p class="legend-source">مبني على مشروع <a href="https://github.com/roberto3554/WeatherFall" target="_blank" rel="noopener noreferrer">WeatherFall</a> مفتوح المصدر (MIT)</p>
+        <p class="legend-source">Built on open-source <a href="https://github.com/roberto3554/WeatherFall" target="_blank" rel="noopener noreferrer">WeatherFall</a> (MIT)</p>
       </div>
     </main>
   </div>
