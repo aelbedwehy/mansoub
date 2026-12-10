@@ -409,7 +409,7 @@ class _CouncilToolbox:
             res = self._record({"error": "sensitivity cap reached", "cap": MAX_SENSITIVITY_RUNS})
             return res, f"sensitivity cap ({MAX_SENSITIVITY_RUNS}) reached"
         lo, hi = PARAM_BOUNDS[param]
-        clamped = round(max(lo, min(hi, float(value))), 3)
+        clamped = round(max(lo, min(hi, float(value))), 4)
         self.sensitivity_runs += 1
         out = sensitivity(self.model, param, clamped)
         flooded_ids = [c["id"] for c in out["catchments"] if c["depth_class"] != "dry"]
@@ -425,10 +425,10 @@ class _CouncilToolbox:
         summary = f"ran sensitivity · {param} {clamped} -> {len(flooded_ids)} flooded, {out['totals']['overflow_m3']} m3"
         return res, summary
 
-    def record_robustness(self, low_ids: set[str], high_ids: set[str]) -> dict[str, Any]:
+    def record_robustness(self, flooded_sets: list[set[str]]) -> dict[str, Any]:
         base_ids = [c["id"] for c in self.flooded]
-        self.robust_ids = [cid for cid in base_ids if cid in low_ids and cid in high_ids]
-        self.fragile_ids = [cid for cid in base_ids if cid not in low_ids or cid not in high_ids]
+        self.robust_ids = [cid for cid in base_ids if all(cid in s for s in flooded_sets)]
+        self.fragile_ids = [cid for cid in base_ids if not all(cid in s for s in flooded_sets)]
         return self._record(
             {
                 "robust_count": len(self.robust_ids),
@@ -561,6 +561,10 @@ def _scripted_turn(
     sens_high_c: float | None = None,
     low_count: int = 0,
     high_count: int = 0,
+    sens_low_ic: float | None = None,
+    sens_high_ic: float | None = None,
+    low_ic_count: int = 0,
+    high_ic_count: int = 0,
     objections: list[str] | None = None,
 ) -> tuple[str, dict[str, Any] | None, dict[str, str] | None]:
     tot = tb.engine["totals"]
@@ -642,18 +646,23 @@ def _scripted_turn(
     if phase == "challenge":
         robust_n = len(tb.robust_ids)
         fragile_n = len(tb.fragile_ids)
+        ic_clause = (
+            f" and inlet_capture from {sens_low_ic} ({low_ic_count} flooded) to {sens_high_ic} ({high_ic_count} flooded)"
+            if sens_low_ic is not None and sens_high_ic is not None
+            else ""
+        )
         if flooded_n > 0:
             fragile_ref = f" Fragile edge includes {tb.fragile_ids[0]}." if tb.fragile_ids else ""
             robust_ref = f" Robust core includes {tb.robust_ids[0]}." if tb.robust_ids else ""
             text = (
                 f"Sensitivity audit varied runoff_c from {sens_low_c} ({low_count} flooded) to {sens_high_c} "
-                f"({high_count} flooded). Of {flooded_n} baseline flooded catchments, {robust_n} are robust across both "
-                f"bounds and {fragile_n} are fragile.{robust_ref}{fragile_ref}"
+                f"({high_count} flooded){ic_clause}. Of {flooded_n} baseline flooded catchments, {robust_n} are robust "
+                f"across all bounds and {fragile_n} are fragile.{robust_ref}{fragile_ref}"
             )
         else:
             text = (
                 f"Sensitivity audit varied runoff_c from {sens_low_c} ({low_count} flooded) to {sens_high_c} "
-                f"({high_count} flooded). Baseline has {flooded_n} flooded catchments; zero robust flood zones."
+                f"({high_count} flooded){ic_clause}. Baseline has {flooded_n} flooded catchments; zero robust flood zones."
             )
         return text, None, None
 
@@ -1009,8 +1018,16 @@ def run_council(
     if mode == "scripted" and _pace_sleep(pace_ms, cancel_event):
         return
 
-    low_c = round(max(PARAM_BOUNDS["runoff_c"][0], min(PARAM_BOUNDS["runoff_c"][1], model.params.runoff_c * 0.7)), 3)
-    high_c = round(max(PARAM_BOUNDS["runoff_c"][0], min(PARAM_BOUNDS["runoff_c"][1], model.params.runoff_c * 1.3)), 3)
+    low_c = round(max(PARAM_BOUNDS["runoff_c"][0], min(PARAM_BOUNDS["runoff_c"][1], model.params.runoff_c * 0.7)), 4)
+    high_c = round(max(PARAM_BOUNDS["runoff_c"][0], min(PARAM_BOUNDS["runoff_c"][1], model.params.runoff_c * 1.3)), 4)
+    low_ic = round(
+        max(PARAM_BOUNDS["inlet_capture"][0], min(PARAM_BOUNDS["inlet_capture"][1], model.params.inlet_capture * 0.5)),
+        4,
+    )
+    high_ic = round(
+        max(PARAM_BOUNDS["inlet_capture"][0], min(PARAM_BOUNDS["inlet_capture"][1], model.params.inlet_capture * 2.0)),
+        4,
+    )
     low_res, low_sum = tb.run_sensitivity("runoff_c", low_c)
     yield {
         "type": "tool",
@@ -1027,17 +1044,50 @@ def run_council(
         "args": {"param": "runoff_c", "value": high_c},
         "summary": high_sum,
     }
-    rob_rec = tb.record_robustness(set(low_res.get("flooded_ids", [])), set(high_res.get("flooded_ids", [])))
+    low_ic_res, low_ic_sum = tb.run_sensitivity("inlet_capture", low_ic)
+    yield {
+        "type": "tool",
+        "agent": "auditor",
+        "name": "sensitivity",
+        "args": {"param": "inlet_capture", "value": low_ic},
+        "summary": low_ic_sum,
+    }
+    high_ic_res, high_ic_sum = tb.run_sensitivity("inlet_capture", high_ic)
+    yield {
+        "type": "tool",
+        "agent": "auditor",
+        "name": "sensitivity",
+        "args": {"param": "inlet_capture", "value": high_ic},
+        "summary": high_ic_sum,
+    }
+    rob_rec = tb.record_robustness(
+        [
+            set(low_res.get("flooded_ids", [])),
+            set(high_res.get("flooded_ids", [])),
+            set(low_ic_res.get("flooded_ids", [])),
+            set(high_ic_res.get("flooded_ids", [])),
+        ]
+    )
     ev = _emit_turn(
         "auditor",
         "challenge",
         1,
-        {"sensitivity_low": low_res, "sensitivity_high": high_res, "robustness": rob_rec},
+        {
+            "sensitivity_runoff_low": low_res,
+            "sensitivity_runoff_high": high_res,
+            "sensitivity_inlet_low": low_ic_res,
+            "sensitivity_inlet_high": high_ic_res,
+            "robustness": rob_rec,
+        },
         scripted_kwargs={
             "sens_low_c": low_c,
             "sens_high_c": high_c,
             "low_count": low_res["flooded_catchments"],
             "high_count": high_res["flooded_catchments"],
+            "sens_low_ic": low_ic,
+            "sens_high_ic": high_ic,
+            "low_ic_count": low_ic_res["flooded_catchments"],
+            "high_ic_count": high_ic_res["flooded_catchments"],
         },
     )
     if ev:

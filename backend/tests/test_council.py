@@ -56,7 +56,9 @@ def test_scripted_council_reaches_consensus_on_dec2_replay(monkeypatch):
     tools = [e for e in events if e["type"] == "tool"]
     for proposer in ("hydro", "network", "field"):
         assert any(t["agent"] == proposer for t in tools)
-    assert sum(1 for t in tools if t["name"] == "sensitivity") <= 4
+    sens_tools = [t for t in tools if t["name"] == "sensitivity"]
+    assert len(sens_tools) == 4
+    assert {t["args"]["param"] for t in sens_tools} == {"runoff_c", "inlet_capture"}
 
     votes = [e for e in events if e["type"] == "vote"]
     assert len(votes) == 4
@@ -68,12 +70,13 @@ def test_scripted_council_reaches_consensus_on_dec2_replay(monkeypatch):
     pred_flooded = {c["catchment_id"]: c["depth_class"] for c in pred["flooded"]}
     assert pred_flooded == engine_flooded
 
-    # Prevention check included and stated in Commander's final message.
+    # Prevention check included and stated in Commander's final message (dec2-replay is fixable!).
     assert pred["prevention"]["verified"] is True
-    assert pred["prevention"]["possible"] is False
-    assert pred["prevention"]["blocking_stations"]
+    assert pred["prevention"]["possible"] is True
+    assert [f["station_id"] for f in pred["prevention"]["fixes"]] == ["LS-CITY-CENTER"]
     assert messages[-1]["agent"] == "commander"
-    assert "Prevention" in messages[-1]["text"] or "prevention" in messages[-1]["text"]
+    assert "LS-CITY-CENTER" in messages[-1]["text"]
+    assert "prevention" in messages[-1]["text"].lower()
 
 
 def test_council_states_verified_min_fix_on_fixable_scenario(monkeypatch):

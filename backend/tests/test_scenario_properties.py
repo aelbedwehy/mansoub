@@ -108,7 +108,10 @@ def _mixed_scenario(draw):
             draw(st.floats(min_value=0.0, max_value=1.0, allow_nan=False, allow_infinity=False)), 3
         ),
         "ponding_fraction": round(
-            draw(st.floats(min_value=0.005, max_value=0.2, allow_nan=False, allow_infinity=False)), 4
+            draw(st.floats(min_value=0.0005, max_value=0.2, allow_nan=False, allow_infinity=False)), 4
+        ),
+        "inlet_capture": round(
+            draw(st.floats(min_value=0.005, max_value=1.0, allow_nan=False, allow_infinity=False)), 4
         ),
     }
     return {"hazards": hazards, "params": params}
@@ -277,13 +280,15 @@ def test_cascade_upstream_fault_physical_ceiling(monkeypatch):
                 "duration_min": 60,
             },
             {"id": "F1", "type": "station_fault", "station_id": "LS-D05", "capacity_pct": 100},
-        ]
+        ],
+        "params": {"inlet_capture": 1.0},
     }
     low_cap = {
         "hazards": [
             high_cap["hazards"][0],
             {"id": "F1", "type": "station_fault", "station_id": "LS-D05", "capacity_pct": 0},
-        ]
+        ],
+        "params": {"inlet_capture": 1.0},
     }
     r_high = simulate(high_cap)
     r_low = simulate(low_cap)
@@ -395,7 +400,8 @@ def _fixable_or_mixed_scenario(draw):
     params = {
         "runoff_c": round(draw(st.floats(min_value=0.1, max_value=0.95, allow_nan=False)), 3),
         "base_flow_fraction": round(draw(st.floats(min_value=0.2, max_value=0.9, allow_nan=False)), 3),
-        "ponding_fraction": round(draw(st.floats(min_value=0.005, max_value=0.05, allow_nan=False)), 4),
+        "ponding_fraction": round(draw(st.floats(min_value=0.0005, max_value=0.05, allow_nan=False)), 4),
+        "inlet_capture": round(draw(st.floats(min_value=0.005, max_value=0.2, allow_nan=False)), 4),
     }
     return {"hazards": hazards, "params": params}
 

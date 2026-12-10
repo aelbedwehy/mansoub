@@ -359,8 +359,8 @@ def test_min_fix_restores_faulted_station_minimally(network_dir):
 
 
 def test_min_fix_impossible_when_rain_overloads_at_100_pct(network_dir):
-    dec2 = next(p for p in get_presets() if p["id"] == "dec2-replay")
-    fix = min_fix(dec2)
+    east = next(p for p in get_presets() if p["id"] == "east-cell")
+    fix = min_fix(east)
     assert fix["possible"] is False
     assert fix["fixes"] == []
     assert fix["verified"] is True

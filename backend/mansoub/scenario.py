@@ -47,8 +47,17 @@ DEPTH_RANK = {name: idx for idx, name in enumerate(DEPTH_CLASSES)}
 PARAM_BOUNDS: dict[str, tuple[float, float]] = {
     "runoff_c": (0.1, 0.95),
     "base_flow_fraction": (0.0, 1.0),
-    "ponding_fraction": (0.005, 0.2),
+    "ponding_fraction": (0.0005, 0.2),
+    "inlet_capture": (0.005, 1.0),
 }
+
+DEFAULT_INLET_CAPTURE = 0.012
+DEFAULT_PONDING_FRACTION = 0.0008
+INLET_CAPTURE_NOTE = (
+    "Calibrated so that the 2 Dec light rain alone (6 mm/h, 90 min) overloads no station, "
+    "which matches the official account that the City Center fault caused the flooding. "
+    "Few New Cairo streets have storm inlets."
+)
 
 
 # ─── Input models (design section 1.1) ───────────────────────────────────
@@ -109,7 +118,8 @@ Hazard = Annotated[RainHazard | StationFaultHazard | PowerOutageHazard, Field(di
 class ScenarioParams(BaseModel):
     runoff_c: float = Field(default=0.5, ge=0.1, le=0.95, allow_inf_nan=False)
     base_flow_fraction: float = Field(default=0.4, ge=0.0, le=1.0, allow_inf_nan=False)
-    ponding_fraction: float = Field(default=0.03, ge=0.005, le=0.2, allow_inf_nan=False)
+    ponding_fraction: float = Field(default=DEFAULT_PONDING_FRACTION, ge=0.0005, le=0.2, allow_inf_nan=False)
+    inlet_capture: float = Field(default=DEFAULT_INLET_CAPTURE, ge=0.005, le=1.0, allow_inf_nan=False)
 
 
 class ScenarioInput(BaseModel):
@@ -568,7 +578,7 @@ def simulate(
                     i_c += frac * rh.intensity_mm_h * rh.duration_min / duration_min
                     causes_c.add(rh.id)
         rain_mm_h[c.id] = i_c
-        runoff_lps[c.id] = params.runoff_c * i_c * c.area_m2 / 3600.0
+        runoff_lps[c.id] = params.runoff_c * i_c * c.area_m2 / 3600.0 * params.inlet_capture
         catchment_rain_causes[c.id] = causes_c
 
     # 3. Stations, upstream first (topological order).
@@ -778,7 +788,13 @@ def simulate(
             "name": "ponding_fraction",
             "value": params.ponding_fraction,
             "provenance": "assumed",
-            "note": "Fraction of catchment area where surface overflow ponds",
+            "note": "Fraction of catchment area (street low points/intersections) where sewer surcharge ponds",
+        },
+        {
+            "name": "inlet_capture",
+            "value": params.inlet_capture,
+            "provenance": "assumed",
+            "note": INLET_CAPTURE_NOTE,
         },
         {
             "name": "depth_cap_cm",
