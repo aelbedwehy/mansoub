@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mansoub · Survey Sheet style guide</title>
+  <link rel="stylesheet" href="/static/shared/tokens.css">
+  <link rel="stylesheet" href="/static/shared/shell.css">
+  <style>
+    .sg-main {
+      max-width: 76rem;
+      margin: 0 auto;
+      padding: var(--space-10) var(--space-6) var(--space-16);
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .sg-title {
+      font-size: var(--text-sheet-title);
+      font-weight: var(--weight-semibold);
+      letter-spacing: var(--tracking-tight);
+      line-height: var(--leading-heading);
+    }
+    .sg-lead {
+      margin-top: var(--space-2);
+      color: var(--color-ink-muted);
+      max-width: var(--measure-prose);
+    }
+    .sg-toc {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      margin-top: var(--space-6);
+      list-style: none;
+      padding: 0;
+    }
+    .sg-swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+      gap: var(--space-3);
+      margin-top: var(--space-4);
+    }
+    .sg-swatch {
+      border: var(--rule-base) solid var(--color-ink);
+      background: var(--color-paper);
+    }
+    .sg-swatch-face {
+      height: 3rem;
+      background: var(--sw);
+      border-bottom: var(--rule-thin) solid var(--color-rule);
+    }
+    .sg-swatch-meta {
+      padding: var(--space-2) var(--space-3);
+      font-size: var(--text-caption);
+      line-height: var(--leading-compact);
+    }
+    .sg-swatch-name {
+      font-weight: var(--weight-semibold);
+      display: block;
+    }
+    .sg-swatch-value {
+      font-variant-numeric: tabular-nums;
+      color: var(--color-ink-muted);
+      display: block;
+    }
+    .sg-type-row {
+      display: grid;
+      grid-template-columns: 12rem minmax(0, 1fr);
+      gap: var(--space-4);
+      align-items: baseline;
+      padding: var(--space-3) 0;
+      border-bottom: var(--rule-thin) solid var(--color-rule);
+    }
+    .sg-type-meta {
+      font-size: var(--text-caption);
+      color: var(--color-ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .sg-demo-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-4);
+      align-items: flex-start;
+      margin-top: var(--space-4);
+    }
+    .sg-demo-cell {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      min-width: 10rem;
+    }
+    .sg-state-label {
+      font-family: var(--font-condensed);
+      font-size: var(--text-caption);
+      font-weight: var(--weight-bold);
+      letter-spacing: var(--tracking-label);
+      text-transform: uppercase;
+      color: var(--color-contour-ink);
+    }
+    .sg-chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      margin-top: var(--space-2);
+    }
+    .sg-scale-row {
+      display: flex;
+      gap: var(--space-2);
+      align-items: flex-end;
+      margin-top: var(--space-4);
+    }
+    .sg-scale-bar {
+      width: 3rem;
+      background: var(--color-rule);
+    }
+    .sg-rule-demo {
+      border: 0;
+      border-top: var(--rule-base) solid var(--color-rule);
+      margin: var(--space-4) 0 0;
+    }
+    .sg-motion-box {
+      width: 4rem;
+      height: 4rem;
+      background: var(--color-water);
+      border: var(--rule-base) solid var(--color-ink);
+    }
+    .sg-motion-box[data-animate="true"] {
+      animation: survey-reveal var(--duration-base) var(--ease-out) both;
+    }
+    .sg-z-list {
+      list-style: none;
+      margin: var(--space-4) 0 0;
+      padding: 0;
+      font-variant-numeric: tabular-nums;
+      font-size: var(--text-margin);
+    }
+    .sg-z-list li {
+      padding: var(--space-2) 0;
+      border-bottom: var(--rule-thin) solid var(--color-rule);
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-4);
+    }
+    .sg-focus-demo {
+      display: inline-block;
+      padding: var(--space-3) var(--space-4);
+      border: var(--rule-base) solid var(--color-ink);
+      background: var(--color-paper);
+      outline: var(--focus-ring);
+      outline-offset: var(--focus-ring-offset);
+    }
+    .sg-map-demo {
+      max-width: 44rem;
+      margin-top: var(--space-4);
+    }
+    .sg-map-demo .sheet-frame-viewport {
+      min-height: 300px;
+    }
+    .sg-map-demo svg {
+      display: block;
+      width: 100%;
+      height: 300px;
+    }
+    @media (max-width: 760px) {
+      .sg-type-row {
+        grid-template-columns: 1fr;
+        gap: var(--space-1);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="sg-main" id="sg-main" tabindex="-1">
+    <p class="sg-state-label">Mansoub · Survey Sheet world</p>
+    <h1 class="sg-title">Style guide · survey sheet</h1>
+    <p class="sg-lead">
+      Every token and every component state in the shared shell. The live sheet
+      header above is mounted by <code>mountShell({page:"ops"})</code>; the Settings
+      drawer below is the same drawer, shown open. Review at 1920×1080 and 390px.
+    </p>
+    <nav aria-label="Style guide sections">
+      <ul class="sg-toc" id="sg-toc"></ul>
+    </nav>
+
+    <section class="sheet-section" id="sg-colour" aria-labelledby="sg-colour-title">
+      <h2 class="sheet-section-title" id="sg-colour-title">Colour roles</h2>
+      <p class="sheet-section-lead">Ground, ink, rules, survey blue, status, agents, provenance. Pairs all meet WCAG AA — see <code>frontend/shared/CONTRAST.md</code>.</p>
+
+      <h3 class="sg-state-label">Ground &amp; surfaces</h3>
+      <div class="sg-swatch-grid">
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-ground)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">ground</span><span class="sg-swatch-value">#F2EEE3 · --color-ground</span></div></div>
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-paper)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">paper</span><span class="sg-swatch-value">#FBF9F3 · --color-paper</span></div></div>
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-surface-subtle)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">surface-subtle</span><span class="sg-swatch-value">#E7E1D1 · hover wash</span></div></div>
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-surface-pressed)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">surface-pressed</span><span class="sg-swatch-value">#DDD5C1 · active wash</span></div></div>
+      </div>
+
+      <h3 class="sg-state-label" style="margin-top: var(--space-6)">Ink &amp; rules</h3>
+      <div class="sg-swatch-grid">
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-ink)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">ink</span><span class="sg-swatch-value">#111111 · text, fills</span></div></div>
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-ink-muted)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">ink-muted</span><span class="sg-swatch-value">#4D483F · secondary text</span></div></div>
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-ink-subtle)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">ink-subtle</span><span class="sg-swatch-value">#5C5549 · captions, placeholders</span></div></div>
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-rule)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">rule</span><span class="sg-swatch-value">#9A5B2E · 1.5px sheet rules</span></div></div>
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-contour-ink)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">contour-ink</span><span class="sg-swatch-value">#7A441D · labels, ticks</span></div></div>
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-grid-line)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">grid-line</span><span class="sg-swatch-value">fault red 18% · map grid</span></div></div>
+      </div>
+
+      <h3 class="sg-state-label" style="margin-top: var(--space-6)">Survey blue · depth classes</h3>
+      <div class="sg-swatch-grid">
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-depth-dry)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">dry</span><span class="sg-swatch-value">#E7E1D1 · ink text</span></div></div>
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-depth-ankle)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">ankle</span><span class="sg-swatch-value">#9CC3E6 · ink text</span></div></div>
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-depth-tire)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">tire</span><span class="sg-swatch-value">#5B9BD5 · ink text</span></div></div>
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-depth-knee)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">knee</span><span class="sg-swatch-value">#2E6FB0 · paper text</span></div></div>
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-depth-car-seat)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">car_seat</span><span class="sg-swatch-value">#1D4E85 · paper text</span></div></div>
+      </div>
+
+      <h3 class="sg-state-label" style="margin-top: var(--space-6)">Status</h3>
+      <div class="sg-swatch-grid">
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-fault)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">fault</span><span class="sg-swatch-value">#C3302A · fault-ink #A8241F · bg #F8E2E0</span></div></div>
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-ok)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">ok</span><span class="sg-swatch-value">#6E9B4F · ok-ink #31541B · bg #E1ECD6</span></div></div>
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-warn)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">warn</span><span class="sg-swatch-value">#E0A526 · warn-ink #6E4100 · bg #F5E6BF</span></div></div>
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-info-bg)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">info</span><span class="sg-swatch-value">bg #D8E7F5 · border #2E6FB0 · ink #143A64</span></div></div>
+      </div>
+
+      <h3 class="sg-state-label" style="margin-top: var(--space-6)">Council agents</h3>
+      <div class="sg-swatch-grid">
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-agent-hydrologist)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">hydrologist</span><span class="sg-swatch-value">#1D4E85</span></div></div>
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-agent-network)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">network</span><span class="sg-swatch-value">#7A441D</span></div></div>
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-agent-field)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">field</span><span class="sg-swatch-value">#315821</span></div></div>
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-agent-auditor)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">auditor</span><span class="sg-swatch-value">#3B4856</span></div></div>
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-agent-commander)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">commander</span><span class="sg-swatch-value">#B02620</span></div></div>
+      </div>
+
+      <h3 class="sg-state-label" style="margin-top: var(--space-6)">Provenance chips</h3>
+      <div class="sg-swatch-grid">
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-prov-sourced-bg)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">sourced</span><span class="sg-swatch-value">ink #1F3B12 · border #3A6126</span></div></div>
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-prov-derived-bg)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">derived</span><span class="sg-swatch-value">ink #143A64 · border #2E6FB0</span></div></div>
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-prov-assumed-bg)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">assumed</span><span class="sg-swatch-value">ink #5C3600 · border #8C5500 · dashed</span></div></div>
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-prov-calibrated-bg)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">calibrated</span><span class="sg-swatch-value">ink #5B3010 · border #9A5B2E</span></div></div>
+        <div class="sg-swatch"><div class="sg-swatch-face" style="--sw: var(--color-prov-reconstructed-bg)"></div><div class="sg-swatch-meta"><span class="sg-swatch-name">reconstructed</span><span class="sg-swatch-value">ink #23303D · border #4A5A6B</span></div></div>
+      </div>
+    </section>
+
+    <section class="sheet-section" id="sg-type" aria-labelledby="sg-type-title">
+      <h2 class="sheet-section-title" id="sg-type-title">Type scale · Archivo, tabular numerals</h2>
+      <p class="sheet-section-lead">Projector-first: body 16px minimum, key numbers 28–30px, sheet title 34px. Condensed Archivo Narrow for margin labels.</p>
+      <div class="sg-type-row"><span class="sg-type-meta">--text-sheet-title · 34px</span><span style="font-size: var(--text-sheet-title); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-tight)">Sheet 7 · New Cairo drainage · 2 Dec 2026</span></div>
+      <div class="sg-type-row"><span class="sg-type-meta">--text-key-number · 30px</span><span class="tabular-nums" style="font-size: var(--text-key-number); font-weight: var(--weight-semibold)">7 districts flood · 1.9 load</span></div>
+      <div class="sg-type-row"><span class="sg-type-meta">--text-stat · 28px</span><span class="tabular-nums" style="font-size: var(--text-stat); font-weight: var(--weight-semibold)">40% capacity · 90 min</span></div>
+      <div class="sg-type-row"><span class="sg-type-meta">--text-section · 24px</span><span style="font-size: var(--text-section); font-weight: var(--weight-semibold)">Council · margin entries</span></div>
+      <div class="sg-type-row"><span class="sg-type-meta">--text-subhead · 18px</span><span style="font-size: var(--text-subhead); font-weight: var(--weight-medium)">Hydrologist · 6 mm/h for 90 min</span></div>
+      <div class="sg-type-row"><span class="sg-type-meta">--text-body · 16px</span><span style="font-size: var(--text-body)">Many reports, one cause: City Center lift station at 40%.</span></div>
+      <div class="sg-type-row"><span class="sg-type-meta">--text-label · 15px</span><span style="font-size: var(--text-label); font-weight: var(--weight-medium)">Basemap · colour catchments by</span></div>
+      <div class="sg-type-row"><span class="sg-type-meta">--text-margin · 14px condensed</span><span style="font-size: var(--text-margin); font-family: var(--font-condensed); letter-spacing: var(--tracking-label)">OFFLINE STAGE MODE · SOURCE LINE</span></div>
+      <div class="sg-type-row"><span class="sg-type-meta">--text-caption · 13px</span><span style="font-size: var(--text-caption)">Contours 10 m · GLO-30 · tabular 31.43°E 30.02°N</span></div>
+    </section>
+
+    <section class="sheet-section" id="sg-buttons" aria-labelledby="sg-buttons-title">
+      <h2 class="sheet-section-title" id="sg-buttons-title">Buttons</h2>
+      <p class="sheet-section-lead">Ink is the primary action; ghost is secondary. <code>data-state</code> pins a state for review — hover and focus also work live.</p>
+      <h3 class="sg-state-label">Ink button</h3>
+      <div class="sg-demo-grid">
+        <div class="sg-demo-cell"><span class="sg-state-label">Default</span><button type="button" class="btn btn-ink" data-toast="ink-default"><span class="btn-label">Run 2 Dec replay</span></button></div>
+        <div class="sg-demo-cell"><span class="sg-state-label">Hover</span><button type="button" class="btn btn-ink" data-state="hover" tabindex="-1"><span class="btn-label">Run 2 Dec replay</span></button></div>
+        <div class="sg-demo-cell"><span class="sg-state-label">Focus</span><button type="button" class="btn btn-ink" data-state="focus"><span class="btn-label">Run 2 Dec replay</span></button></div>
+        <div class="sg-demo-cell"><span class="sg-state-label">Active</span><button type="button" class="btn btn-ink" data-state="active" tabindex="-1"><span class="btn-label">Run 2 Dec replay</span></button></div>
+        <div class="sg-demo-cell"><span class="sg-state-label">Disabled</span><button type="button" class="btn btn-ink" disabled><span class="btn-label">Run 2 Dec replay</span></button></div>
+        <div class="sg-demo-cell"><span class="sg-state-label">Loading</span><button type="button" class="btn btn-ink" aria-busy="true" disabled><span class="btn-spinner" aria-hidden="true"></span><span class="btn-label">Convening…</span></button></div>
+        <div class="sg-demo-cell"><span class="sg-state-label">Error</span><button type="button" class="btn btn-ink" data-error="true" tabindex="-1"><span class="btn-label">Retry council</span></button></div>
+      </div>
+      <h3 class="sg-state-label" style="margin-top: var(--space-6)">Ghost button</h3>
+      <div class="sg-demo-grid">
+        <div class="sg-demo-cell"><span class="sg-state-label">Default</span><button type="button" class="btn btn-ghost" data-toast="ghost-default"><span class="btn-label">Measure</span></button></div>
+        <div class="sg-demo-cell"><span class="sg-state-label">Hover</span><button type="button" class="btn btn-ghost" data-state="hover" tabindex="-1"><span class="btn-label">Measure</span></button></div>
+        <div class="sg-demo-cell"><span class="sg-state-label">Focus</span><button type="button" class="btn btn-ghost" data-state="focus"><span class="btn-label">Measure</span></button></div>
+        <div class="sg-demo-cell"><span class="sg-state-label">Active</span><button type="button" class="btn btn-ghost" data-state="active" tabindex="-1"><span class="btn-label">Measure</span></button></div>
+        <div class="sg-demo-cell"><span class="sg-state-label">Disabled</span><button type="button" class="btn btn-ghost" disabled><span class="btn-label">Measure</span></button></div>
+        <div class="sg-demo-cell"><span class="sg-state-label">Loading</span><button type="button" class="btn btn-ghost" aria-busy="true" disabled><span class="btn-spinner" aria-hidden="true"></span><span class="btn-label">Loading…</span></button></div>
+        <div class="sg-demo-cell"><span class="sg-state-label">Error</span><button type="button" class="btn btn-ghost" data-error="true" tabindex="-1"><span class="btn-label">Measure</span></button></div>
+      </div>
+    </section>
+
+    <section class="sheet-section" id="sg-inputs" aria-labelledby="sg-inputs-title">
+      <h2 class="sheet-section-title" id="sg-inputs-title">Segmented · switch · slider · select · input</h2>
+      <p class="sheet-section-lead">Arrow keys move a segmented group; switches are square and mechanical; sliders keep a 3px rule track.</p>
+      <h3 class="sg-state-label">Segmented control</h3>
+      <div class="sg-demo-grid">
+        <div class="sg-demo-cell" style="min-width: 16rem"><span class="sg-state-label">Default (live)</span><div class="segmented" role="radiogroup" aria-label="Council pace"><button type="button" class="segmented-item" role="radio" aria-checked="false" tabindex="-1">Fast</button><button type="button" class="segmented-item" role="radio" aria-checked="true" tabindex="0">Normal</button><button type="button" class="segmented-item" role="radio" aria-checked="false" tabindex="-1">Cinematic</button></div></div>
+        <div class="sg-demo-cell" style="min-width: 16rem"><span class="sg-state-label">Disabled</span><div class="segmented" data-disabled="true" role="radiogroup" aria-label="Council pace disabled"><button type="button" class="segmented-item" role="radio" aria-checked="false" disabled tabindex="-1">Fast</button><button type="button" class="segmented-item" role="radio" aria-checked="true" disabled tabindex="-1">Normal</button><button type="button" class="segmented-item" role="radio" aria-checked="false" disabled tabindex="-1">Cinematic</button></div></div>
+        <div class="sg-demo-cell" style="min-width: 16rem"><span class="sg-state-label">Error</span><div class="segmented" data-error="true" role="radiogroup" aria-label="Council pace error"><button type="button" class="segmented-item" role="radio" aria-checked="false" tabindex="-1">Fast</button><button type="button" class="segmented-item" role="radio" aria-checked="true" tabindex="0">Normal</button><button type="button" class="segmented-item" role="radio" aria-checked="false" tabindex="-1">Cinematic</button></div></div>
+        <div class="sg-demo-cell" style="min-width: 16rem"><span class="sg-state-label">Loading</span><div class="segmented" aria-busy="true" role="radiogroup" aria-label="Council pace loading"><button type="button" class="segmented-item" role="radio" aria-checked="false" tabindex="-1">Fast</button><button type="button" class="segmented-item" role="radio" aria-checked="true" tabindex="0">Normal</button><button type="button" class="segmented-item" role="radio" aria-checked="false" tabindex="-1">Cinematic</button></div></div>
+      </div>
+      <h3 class="sg-state-label" style="margin-top: var(--space-6)">Switch</h3>
+      <div class="sg-demo-grid">
+        <div class="sg-demo-cell"><span class="sg-state-label">Off</span><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Demo mode off"><span class="switch-thumb" aria-hidden="true"></span></button></div>
+        <div class="sg-demo-cell"><span class="sg-state-label">On</span><button type="button" class="switch" role="switch" aria-checked="true" aria-label="Demo mode on" tabindex="-1"><span class="switch-thumb" aria-hidden="true"></span></button></div>
+        <div class="sg-demo-cell"><span class="sg-state-label">Hover</span><button type="button" class="switch" role="switch" aria-checked="false" data-state="hover" aria-label="Demo mode hover" tabindex="-1"><span class="switch-thumb" aria-hidden="true"></span></button></div>
+        <div class="sg-demo-cell"><span class="sg-state-label">Focus</span><button type="button" class="switch" role="switch" aria-checked="false" data-state="focus" aria-label="Demo mode focus"><span class="switch-thumb" aria-hidden="true"></span></button></div>
+        <div class="sg-demo-cell"><span class="sg-state-label">Disabled</span><button type="button" class="switch" role="switch" aria-checked="false" disabled aria-label="Demo mode disabled"><span class="switch-thumb" aria-hidden="true"></span></button></div>
+        <div class="sg-demo-cell"><span class="sg-state-label">Loading</span><button type="button" class="switch" role="switch" aria-checked="false" aria-busy="true" aria-label="Demo mode loading" tabindex="-1"><span class="switch-thumb" aria-hidden="true"></span></button></div>
+        <div class="sg-demo-cell"><span class="sg-state-label">Error</span><button type="button" class="switch" role="switch" aria-checked="false" data-error="true" aria-label="Demo mode error" tabindex="-1"><span class="switch-thumb" aria-hidden="true"></span></button></div>
+      </div>
+      <h3 class="sg-state-label" style="margin-top: var(--space-6)">Slider · select · input</h3>
+      <div class="sg-demo-grid">
+        <div class="sg-demo-cell" style="min-width: 14rem"><div class="field"><label class="field-label" for="sg-slider">Detail opacity <span class="field-value">60%</span></label><input class="slider" id="sg-slider" type="range" min="0" max="100" value="60"></div></div>
+        <div class="sg-demo-cell" style="min-width: 14rem"><div class="field"><span class="field-label">Disabled</span><input class="slider" type="range" min="0" max="100" value="60" disabled aria-label="Detail opacity disabled"></div></div>
+        <div class="sg-demo-cell" style="min-width: 14rem"><div class="field"><span class="field-label">Error</span><input class="slider" type="range" min="0" max="100" value="60" aria-invalid="true" aria-label="Detail opacity error"><span class="field-error">Opacity must be 0–100.</span></div></div>
+        <div class="sg-demo-cell" style="min-width: 14rem">
+          <div class="field"><label class="field-label" for="sg-select">Basemap</label><div class="select-wrap"><select class="select" id="sg-select"><option>Auto (offline in demo)</option><option>Offline streets</option><option>Light cartographic</option><option>None (survey cream)</option></select></div><span class="field-hint">Auto switches to offline streets in demo mode.</span></div>
+        </div>
+        <div class="sg-demo-cell" style="min-width: 14rem"><div class="field"><span class="field-label">Select disabled</span><div class="select-wrap"><select class="select" disabled aria-label="Basemap disabled"><option>Auto (offline in demo)</option></select></div></div></div>
+        <div class="sg-demo-cell" style="min-width: 14rem"><div class="field"><label class="field-label" for="sg-input">Saved view name</label><input class="input" id="sg-input" type="text" value="City Center close-up" placeholder="Name this view"></div></div>
+        <div class="sg-demo-cell" style="min-width: 14rem"><div class="field"><span class="field-label">Input error</span><input class="input" type="text" value="" placeholder="Name this view" aria-invalid="true" aria-label="Saved view name error"><span class="field-error">Give the view a name first.</span></div></div>
+      </div>
+    </section>
+
+    <section class="sheet-section" id="sg-chips" aria-labelledby="sg-chips-title">
+      <h2 class="sheet-section-title" id="sg-chips-title">Legend-block chips</h2>
+      <p class="sheet-section-lead">Square blocks, never pills. Assumed is dashed so unverified claims read as unfinished. The dashed border keeps 3:1 against paper.</p>
+      <h3 class="sg-state-label">Provenance</h3>
+      <div class="sg-chip-row">
+        <span class="chip chip-sourced"><span class="chip-swatch" aria-hidden="true"></span>SOURCED</span>
+        <span class="chip chip-derived"><span class="chip-swatch" aria-hidden="true"></span>DERIVED</span>
+        <span class="chip chip-assumed"><span class="chip-swatch" aria-hidden="true"></span>ASSUMED</span>
+        <span class="chip chip-calibrated"><span class="chip-swatch" aria-hidden="true"></span>CALIBRATED</span>
+        <span class="chip chip-reconstructed"><span class="chip-swatch" aria-hidden="true"></span>RECONSTRUCTED</span>
+      </div>
+      <h3 class="sg-state-label" style="margin-top: var(--space-4)">Depth</h3>
+      <div class="sg-chip-row">
+        <span class="chip chip-depth-dry"><span class="chip-swatch" aria-hidden="true"></span>DRY</span>
+        <span class="chip chip-depth-ankle"><span class="chip-swatch" aria-hidden="true"></span>ANKLE</span>
+        <span class="chip chip-depth-tire"><span class="chip-swatch" aria-hidden="true"></span>TIRE</span>
+        <span class="chip chip-depth-knee"><span class="chip-swatch" aria-hidden="true"></span>KNEE</span>
+        <span class="chip chip-depth-car-seat"><span class="chip-swatch" aria-hidden="true"></span>CAR SEAT</span>
+      </div>
+      <h3 class="sg-state-label" style="margin-top: var(--space-4)">Status</h3>
+      <div class="sg-chip-row">
+        <span class="chip chip-fault"><span class="chip-swatch" aria-hidden="true"></span>FAULT</span>
+        <span class="chip chip-ok"><span class="chip-swatch" aria-hidden="true"></span>STEADY</span>
+        <span class="chip chip-warn"><span class="chip-swatch" aria-hidden="true"></span>UNVERIFIED</span>
+      </div>
+      <h3 class="sg-state-label" style="margin-top: var(--space-4)">Interactive chip states</h3>
+      <div class="sg-chip-row">
+        <button type="button" class="chip chip-sourced">SOURCED</button>
+        <button type="button" class="chip chip-sourced" data-state="hover" tabindex="-1">HOVER</button>
+        <button type="button" class="chip chip-sourced" data-state="active" tabindex="-1">ACTIVE</button>
+        <button type="button" class="chip chip-sourced" data-state="focus">FOCUS</button>
+        <button type="button" class="chip chip-sourced" disabled>DISABLED</button>
+        <button type="button" class="chip chip-sourced" aria-busy="true" tabindex="-1">LOADING</button>
+        <button type="button" class="chip chip-sourced" data-error="true" tabindex="-1">ERROR</button>
+      </div>
+    </section>
+
+    <section class="sheet-section" id="sg-margin" aria-labelledby="sg-margin-title">
+      <h2 class="sheet-section-title" id="sg-margin-title">Ruled margin entries · consensus stamp</h2>
+      <p class="sheet-section-lead">Each agent writes a ruled entry with traced numbers underlined in survey blue.</p>
+      <ul class="margin-list" style="margin-top: var(--space-4)">
+        <li class="margin-entry"><span class="margin-monogram margin-monogram-hydrologist" aria-hidden="true">H</span><div class="margin-content"><div class="margin-head"><span class="margin-role">Hydrologist</span><span class="margin-meta tabular-nums">09:41:02 · step 3/9</span><span class="chip chip-derived">DERIVED</span></div><p class="margin-body"><span class="traced-num">6 mm/h for 90 min</span> over the whole box. On its own, no station passes <span class="traced-num">0.8 load</span>.</p></div></li>
+        <li class="margin-entry"><span class="margin-monogram margin-monogram-network" aria-hidden="true">N</span><div class="margin-content"><div class="margin-head"><span class="margin-role">Network Engineer</span><span class="margin-meta tabular-nums">09:41:20 · step 5/9</span><span class="chip chip-sourced">SOURCED</span></div><p class="margin-body">LS-CITY-CENTER at <span class="traced-num">40%</span> receives D01, D05 and D06. Load <span class="traced-num">1.9</span>. That is the root cause.</p></div></li>
+        <li class="margin-entry margin-entry-interactive" data-state="hover" tabindex="-1"><span class="margin-monogram margin-monogram-field" aria-hidden="true">F</span><div class="margin-content"><div class="margin-head"><span class="margin-role">Field Ops Lead</span><span class="margin-meta tabular-nums">hover</span></div><p class="margin-body">Two suction trucks staged at City Center clear the inlet in one shift.</p></div></li>
+        <li class="margin-entry" data-state="active"><span class="margin-monogram margin-monogram-auditor" aria-hidden="true">R</span><div class="margin-content"><div class="margin-head"><span class="margin-role">Risk Auditor</span><span class="margin-meta tabular-nums">active / current</span><span class="chip chip-assumed">ASSUMED</span></div><p class="margin-body">Halving inlet capture still floods C-CITY-CENTER and C-D05. Those two are robust.</p></div></li>
+        <li class="margin-entry" data-error="true"><span class="margin-monogram margin-monogram-commander" aria-hidden="true">C</span><div class="margin-content"><div class="margin-head"><span class="margin-role">Incident Commander</span><span class="margin-meta tabular-nums">error</span><span class="chip chip-fault">FAULT</span></div><p class="margin-body">Consensus failed to converge — rerun the council to stamp a verdict.</p></div></li>
+      </ul>
+      <div class="sg-demo-grid">
+        <div class="sg-demo-cell" style="min-width: 20rem">
+          <span class="sg-state-label">Stamped consensus · fault</span>
+          <div class="consensus-stamp" data-stamped="true">
+            <p class="consensus-status">Prediction · 4/4</p>
+            <p class="consensus-verdict tabular-nums">7 districts flood · root cause City Center</p>
+            <p class="consensus-detail">Restore City Center to 78% and every district stays dry.</p>
+          </div>
+        </div>
+        <div class="sg-demo-cell" style="min-width: 20rem">
+          <span class="sg-state-label">Stamped consensus · steady</span>
+          <div class="consensus-stamp consensus-stamp-ok" data-stamped="true">
+            <p class="consensus-status">Prediction · 5/5</p>
+            <p class="consensus-verdict tabular-nums">All districts dry at 78% capacity</p>
+            <p class="consensus-detail">Smallest fix that prevents the flood, verified by re-simulation.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sheet-section" id="sg-panels" aria-labelledby="sg-panels-title">
+      <h2 class="sheet-section-title" id="sg-panels-title">Panels · sections · notices · skeletons</h2>
+      <p class="sheet-section-lead">Panels are paper on ground with a 1.5px rule. Notices use a full border — never a one-sided bar. Icons are inline SVG, not emoji.</p>
+      <div class="sheet-panel" style="margin-top: var(--space-4)">
+        <div class="sheet-panel-header"><strong>Station load</strong><span class="chip chip-warn">UNVERIFIED</span></div>
+        <p class="tabular-nums" style="font-size: var(--text-stat); font-weight: var(--weight-semibold)">1.9 × rated inflow</p>
+        <p style="color: var(--color-ink-muted); font-size: var(--text-margin)">LS-CITY-CENTER · drains D01, D05, D06</p>
+      </div>
+      <div class="sg-demo-grid" style="margin-top: var(--space-4)">
+        <div class="sg-demo-cell" style="min-width: 22rem; flex: 1">
+          <span class="sg-state-label">Info</span>
+          <div class="notice notice-info" role="status"><span class="notice-body"><span class="notice-title">Demo mode is on.</span><span>Every API answer comes from bundled fixtures. Zero network requests.</span></span></div>
+        </div>
+        <div class="sg-demo-cell" style="min-width: 22rem; flex: 1">
+          <span class="sg-state-label">Steady</span>
+          <div class="notice notice-ok" role="status"><span class="notice-body"><span class="notice-title">Re-simulation passed.</span><span>78% capacity keeps all 36 catchments dry.</span></span></div>
+        </div>
+        <div class="sg-demo-cell" style="min-width: 22rem; flex: 1">
+          <span class="sg-state-label">Unverified</span>
+          <div class="notice notice-warn" role="status"><span class="notice-body"><span class="notice-title">Assumed inlet capture.</span><span>Halving capture still floods two catchments — robust either way.</span></span></div>
+        </div>
+        <div class="sg-demo-cell" style="min-width: 22rem; flex: 1">
+          <span class="sg-state-label">Fault</span>
+          <div class="notice notice-fault" role="alert"><span class="notice-body"><span class="notice-title">Not available in demo mode.</span><span>Hand-drawn scenarios fall back to the nearest recorded preset.</span></span></div>
+        </div>
+      </div>
+      <div class="sg-demo-grid" style="margin-top: var(--space-4)">
+        <div class="sg-demo-cell"><span class="sg-state-label">Live toasts</span><div style="display: flex; gap: var(--space-2); flex-wrap: wrap"><button type="button" class="btn btn-ghost" data-toast-tone="info"><span class="btn-label">Info toast</span></button><button type="button" class="btn btn-ghost" data-toast-tone="fault"><span class="btn-label">Fault toast</span></button></div></div>
+        <div class="sg-demo-cell"><span class="sg-state-label">Demo badge</span><div style="display: flex; gap: var(--space-2); flex-wrap: wrap"><button type="button" class="btn btn-ghost" data-demo="on"><span class="btn-label">Badge on</span></button><button type="button" class="btn btn-ghost" data-demo="off"><span class="btn-label">Badge off</span></button></div></div>
+      </div>
+      <h3 class="sg-state-label" style="margin-top: var(--space-6)">Skeletons</h3>
+      <div class="skeleton-stack" style="margin-top: var(--space-2); max-width: 32rem">
+        <span class="skeleton skeleton-line skeleton-line-mid" aria-hidden="true"></span>
+        <span class="skeleton skeleton-line" aria-hidden="true"></span>
+        <span class="skeleton skeleton-line skeleton-line-short" aria-hidden="true"></span>
+        <span class="skeleton skeleton-block" role="progressbar" aria-label="Map sheet loading"></span>
+      </div>
+      <h3 class="sg-state-label" style="margin-top: var(--space-6)">Spacing · rules · motion · layers</h3>
+      <div class="sg-scale-row" aria-hidden="true">
+        <span class="sg-scale-bar" style="height: 0.25rem"></span>
+        <span class="sg-scale-bar" style="height: 0.5rem"></span>
+        <span class="sg-scale-bar" style="height: 1rem"></span>
+        <span class="sg-scale-bar" style="height: 1.5rem"></span>
+        <span class="sg-scale-bar" style="height: 2rem"></span>
+        <span class="sg-scale-bar" style="height: 3rem"></span>
+      </div>
+      <p class="sg-type-meta" style="margin-top: var(--space-2)">--space-1 … --space-16 · 4px grid · --rule-thin 1px · --rule-base 1.5px · --rule-strong 2px · square corners · zero shadow</p>
+      <hr class="sg-rule-demo">
+      <div class="sg-demo-grid">
+        <div class="sg-demo-cell"><span class="sg-state-label">180ms ease-out · never bounce</span><div class="sg-motion-box" id="sg-motion-box" aria-hidden="true"></div><button type="button" class="btn btn-ghost" id="sg-motion-replay" style="margin-top: var(--space-2)"><span class="btn-label">Replay motion</span></button></div>
+        <div class="sg-demo-cell"><span class="sg-state-label">Focus ring</span><span class="sg-focus-demo">2px survey-blue · 2px offset</span></div>
+      </div>
+      <ul class="sg-z-list">
+        <li><span>map controls</span><span>--z-map-controls · 400</span></li>
+        <li><span>sheet header</span><span>--z-header · 600</span></li>
+        <li><span>drawer backdrop</span><span>--z-drawer-backdrop · 800</span></li>
+        <li><span>settings drawer</span><span>--z-drawer · 810</span></li>
+        <li><span>toasts</span><span>--z-toast · 900</span></li>
+        <li><span>skip link</span><span>--z-skip-link · 1000</span></li>
+      </ul>
+    </section>
+
+    <section class="sheet-section" id="sg-shell" aria-labelledby="sg-shell-title">
+      <h2 class="sheet-section-title" id="sg-shell-title">Shell · settings drawer open</h2>
+      <p class="sheet-section-lead">The live header is mounted above. This is the same drawer component, rendered open and inline: demo switch reloads the page, motion sets <code>data-motion</code> on <code>&lt;html&gt;</code>, council pace and map defaults persist to <code>localStorage</code>. Esc closes the live drawer and returns focus.</p>
+      <div class="sg-demo-grid">
+        <div class="sg-demo-cell"><span class="sg-state-label">Live drawer</span><button type="button" class="btn btn-ink" id="sg-open-settings"><span class="btn-label">Open settings drawer</span></button></div>
+      </div>
+      <div style="margin-top: var(--space-4)">
+        <aside class="settings-drawer settings-drawer-static" role="dialog" aria-modal="false" aria-labelledby="sg-drawer-title" id="sg-drawer">
+          <div class="drawer-header">
+            <h2 class="drawer-title" id="sg-drawer-title">Settings</h2>
+          </div>
+          <div id="sg-drawer-body"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="sheet-section" id="sg-mapframe" aria-labelledby="sg-mapframe-title">
+      <h2 class="sheet-section-title" id="sg-mapframe-title">Sheet map frame</h2>
+      <p class="sheet-section-lead">Red grid ticks with coordinates, full-bleed map, footer with scale bar, legend blocks and source line. The workbench in Part 3 mounts inside <code>.sheet-frame-viewport</code>.</p>
+      <div class="sheet-frame sg-map-demo" role="img" aria-label="Survey sheet map frame: New Cairo catchments in survey blue with a fault marker at City Center">
+        <div class="sheet-frame-corner" aria-hidden="true">7</div>
+        <div class="sheet-frame-ticks-top" aria-hidden="true">
+          <span class="sheet-tick">31.40°E</span>
+          <span class="sheet-tick">31.43°E</span>
+          <span class="sheet-tick">31.46°E</span>
+          <span class="sheet-tick">31.49°E</span>
+        </div>
+        <div class="sheet-frame-ticks-left" aria-hidden="true">
+          <span class="sheet-tick">30.05°N</span>
+          <span class="sheet-tick">30.02°N</span>
+          <span class="sheet-tick">29.99°N</span>
+          <span class="sheet-tick">29.96°N</span>
+        </div>
+        <div class="sheet-frame-viewport">
+          <svg viewBox="0 0 640 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect x="0" y="0" width="640" height="300" fill="#F2EEE3"></rect>
+            <g stroke="#C3302A" stroke-opacity="0.18" stroke-width="1">
+              <line x1="0" y1="60" x2="640" y2="60"></line>
+              <line x1="0" y1="120" x2="640" y2="120"></line>
+              <line x1="0" y1="180" x2="640" y2="180"></line>
+              <line x1="0" y1="240" x2="640" y2="240"></line>
+              <line x1="128" y1="0" x2="128" y2="300"></line>
+              <line x1="256" y1="0" x2="256" y2="300"></line>
+              <line x1="384" y1="0" x2="384" y2="300"></line>
+              <line x1="512" y1="0" x2="512" y2="300"></line>
+            </g>
+            <g fill="none" stroke="#9A5B2E" stroke-width="1.1">
+              <path d="M40,40 C120,70 200,50 300,90 S480,120 600,90"></path>
+              <path d="M20,140 C140,160 260,140 380,180 S520,200 620,180"></path>
+              <path d="M60,230 C180,250 320,230 460,260 S560,270 610,260"></path>
+            </g>
+            <g stroke="#9A5B2E" stroke-width="1.1">
+              <polygon points="120,60 230,70 220,150 110,140" fill="#9CC3E6" fill-opacity="0.8"></polygon>
+              <polygon points="250,80 360,70 350,170 240,160" fill="#2E6FB0" fill-opacity="0.8"></polygon>
+              <polygon points="380,90 500,100 490,190 370,180" fill="#5B9BD5" fill-opacity="0.8"></polygon>
+              <polygon points="150,180 260,175 250,260 140,255" fill="#2E6FB0" fill-opacity="0.8"></polygon>
+            </g>
+            <rect x="292" y="108" width="14" height="14" fill="#C3302A"></rect>
+            <g fill="#111111">
+              <rect x="170" y="100" width="10" height="10"></rect>
+              <rect x="420" y="140" width="10" height="10"></rect>
+              <rect x="200" y="215" width="10" height="10"></rect>
+            </g>
+          </svg>
+        </div>
+        <div class="sheet-frame-footer">
+          <span class="sheet-scale-bar" aria-hidden="true"><span class="sheet-scale-rule" aria-hidden="true"><span></span><span></span></span>0 – 1 – 2 km</span>
+          <span class="chip chip-depth-knee"><span class="chip-swatch" aria-hidden="true"></span>FLOODED</span>
+          <span class="chip chip-fault"><span class="chip-swatch" aria-hidden="true"></span>FAULT</span>
+          <span class="sheet-source-line">Streets © OpenStreetMap · relief GLO-30 · demo sketch, assumed geometry</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { mountShell, buildSettingsBody, showToast } from "/static/shared/shell.js";
+    import { settings } from "/static/shared/settings.js";
+
+    const shell = mountShell({ page: "ops", mainId: "sg-main" });
+
+    const toc = document.getElementById("sg-toc");
+    for (const section of document.querySelectorAll(".sheet-section")) {
+      const title = section.querySelector(".sheet-section-title");
+      if (!title) continue;
+      const item = document.createElement("li");
+      const link = document.createElement("a");
+      link.href = `#${section.id}`;
+      link.textContent = title.textContent;
+      link.className = "chip chip-derived";
+      item.append(link);
+      toc.append(item);
+    }
+
+    const staticBody = buildSettingsBody({ idPrefix: "sg", reloadOnDemoToggle: false });
+    document.getElementById("sg-drawer-body").append(staticBody.element);
+    settings.subscribe("demoMode", () => {
+      staticBody.destroy();
+      const fresh = buildSettingsBody({ idPrefix: "sg", reloadOnDemoToggle: false });
+      const host = document.getElementById("sg-drawer-body");
+      host.textContent = "";
+      host.append(fresh.element);
+    });
+
+    document.getElementById("sg-open-settings").addEventListener("click", () => {
+      shell.openSettings();
+    });
+
+    for (const btn of document.querySelectorAll("[data-toast]")) {
+      btn.addEventListener("click", () => {
+        showToast({ title: "Survey cadence", message: "180 ms, exponential ease-out, never bounce.", tone: "info" });
+      });
+    }
+    for (const btn of document.querySelectorAll("[data-toast-tone]")) {
+      btn.addEventListener("click", () => {
+        const tone = btn.getAttribute("data-toast-tone");
+        showToast({
+          title: tone === "fault" ? "Not available in demo mode." : "Re-simulation passed.",
+          message: tone === "fault" ? "Hand-drawn scenarios fall back to the nearest recorded preset." : "78% capacity keeps all 36 catchments dry.",
+          tone,
+        });
+      });
+    }
+    for (const btn of document.querySelectorAll("[data-demo]")) {
+      btn.addEventListener("click", () => {
+        settings.set("demoMode", btn.getAttribute("data-demo") === "on");
+        showToast({
+          title: btn.getAttribute("data-demo") === "on" ? "Demo mode is on." : "Demo mode is off.",
+          message: "The badge in the sheet header follows this switch live.",
+          tone: "info",
+        });
+      });
+    }
+
+    const motionBox = document.getElementById("sg-motion-box");
+    document.getElementById("sg-motion-replay").addEventListener("click", () => {
+      motionBox.dataset.animate = "false";
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          motionBox.dataset.animate = "true";
+        });
+      });
+    });
+    motionBox.dataset.animate = "true";
+  </script>
+</body>
+</html>

@@ -547,6 +547,16 @@ async def serve_ops_room() -> FileResponse:
     return FileResponse(os.path.join(FRONTEND_DIR, "ops.html"))
 
 
+@app.get("/styleguide")
+async def serve_styleguide() -> FileResponse:
+    return FileResponse(os.path.join(FRONTEND_DIR, "styleguide.html"))
+
+
+@app.get("/map-workbench", response_model=None)
+async def serve_map_workbench() -> FileResponse:
+    return FileResponse(os.path.join(FRONTEND_DIR, "map-workbench.html"))
+
+
 @app.get("/cascade")
 async def serve_cascade() -> FileResponse:
     return FileResponse(os.path.join(FRONTEND_DIR, "index.html"))
