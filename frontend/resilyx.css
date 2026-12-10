@@ -70,7 +70,7 @@ section[id] { scroll-margin-block-start: 1rem; }
 .scenario-panel h2 { margin-block-end: 1rem; }
 fieldset { min-inline-size: 0; border: 0; padding: 0; margin: 0; }
 .field { display: grid; align-content: end; gap: 0.24rem; color: var(--text); font-size: 0.88rem; font-weight: 650; }
-.field small { font-size: 0.74rem; font-weight: 500; color: var(--muted); }
+.field small { font-size: 0.74rem; font-weight: 500; color: var(--muted); margin-inline-start: 0.2rem; }
 .field input, .field select {
   background: var(--field);
   color: var(--text);
@@ -227,6 +227,7 @@ dd { margin: 0; font-size: 0.88rem; overflow-wrap: anywhere; }
   .intro { margin-block-end: 1rem; }
   h1 { font-size: 1.9rem; }
   .cockpit, .results-grid { grid-template-columns: minmax(0, 1fr); }
+  .form-grid { gap: 0.65rem; }
   .results-panel { padding-inline: 0.9rem; }
   .panel-heading { padding-inline: 0.85rem; }
   .results-header { flex-wrap: wrap; }

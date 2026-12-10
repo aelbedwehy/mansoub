@@ -439,7 +439,7 @@ function renderPlans() {
   const title = feasible ? `الخطة المختارة · ${selected.strategy} ${label(selected.strategy, PLAN_NAMES)}` : 'لم تُعثر على خطة قابلة للتنفيذ';
   panel.replaceChildren(node('strong', title), node('p', chosen.reason_ar ?? chosen.reason ?? chosen.status));
   if (!feasible) panel.append(node('bdi', chosen.status, 'monospace'));
-  panel.append(node('p', `بدون إعمار: التعطّل المرجّح ${number(run.baseline_metrics.weighted_downtime)}، والخدمات المتوقفة في النهاية ${number(run.baseline_metrics.offline_count)}.`));
+  panel.append(node('p', `التعطّل المرجّح بدون خطة إصلاح ${number(run.baseline_metrics.weighted_downtime)}، والخدمات المتوقفة في النهاية ${number(run.baseline_metrics.offline_count)}.`));
   const head = node('thead');
   const headRow = node('tr');
   const measure = node('th', 'المقياس');
@@ -471,9 +471,13 @@ function renderPlans() {
     ['وقت التخطيط بالمللي ثانية', (plan) => number(plan.planning_ms)],
     ['استدعاءات النموذج اللغوي', (plan) => number(plan.llm_calls)],
     ['رموز النموذج اللغوي', (plan) => number(plan.llm_tokens)],
-    ['تكلفة النموذج اللغوي', (plan) => number(plan.estimated_api_cost)],
-    ['سبب تعذّر الخطة', (plan) => plan.reasons?.map((reason) => label(reason, PLAN_REASONS)).join('، ') || '—'],
   ];
+  if (plans.some((plan) => Number.isFinite(plan.estimated_api_cost))) {
+    rows.push(['تكلفة النموذج اللغوي', (plan) => number(plan.estimated_api_cost)]);
+  }
+  if (plans.some((plan) => plan.reasons?.length)) {
+    rows.push(['سبب تعذّر الخطة', (plan) => plan.reasons?.map((reason) => label(reason, PLAN_REASONS)).join('، ') || '—']);
+  }
   for (const [heading, read] of rows) {
     const row = node('tr');
     const titleCell = node('th', heading);
