@@ -41,7 +41,7 @@
 }
 
 .ops-workbench {
-  height: clamp(26rem, calc(100dvh - 22rem), 46rem);
+  height: clamp(26rem, calc(100dvh - 17rem), 60rem);
   min-height: 26rem;
 }
 
@@ -146,7 +146,7 @@
 .margin-label {
   margin: 0 0 var(--space-3);
   font-family: var(--font-condensed);
-  font-size: var(--text-margin);
+  font-size: var(--text-body);
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
@@ -155,7 +155,7 @@
 
 .empty-note {
   color: var(--color-ink-subtle);
-  font-size: var(--text-margin);
+  font-size: var(--text-body);
   margin: var(--space-2) 0 0;
 }
 
@@ -218,7 +218,7 @@
 
 .live-error {
   color: var(--color-fault-ink);
-  font-size: var(--text-margin);
+  font-size: var(--text-body);
   margin: 0;
 }
 
@@ -242,7 +242,7 @@
 .ruled-list > li {
   padding: var(--space-2) 0;
   border-bottom: var(--rule-thin) solid var(--color-rule-soft);
-  font-size: var(--text-margin);
+  font-size: var(--text-body);
   line-height: var(--leading-compact);
 }
 
@@ -374,7 +374,7 @@
 }
 
 .plan-explain {
-  font-size: var(--text-margin);
+  font-size: var(--text-body);
   color: var(--color-ink-muted);
   margin: 0 0 var(--space-2);
 }
@@ -382,7 +382,7 @@
 .plan-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--text-margin);
+  font-size: var(--text-body);
   font-variant-numeric: tabular-nums;
   margin: 0 0 var(--space-2);
 }
@@ -404,7 +404,7 @@
 }
 
 .assumptions {
-  font-size: var(--text-margin);
+  font-size: var(--text-body);
   color: var(--color-ink-muted);
   margin: var(--space-2) 0 0;
   padding-inline-start: var(--space-4);
@@ -414,7 +414,7 @@
   margin: var(--space-3) 0 0;
   border: var(--rule-thin) solid var(--color-rule-soft);
   padding: var(--space-2) var(--space-3);
-  font-size: var(--text-margin);
+  font-size: var(--text-body);
 }
 
 .ar-original summary {
@@ -430,11 +430,21 @@
   font-size: var(--text-body);
 }
 
+.diagnosis-slot:not(:empty) {
+  padding-top: var(--space-4);
+}
+
 .stamped-block {
   border: var(--rule-strong) solid var(--color-fault);
   background: var(--color-paper);
   padding: var(--space-4);
-  margin: 0 0 var(--space-3);
+  margin: 0;
+  animation: stamp-in var(--duration-base, 180ms) var(--ease-out) both;
+}
+
+@keyframes stamp-in {
+  from { opacity: 0; transform: scale(1.04); }
+  to { opacity: 1; transform: none; }
 }
 
 .stamped-kicker {
@@ -475,7 +485,7 @@
 
 .eval-title {
   font-family: var(--font-condensed);
-  font-size: var(--text-margin);
+  font-size: var(--text-body);
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
@@ -483,7 +493,7 @@
 }
 
 .eval-line {
-  font-size: var(--text-margin);
+  font-size: var(--text-body);
   margin: 0 0 var(--space-2);
   font-variant-numeric: tabular-nums;
 }
@@ -505,7 +515,7 @@
 
 .legend-note {
   color: var(--color-ink-muted);
-  font-size: var(--text-margin);
+  font-size: var(--text-body);
   margin: 0 0 var(--space-2);
 }
 
@@ -516,7 +526,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  font-size: var(--text-margin);
+  font-size: var(--text-body);
 }
 
 .legend-symbols li {

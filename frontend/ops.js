@@ -410,6 +410,9 @@ function methodLabel(method) {
 function renderPlan(diagnosis, plan) {
   const body = document.getElementById("plan-body");
   body.replaceChildren();
+  /* The stamp lands at the top of the margin so it is in the first viewport. */
+  const slot = document.getElementById("diagnosis-slot");
+  slot.replaceChildren();
   document.getElementById("plan-empty").hidden = true;
   if (!diagnosis && !plan) {
     document.getElementById("plan-empty").hidden = false;
@@ -418,7 +421,7 @@ function renderPlan(diagnosis, plan) {
   if (diagnosis) {
     if (diagnosis.method) setModeBadge(diagnosis.method);
     if (diagnosis.station_id) {
-      renderStampedDiagnosis(diagnosis, body);
+      renderStampedDiagnosis(diagnosis, slot);
     } else {
       const hypo = T.hypothesis[diagnosis.hypothesis] || diagnosis.hypothesis;
       body.appendChild(el("p", "plan-crew", hypo));
@@ -604,7 +607,7 @@ function showTrucks(assignments) {
       title: cleanEnglishName(a.name_en) || landmarkNameEn(lm, a.location_id),
     }).addTo(state.trucksLayer);
     const node = marker.getElement();
-    if (node) node.replaceChildren(el("div", "truck-badge", "🚛 " + fmtNum(a.trucks)));
+    if (node) node.replaceChildren(el("div", "truck-badge", fmtNum(a.trucks) + " trucks"));
   }
 }
 
@@ -846,6 +849,9 @@ async function loadNetwork() {
     const mount = document.getElementById("ops-workbench");
     state.wb = createWorkbench(mount, { page: "ops", network });
     state.trucksLayer = window.L.layerGroup().addTo(state.wb.map);
+    /* Frame the drainage network itself, not the wider basemap box. */
+    const netBounds = window.L.geoJSON(network.catchments).getBounds();
+    if (netBounds.isValid()) state.wb.map.fitBounds(netBounds, { padding: [16, 16] });
     /* First viewport is the sheet, not the workbench panel: start closed
      * through the workbench's own toggle (keyboard users can reopen it). */
     const drawerToggle = mount.querySelector(".mwb-drawer-toggle");
