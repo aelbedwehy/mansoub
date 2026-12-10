@@ -45,19 +45,26 @@ def _cache_paths(key: str) -> list:
     return [os.path.join(CACHE_DIR, f"{key}.json"), os.path.join(CACHE_DIR, "demo", f"{key}.json")]
 
 
-def chat(messages: list, tools=None, json_mode: bool = False, timeout_s: float | None = None) -> dict:
-    """POST one chat-completion request and return the response JSON.
+def chat_with(
+    base_url: str,
+    api_key: str,
+    model: str,
+    messages: list,
+    tools=None,
+    json_mode: bool = False,
+    timeout_s: float | None = None,
+    headers: dict | None = None,
+) -> dict:
+    """POST one chat-completion request using explicit endpoint/model/key settings.
 
-    ``timeout_s`` overrides ``LLM_TIMEOUT_S`` for this call (callers pass the
-    time left on a shared deadline). It never enters the cache key.
-
-    Raises ``LLMUnavailable`` when the LLM is not configured, on any
-    non-200 status, timeout, or invalid JSON, and on a ``replay`` cache miss.
+    Reuses ``_cache_key(model, messages, tools, json_mode)`` and ``LLM_CACHE_MODE``
+    (``off`` | ``record`` | ``replay``). Extra ``headers`` never enter the cache
+    key and ``api_key`` is never logged.
     """
-    model = os.getenv("LLM_MODEL", "").strip()
-    if not llm_configured():
-        raise LLMUnavailable("LLM is not configured (need LLM_API_KEY and LLM_MODEL)")
-    base = os.getenv("LLM_BASE_URL", DEFAULT_BASE_URL).strip() or DEFAULT_BASE_URL
+    model = (model or "").strip()
+    if not model:
+        raise LLMUnavailable("LLM model is not configured")
+    base = (base_url or DEFAULT_BASE_URL).strip() or DEFAULT_BASE_URL
     if timeout_s is None:
         try:
             timeout_s = float(os.getenv("LLM_TIMEOUT_S", "20"))
@@ -73,7 +80,10 @@ def chat(messages: list, tools=None, json_mode: bool = False, timeout_s: float |
                 with open(path, encoding="utf-8") as fh:
                     return json.load(fh)
         raise LLMUnavailable(f"replay cache miss for key {key}")
-    api_key = os.getenv("LLM_API_KEY", "").strip()
+
+    clean_key = (api_key or "").strip()
+    if not clean_key:
+        raise LLMUnavailable("LLM API key is not configured")
 
     url = base.rstrip("/") + "/chat/completions"
     payload: dict = {"model": model, "messages": messages}
@@ -83,13 +93,20 @@ def chat(messages: list, tools=None, json_mode: bool = False, timeout_s: float |
     if json_mode:
         payload["response_format"] = {"type": "json_object"}
 
+    req_headers: dict[str, str] = {}
+    if headers:
+        for hkey, hval in headers.items():
+            if str(hkey).lower() != "authorization":
+                req_headers[str(hkey)] = str(hval)
+    req_headers["Authorization"] = "Bearer " + clean_key
+
     started = time.monotonic()
     try:
         with httpx.Client(timeout=timeout_s) as client:
             response = client.post(
                 url,
                 json=payload,
-                headers={"Authorization": "Bearer " + api_key},
+                headers=req_headers,
             )
     except Exception as exc:
         print(f"[WARNING] llm request failed model={model} error={type(exc).__name__}")
@@ -108,3 +125,28 @@ def chat(messages: list, tools=None, json_mode: bool = False, timeout_s: float |
         with open(_cache_paths(key)[0], "w", encoding="utf-8") as fh:
             json.dump(data, fh, ensure_ascii=False)
     return data
+
+
+def chat(messages: list, tools=None, json_mode: bool = False, timeout_s: float | None = None) -> dict:
+    """POST one chat-completion request and return the response JSON.
+
+    ``timeout_s`` overrides ``LLM_TIMEOUT_S`` for this call (callers pass the
+    time left on a shared deadline). It never enters the cache key.
+
+    Raises ``LLMUnavailable`` when the LLM is not configured, on any
+    non-200 status, timeout, or invalid JSON, and on a ``replay`` cache miss.
+    """
+    model = os.getenv("LLM_MODEL", "").strip()
+    if not llm_configured():
+        raise LLMUnavailable("LLM is not configured (need LLM_API_KEY and LLM_MODEL)")
+    base = os.getenv("LLM_BASE_URL", DEFAULT_BASE_URL).strip() or DEFAULT_BASE_URL
+    api_key = os.getenv("LLM_API_KEY", "").strip()
+    return chat_with(
+        base_url=base,
+        api_key=api_key,
+        model=model,
+        messages=messages,
+        tools=tools,
+        json_mode=json_mode,
+        timeout_s=timeout_s,
+    )
