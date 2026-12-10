@@ -537,6 +537,11 @@ async def serve_home(autoplay: str | None = None) -> FileResponse:
     return await serve_resilyx()
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon() -> Response:
+    return Response(status_code=204)
+
+
 @app.get("/resilyx")
 async def serve_resilyx() -> FileResponse:
     return FileResponse(os.path.join(FRONTEND_DIR, "resilyx.html"))
