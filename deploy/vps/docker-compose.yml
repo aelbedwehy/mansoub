@@ -1,0 +1,38 @@
+# VPS variant: joins the existing edge network so the shared Caddy can reach it by name.
+# No host port, no secrets: the demo serves recorded LLM runs (LLM_CACHE_MODE=replay).
+name: mansoub-demo
+
+services:
+  mansoub:
+    image: mansoub:demo
+    container_name: mansoub_demo
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: sqlite+aiosqlite:////app/state/mansoub.db
+      LLM_CACHE_MODE: replay
+      LLM_MODEL: "!!cliproxy:claude-sonnet-5-5"
+      SIMULATE_RATE_LIMIT: 20/minute
+    volumes:
+      - mansoub_state:/app/state
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 512m
+    networks:
+      edge:
+        aliases:
+          - mansoub_demo
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/v1/network',timeout=8)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  mansoub_state:
+
+networks:
+  edge:
+    external: true
+    name: thebrandtools_edge

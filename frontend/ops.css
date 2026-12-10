@@ -259,6 +259,13 @@ body {
 .chip-assumed { border-style: dotted; }
 .chip-reconstructed { border-style: double; border-width: 3px; }
 
+/* Calibrated: dashed like derived, but with a ≈ prefix so it never collides. */
+.chip-calibrated { border-style: dashed; border-width: 2px; }
+.chip-calibrated::before { content: "≈ "; }
+
+/* Unknown provenance: neutral solid outline, muted text, raw value. */
+.chip-unknown { border-style: solid; color: var(--muted); }
+
 /* Evaluation card: small results block at the end of the plan panel */
 .eval-card {
   margin-top: 12px;

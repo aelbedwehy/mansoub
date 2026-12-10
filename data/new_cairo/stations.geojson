@@ -1,0 +1,185 @@
+{
+ "features": [
+  {
+   "geometry": {
+    "coordinates": [
+     31.460054,
+     30.033027
+    ],
+    "type": "Point"
+   },
+   "properties": {
+    "downstream_id": "TP-MAIN",
+    "id": "LS-CITY-CENTER",
+    "kind": "lift_station",
+    "name_ar": "محطة رفع مركز المدينة",
+    "name_en": "City Center lift station",
+    "provenance": "sourced",
+    "pumps": 12,
+    "source": "https://www.youm7.com/story/2026/12/2/%D9%86%D8%A7%D8%A6%D8%A8-%D9%88%D8%B2%D9%8A%D8%B1-%D8%A7%D9%84%D8%A5%D8%B3%D9%83%D8%A7%D9%86-%D8%AA%D8%AC%D9%85%D8%B9%D8%A7%D8%AA-%D8%A7%D9%84%D8%A3%D9%85%D8%B7%D8%A7%D8%B1-%D8%A8%D8%A7%D9%84%D9%82%D8%A7%D9%87%D8%B1%D8%A9-%D8%A7%D9%84%D8%AC%D8%AF%D9%8A%D8%AF%D8%A9-%D8%A3%D8%B2%D9%85%D8%A9-%D8%B9%D8%A7%D8%B1%D8%B6%D8%A9-%D9%84%D9%86/7641201"
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     31.474823,
+     30.027455
+    ],
+    "type": "Point"
+   },
+   "properties": {
+    "downstream_id": "LS-CITY-CENTER",
+    "id": "LS-D01",
+    "kind": "lift_station",
+    "name_ar": "محطة رفع D01",
+    "name_en": "Lift station D01",
+    "provenance": "calibrated",
+    "pumps": 6,
+    "source": "calibrated to the Youm7 + Masrawy 2026-12-02 official account: these areas flooded because the City Center station was blocked"
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     31.421149,
+     30.031247
+    ],
+    "type": "Point"
+   },
+   "properties": {
+    "downstream_id": "LS-CITY-CENTER",
+    "id": "LS-D02",
+    "kind": "lift_station",
+    "name_ar": "محطة رفع D02",
+    "name_en": "Lift station D02",
+    "provenance": "calibrated",
+    "pumps": 6,
+    "source": "calibrated to the Youm7 + Masrawy 2026-12-02 official account: these areas flooded because the City Center station was blocked"
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     31.528778,
+     30.028559
+    ],
+    "type": "Point"
+   },
+   "properties": {
+    "downstream_id": "TP-MAIN",
+    "id": "LS-D03",
+    "kind": "lift_station",
+    "name_ar": "محطة رفع D03",
+    "name_en": "Lift station D03",
+    "provenance": "derived",
+    "pumps": 6,
+    "source": "OSM streets + Copernicus GLO-30 DEM steepest-descent (mansoub generator)"
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     31.517901,
+     30.058977
+    ],
+    "type": "Point"
+   },
+   "properties": {
+    "downstream_id": "LS-CITY-CENTER",
+    "id": "LS-D04",
+    "kind": "lift_station",
+    "name_ar": "محطة رفع D04",
+    "name_en": "Lift station D04",
+    "provenance": "calibrated",
+    "pumps": 6,
+    "source": "calibrated to the Youm7 + Masrawy 2026-12-02 official account: these areas flooded because the City Center station was blocked"
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     31.431588,
+     30.016125
+    ],
+    "type": "Point"
+   },
+   "properties": {
+    "downstream_id": "TP-MAIN",
+    "id": "LS-D05",
+    "kind": "lift_station",
+    "name_ar": "محطة رفع D05",
+    "name_en": "Lift station D05",
+    "provenance": "derived",
+    "pumps": 6,
+    "source": "OSM streets + Copernicus GLO-30 DEM steepest-descent (mansoub generator)"
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     31.503539,
+     30.074869
+    ],
+    "type": "Point"
+   },
+   "properties": {
+    "downstream_id": "LS-D07",
+    "id": "LS-D06",
+    "kind": "lift_station",
+    "name_ar": "محطة رفع D06",
+    "name_en": "Lift station D06",
+    "provenance": "derived",
+    "pumps": 6,
+    "source": "OSM streets + Copernicus GLO-30 DEM steepest-descent (mansoub generator)"
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     31.499645,
+     30.053754
+    ],
+    "type": "Point"
+   },
+   "properties": {
+    "downstream_id": "TP-MAIN",
+    "id": "LS-D07",
+    "kind": "lift_station",
+    "name_ar": "محطة رفع D07",
+    "name_en": "Lift station D07",
+    "provenance": "derived",
+    "pumps": 6,
+    "source": "OSM streets + Copernicus GLO-30 DEM steepest-descent (mansoub generator)"
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     31.506246,
+     29.983831
+    ],
+    "type": "Point"
+   },
+   "properties": {
+    "downstream_id": null,
+    "id": "TP-MAIN",
+    "kind": "treatment_plant",
+    "name_ar": "محطة المعالجة الرئيسية",
+    "name_en": "Main treatment plant",
+    "provenance": "derived",
+    "pumps": null,
+    "source": "https://www.openstreetmap.org/way/527370455"
+   },
+   "type": "Feature"
+  }
+ ],
+ "type": "FeatureCollection"
+}

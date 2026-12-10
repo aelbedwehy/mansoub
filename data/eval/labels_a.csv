@@ -1,0 +1,28 @@
+id,place,severity,note
+P-001,none,unknown,Generic New Cairo reference; mentions large puddles paralyzing traffic without stating water depth.
+P-002,none,unknown,No gazetteer landmark; describes flooded basement and damaged furniture without stating water depth.
+P-003,none,unknown,"No landmark named; water reached garage car causing breakdown, but exact depth unstated."
+P-004,none,unknown,No landmark named; water entered basement garage in large amounts without stating depth.
+P-005,none,unknown,Generic New Cairo reference; complains about missing storm drains with no water depth.
+P-006,none,unknown,Short reaction with neither location nor water depth mentioned.
+P-007,none,unknown,Generic 90th Street without a specific gazetteer landmark; no water depth stated.
+P-008,LM-AUC,unknown,Explicitly locates flooding at AUC (LM-AUC); figurative drowning gives no concrete depth.
+P-009,none,unknown,Generic Tagamoa only; mentions closed main streets without stating water depth.
+P-010,none,unknown,Short sarcastic comment with neither location nor water depth mentioned.
+P-011,none,unknown,Mentions Egypt generally; no specific landmark or water depth stated.
+P-012,none,unknown,Short sarcastic greeting with no location or water depth.
+P-013,none,unknown,Short comment with no location or water depth mentioned.
+P-014,none,unknown,Generic Fifth Settlement and New Cairo commentary; mentions street flooding without depth.
+P-015,none,unknown,Generic Fifth Settlement (Basateen not in gazetteer and dry); no water depth stated.
+P-016,none,unknown,Generic Fifth Settlement joke; 'lake of cars' states no measurable depth.
+P-019,none,unknown,Generic New Cairo and Fifth Settlement irony; no water depth mentioned.
+P-021,none,unknown,Generic 90th Street and Fifth Settlement; mentions rain torrents without water depth.
+P-031,none,unknown,No location named; describes lakes blocking traffic without stating water depth.
+P-032,none,unknown,Generic Tagamoa only; criticizes infrastructure failure with no water depth stated.
+P-033,none,unknown,Generic Tagamoa only; describes traffic and school disruption without stating water depth.
+P-034,none,unknown,Generic Tagamoa only; calls flood a disaster without stating depth.
+P-035,none,unknown,Generic Tagamoa only; discusses drainage pipes with no water depth stated.
+P-038,none,car_seat,Generic 90th Street (no landmark); very high water reaching bus engines implies car-seat depth.
+P-039,none,unknown,Old Ismail Yassin joke; mentions no gazetteer landmark and no water depth.
+P-040,none,unknown,Generic Tagamoa joke referencing North Coast; no landmark or water depth.
+P-041,none,unknown,Generic Tagamoa complaint; no specific landmark or water depth stated.

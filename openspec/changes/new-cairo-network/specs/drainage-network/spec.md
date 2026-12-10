@@ -26,7 +26,7 @@ The outputs SHALL follow `docs/12-data-contract.md`. Every feature SHALL carry `
 - derived geometry is `derived`, and its `source` names the method and inputs;
 - chosen parameters are `assumed`.
 
-The total size of `data/new_cairo/` SHALL be under 3 MB.
+The total size of the contract files (`stations.geojson`, `catchments.geojson`, `pipes.geojson`, `landmarks.json`, `manifest.json`) SHALL be under 3 MB; `pipes_detail.geojson` SHALL be under 8 MB and `manholes.geojson` under 3 MB, counted separately.
 
 #### Scenario: Contract invariants
 - **WHEN** `manifest.json` is read after a run

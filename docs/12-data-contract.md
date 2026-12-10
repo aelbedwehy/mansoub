@@ -93,3 +93,24 @@ The file never contains personal data.
    - **Why this is allowed:** the official account says these areas flooded *because* that station was blocked. The generator may therefore use this observation as a **calibration constraint**, for example when placing that station or setting its service boundary.
    - **How it is recorded:** `manifest.json` records the constraint as `calibrated_to: "Youm7 + Masrawy 2026-12-02"`, and the UI labels it as such.
    - **What is never allowed:** moving the areas themselves, or hand-drawing a polygon around them.
+
+## Detailed engineering files (new-cairo-network revision)
+
+In addition to the files above, the generator also writes two detailed files.
+They are synthetic like everything else, and documented here only (no consumer
+reads them yet).
+
+### `pipes_detail.geojson`
+A FeatureCollection of LineString features with **every** gravity sewer
+segment (one per split street edge, ≤ 60 m). Properties: `id`, `from_node`,
+`to_node`, `kind` (`gravity`), `diameter_mm`, `slope` (design slope, always ≥
+the Egyptian-code minimum for the diameter), `invert_up_m`, `invert_down_m`,
+`depth_m` (max cover along the segment), `flow_lps` (design Q: rational runoff
+plus dry-weather share), `station_id` (where it drains), `provenance`
+(`derived`), `source`. Pumped inter-catchment spills additionally carry
+`pumped_spill: true`.
+
+### `manholes.geojson`
+A FeatureCollection of Point features, one per street-graph node (junctions
+plus the ≤ 60 m split points). Properties: `id` (`M-<node>`), `ground_m`,
+`invert_m`, `depth_m`, `station_id`, `provenance` (`derived`), `source`.

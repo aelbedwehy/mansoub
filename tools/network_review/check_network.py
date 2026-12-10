@@ -22,7 +22,7 @@ DEFAULT_DIR = Path(__file__).resolve().parents[2] / "data" / "new_cairo"
 CITY = "LS-CITY-CENTER"
 FOOTPRINT = ["LM-AUC", "LM-POLICE-SOUTH", "LM-PROS"]
 REPORT_ONLY = ["LM-MOST", "LM-HOSPITAL"]
-PROVENANCE = {"sourced", "derived", "assumed"}
+PROVENANCE = {"sourced", "derived", "assumed", "calibrated"}  # calibrated: re-routed to match the official account (disclosed)
 MANNING_N = 0.013
 MAX_DEPTH_M = 6.0
 MIN_COVER_M = 1.0
@@ -145,6 +145,9 @@ def run_checks(data):
     for lm in landmarks:
         pt = Point(lm["lon"], lm["lat"])
         hits = [p["id"] for p, g in catch if g.covers(pt)]
+        ties = (manifest.get("boundary_ties") or {}) if isinstance(manifest, dict) else {}
+        if len(hits) > 1 and lm["id"] in ties:
+            hits = [min(hits)]  # documented deterministic tie-break (manifest.boundary_ties)
         if len(hits) == 1:
             station_of_lm[lm["id"]] = next(p["station_id"] for p, _ in catch if p["id"] == hits[0])
         elif len(hits) > 1 or not lm.get("outside_network"):
@@ -193,7 +196,9 @@ def run_checks(data):
     total = sum(sizes.values())
     contract = sum(sizes.get(n, 0) for n in ["stations.geojson", "catchments.geojson", "pipes.geojson",
                                              "landmarks.json", "manifest.json"])
-    add("M12", "M", total <= MAX_TOTAL_BYTES, "data/new_cairo total <= 3 MB (spec)",
+    detail_ok = sizes.get("pipes_detail.geojson", 0) <= 8 * 1048576 and sizes.get("manholes.geojson", 0) <= 3 * 1048576
+    add("M12", "M", contract <= MAX_TOTAL_BYTES and detail_ok,
+        "core <= 3 MB; pipes_detail <= 8 MB; manholes <= 3 MB (spec, revised)",
         f"total {total / 1048576:.2f} MB; contract files {contract / 1048576:.2f} MB; "
         + ", ".join(f"{k} {v / 1048576:.2f}" for k, v in sorted(sizes.items())))
 

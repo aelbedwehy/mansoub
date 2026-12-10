@@ -53,6 +53,10 @@ const T = {
     assumed: "افتراض",
     reconstructed: "معاد بناؤه",
     real: "مصدر",
+    calibrated: "معاير على الرواية الرسمية",
+  },
+  provenanceShort: {
+    calibrated: "معاير",
   },
   planCrew: "توجيه طاقم الصيانة:",
   planConfidence: "الثقة",
@@ -122,6 +126,7 @@ const state = {
   showTrunks: true,
   showDetail: true,
   showManholes: true,
+  detailData: null,
   detailPromise: null,
   catchmentLayerById: new Map(),
   stationMarkerById: new Map(),
@@ -157,19 +162,27 @@ function arabicDigits(text) {
   return String(text).replace(/[0-9]/g, (d) => AR_DIGITS[Number(d)]);
 }
 
-/* Outlined provenance pill; sources become links when they are URLs. */
-function chip(provenance, source) {
-  const key = provenance === "real" ? "real" : (T.provenance[provenance] ? provenance : "assumed");
-  const label = T.provenance[key] || T.provenance.assumed;
-  const node = el("span", "chip chip-" + (key === "real" ? "sourced" : key));
-  if (key === "sourced" && typeof source === "string" && /^https?:\/\//.test(source)) {
-    const link = el("a", null, label);
-    link.href = source;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    node.appendChild(link);
+/* Outlined provenance pill; sources become links when they are URLs.
+ * Unknown values render as a neutral chip with the raw value, never crash.
+ * Pass short=true where space is tight (table cells, feed meta). */
+function chip(provenance, source, short) {
+  const key = provenance === "real" ? "real" : provenance;
+  const node = el("span", "chip");
+  if (Object.hasOwn(T.provenance, key)) {
+    const label = short && T.provenanceShort[key] ? T.provenanceShort[key] : T.provenance[key];
+    node.classList.add("chip-" + (key === "real" ? "sourced" : key));
+    if ((key === "sourced" || key === "calibrated") && typeof source === "string" && /^https?:\/\//.test(source)) {
+      const link = el("a", null, label);
+      link.href = source;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      node.appendChild(link);
+    } else {
+      node.textContent = label;
+    }
   } else {
-    node.textContent = label;
+    node.classList.add("chip-unknown");
+    node.textContent = String(provenance);
   }
   return node;
 }
@@ -240,16 +253,48 @@ function toggleLayer(layer, on) {
   }
 }
 
-function applyDetailVisibility() {
-  if (!state.detailLayer || !state.map) return;
-  const visible = state.showDetail && state.map.getZoom() >= DETAIL_MIN_ZOOM;
-  toggleLayer(state.detailLayer, visible);
+/* Detail data (17 MB) is fetched only once the user actually zooms to
+ * street level with a detail layer enabled, then built lazily per layer. */
+function refreshDetailLayers() {
+  if (!state.map) return;
+  const close = state.map.getZoom() >= DETAIL_MIN_ZOOM;
+  const wantDetail = state.showDetail && close;
+  const wantManholes = state.showManholes && close;
+  if ((wantDetail || wantManholes) && !state.detailData && !state.detailPromise) {
+    state.detailPromise = fetch("/api/v1/network/detail")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        state.detailData = data && data.pipes ? data : null;
+        state.detailPromise = null;
+        refreshDetailLayers();
+      })
+      .catch(() => {
+        state.detailPromise = null;
+      });
+    return;
+  }
+  if (!state.detailData) {
+    toggleLayer(state.detailLayer, false);
+    toggleLayer(state.manholesLayer, false);
+    return;
+  }
+  if (wantDetail) {
+    if (!state.detailLayer) buildDetailPipes(state.detailData);
+    toggleLayer(state.detailLayer, true);
+  } else {
+    toggleLayer(state.detailLayer, false);
+  }
+  if (wantManholes) {
+    if (!state.manholesLayer) buildManholes(state.detailData);
+    toggleLayer(state.manholesLayer, true);
+  } else {
+    toggleLayer(state.manholesLayer, false);
+  }
 }
 
 function applyLayerVisibility() {
   toggleLayer(state.trunkLayer, state.showTrunks);
-  toggleLayer(state.manholesLayer, state.showManholes);
-  applyDetailVisibility();
+  refreshDetailLayers();
 }
 
 function initMap() {
@@ -273,7 +318,7 @@ function initMap() {
   state.layers.pins = L.layerGroup().addTo(state.map);
   state.layers.trucks = L.layerGroup().addTo(state.map);
   state.trunkLayer = L.layerGroup().addTo(state.map);
-  state.map.on("zoomend", applyDetailVisibility);
+  state.map.on("zoomend", refreshDetailLayers);
 }
 
 function asFeatures(value) {
@@ -451,12 +496,11 @@ function drawNetwork(network) {
   }
 }
 
-/* Detail pipes + manholes: fetched once, shown at close zoom only. */
-function buildDetailLayers(data) {
+/* Detail pipes + manholes: built lazily from the fetched data, only the
+ * layers the toggles ask for. Manholes are canvas circles (no DOM flood). */
+function buildDetailPipes(data) {
   if (state.detailLayer) state.map.removeLayer(state.detailLayer);
-  if (state.manholesLayer) state.map.removeLayer(state.manholesLayer);
   state.detailLayer = L.layerGroup();
-  state.manholesLayer = L.layerGroup();
   for (const feature of asFeatures(data && data.pipes)) {
     const geom = feature.geometry || {};
     if (geom.type !== "LineString" && geom.type !== "MultiLineString") continue;
@@ -467,19 +511,28 @@ function buildDetailLayers(data) {
       },
     }).addTo(state.detailLayer);
   }
+}
+
+function buildManholes(data) {
+  if (state.manholesLayer) state.map.removeLayer(state.manholesLayer);
+  state.manholesLayer = L.layerGroup();
   for (const feature of asFeatures(data && data.manholes)) {
     const coords = ((feature.geometry || {}).coordinates) || [];
     const lat = coords[1];
     const lon = coords[0];
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
     const props = feature.properties || {};
-    const icon = L.divIcon({
-      className: "",
-      html: '<div class="manhole-dot"></div>',
-      iconSize: [8, 8],
+    const dot = L.circleMarker([lat, lon], {
+      radius: 3,
+      color: "#c7d5e3",
+      weight: 1,
+      fillColor: "#c7d5e3",
+      fillOpacity: 0.9,
+      renderer: state.canvasRenderer,
+      interactive: true,
+      keyboard: false,
     });
-    const marker = L.marker([lat, lon], { icon, keyboard: false, title: props.id || T.detailManhole });
-    marker.bindPopup(() => {
+    dot.bindPopup(() => {
       const root = popupRoot();
       const title = el("h3", null, props.id || T.detailManhole);
       title.appendChild(el("span", null, " "));
@@ -487,25 +540,8 @@ function buildDetailLayers(data) {
       root.appendChild(title);
       return root;
     });
-    marker.addTo(state.manholesLayer);
+    dot.addTo(state.manholesLayer);
   }
-  applyLayerVisibility();
-}
-
-function loadDetail() {
-  if (!state.detailPromise) {
-    state.detailPromise = fetch("/api/v1/network/detail")
-      .then((res) => {
-        if (!res.ok) return null;
-        return res.json();
-      })
-      .then((data) => {
-        if (data) buildDetailLayers(data);
-        return data;
-      })
-      .catch(() => null);
-  }
-  return state.detailPromise;
 }
 
 /* ---------- panels ---------- */
@@ -526,7 +562,9 @@ function renderReportItem(item) {
   if (item.provenance === "reconstructed") {
     meta.appendChild(el("span", "chip chip-reconstructed", T.reconstructedLabel));
   } else if (item.provenance === "real") {
-    meta.appendChild(chip("real", item.source));
+    meta.appendChild(chip("real", item.source, true));
+  } else if (item.provenance === "calibrated") {
+    meta.appendChild(chip("calibrated", item.source, true));
   }
   li.appendChild(meta);
   return li;
@@ -682,7 +720,7 @@ function renderPlan(diagnosis, plan) {
       const props = state.stationPropsById.get(diagnosis.station_id);
       const line = el("p", "plan-crew");
       line.appendChild(el("span", null, T.planCrew + " " + (props ? (props.name_ar || diagnosis.station_id) : diagnosis.station_id) + " — " + T.planConfidence + " " + fmtPct(diagnosis.confidence) + " "));
-      line.appendChild(chip("derived"));
+      line.appendChild(chip("derived", null, true));
       body.appendChild(line);
     }
   }
@@ -704,10 +742,10 @@ function renderPlan(diagnosis, plan) {
       const lm = state.landmarkById.get(a.location_id);
       tr.appendChild(el("td", null, a.name_ar || (lm && lm.name_ar) || a.location_id));
       const trucksCell = el("td", null, fmtNum(a.trucks) + " ");
-      trucksCell.appendChild(chip("derived"));
+      trucksCell.appendChild(chip("derived", null, true));
       tr.appendChild(trucksCell);
       const prioCell = el("td", null, fmtNum(a.priority_score) + " ");
-      prioCell.appendChild(chip("derived"));
+      prioCell.appendChild(chip("derived", null, true));
       tr.appendChild(prioCell);
       tbody.appendChild(tr);
     }
@@ -1070,7 +1108,7 @@ function wireControls() {
   });
   wireLayerToggle("toggle-detail", (on) => {
     state.showDetail = on;
-    applyDetailVisibility();
+    refreshDetailLayers();
   });
   wireLayerToggle("toggle-manholes", (on) => {
     state.showManholes = on;
@@ -1086,7 +1124,7 @@ async function loadNetwork() {
     const network = await res.json();
     drawNetwork(network);
     errBox.hidden = true;
-    loadDetail();
+    refreshDetailLayers();
   } catch (err) {
     errBox.textContent = T.networkError;
     errBox.hidden = false;
@@ -1102,6 +1140,17 @@ async function main() {
   if (params.get("debug") === "station") {
     const first = state.stationMarkerById.get("LS-CITY-CENTER") || state.stationMarkerById.values().next().value;
     if (first) first.openPopup();
+  }
+  if (params.get("debug") === "calibrated") {
+    /* Mock one calibrated feature so the 5th chip can be screenshotted
+     * before the generator lands. Same object the popup reads. */
+    const props = state.stationPropsById.get("LS-CITY-CENTER");
+    const marker = state.stationMarkerById.get("LS-CITY-CENTER");
+    if (props && marker) {
+      props.provenance = "calibrated";
+      props.source = "https://www.youm7.com/";
+      marker.openPopup();
+    }
   }
   if (params.get("autoplay") === "1") {
     runReplay();

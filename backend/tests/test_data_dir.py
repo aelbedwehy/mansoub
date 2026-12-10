@@ -16,11 +16,13 @@ def _clean_warnings():
 
 
 def test_empty_data_dir_means_default(monkeypatch, capsys):
+    monkeypatch.setenv("MANSOUB_DATA_DIR", "data/new_cairo")
+    default = data_mod.data_dir()
+    data_mod._warned_paths.clear()
+    capsys.readouterr()
     monkeypatch.setenv("MANSOUB_DATA_DIR", "")
-    assert data_mod.data_dir() == FIXTURE_DIR
-    out = capsys.readouterr().out
-    assert "falling back to fixture" in out
-    assert FIXTURE_DIR in out
+    # Empty must behave exactly like the default (real data if generated, else fixture).
+    assert data_mod.data_dir() == default
 
 
 def test_warning_printed_once_per_path(monkeypatch, capsys):
