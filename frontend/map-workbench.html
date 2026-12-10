@@ -51,10 +51,17 @@
   <p id="mwb-dev-error" role="alert" hidden></p>
   <div class="mwb-dev-controls" role="toolbar" aria-label="Workbench exercise controls">
     <button type="button" id="mwb-fake-flood">Load fake flood result</button>
+    <button type="button" id="mwb-flood-reported">Flood: reported</button>
+    <button type="button" id="mwb-flood-modelled">Flood: modelled</button>
     <button type="button" id="mwb-clear-flood" class="mwb-ghost">Clear flood</button>
     <button type="button" id="mwb-sample-reports" class="mwb-ghost">Add sample reports</button>
     <button type="button" id="mwb-sample-hazards" class="mwb-ghost">Add sample hazards</button>
     <button type="button" id="mwb-pulse" class="mwb-ghost">Pulse City Center</button>
+    <button type="button" id="mwb-fault" class="mwb-ghost">Set fault LS-CITY-CENTER</button>
+    <button type="button" id="mwb-clear-fault" class="mwb-ghost">Clear fault</button>
+    <button type="button" id="mwb-highlight" class="mwb-ghost">Highlight City Center</button>
+    <button type="button" id="mwb-verdict" class="mwb-ghost">Set verdict</button>
+    <button type="button" id="mwb-stale" class="mwb-ghost">Toggle stale</button>
     <p id="mwb-select-log" aria-live="polite">select: —</p>
   </div>
   <div id="mwb-dev-mount"></div>
@@ -100,10 +107,11 @@
     }
 
     window.addEventListener("mwb:leaflet-ready", init, { once: true });
+
+    let booted = false;
     // If Leaflet was already cached/loaded, boot without waiting.
     if (window.L) init();
 
-    let booted = false;
     async function init() {
       if (booted) return;
       if (!window.L) return; // wait for the real ready event
@@ -149,6 +157,8 @@
         }
 
         document.getElementById("mwb-fake-flood").addEventListener("click", () => wb.setFlood(fakeFlood()));
+        document.getElementById("mwb-flood-reported").addEventListener("click", () => wb.setFlood(fakeFlood(), { source: "reported" }));
+        document.getElementById("mwb-flood-modelled").addEventListener("click", () => wb.setFlood(fakeFlood(), { source: "modelled" }));
         document.getElementById("mwb-clear-flood").addEventListener("click", () => wb.setFlood(null));
         document.getElementById("mwb-sample-reports").addEventListener("click", () => {
           wb.setReports([
@@ -165,6 +175,26 @@
         });
         document.getElementById("mwb-pulse").addEventListener("click", () => {
           wb.pulse({ catchments: catchmentIds.slice(0, 3), stations: ["LS-CITY-CENTER"] }, 2400);
+        });
+        document.getElementById("mwb-fault").addEventListener("click", () => {
+          wb.setFault("LS-CITY-CENTER", { capacityPct: 40 });
+          selectLog.textContent = "select: fault LS-CITY-CENTER 40%";
+        });
+        document.getElementById("mwb-clear-fault").addEventListener("click", () => wb.setFault(null));
+        let highlighted = false;
+        document.getElementById("mwb-highlight").addEventListener("click", () => {
+          highlighted = !highlighted;
+          wb.highlight({ catchments: catchmentIds.slice(0, 3), stations: stationIds.slice(0, 2) }, highlighted);
+          selectLog.textContent = "select: highlight " + (highlighted ? "on" : "off");
+        });
+        document.getElementById("mwb-verdict").addEventListener("click", () => {
+          wb.setVerdict("No district floods · highest load D03 0.90× · try ≥45 mm/h or add a station fault");
+        });
+        let stale = false;
+        document.getElementById("mwb-stale").addEventListener("click", () => {
+          stale = !stale;
+          wb.setStale(stale);
+          selectLog.textContent = "select: stale " + (stale ? "on" : "off");
         });
 
         // Auto-load the fake result when asked (screenshots): ?flood=1.
