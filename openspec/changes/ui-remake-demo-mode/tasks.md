@@ -4,7 +4,7 @@ Prerequisite: `scenario-lab-council` work packages A, B and C are merged into `m
 
 ## Part 1. Design system + shell (branch `ui/foundation`)
 
-- [ ] 1.0 Self-host Archivo (OFL, woff2, normal + condensed widths) under `frontend/vendor/fonts/` with its licence.
+- [x] 1.0 Self-host Archivo (OFL, woff2, normal + condensed widths) under `frontend/vendor/fonts/` with its licence.
 - [ ] 1.1 `frontend/shared/tokens.css` from the direction contract: colour roles, type scale (projector-first), spacing, radii, motion durations/easings, depth classes and agent colours.
 - [ ] 1.2 `frontend/shared/shell.css` + `shell.js`: top nav, settings drawer (all section 2 keys), demo badge, base components (button, segmented control, slider, chip incl. provenance chips, panel, toast/notice) with every state.
 - [ ] 1.3 `frontend/shared/settings.js` (design section 2) + a tiny browser test page `frontend/shared/_selftest.html` (not linked) that asserts the store.
