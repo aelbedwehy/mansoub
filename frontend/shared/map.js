@@ -1586,13 +1586,13 @@ export function createWorkbench(container, opts) {
   function applyLabelCull() {
     const entries = (wbState.labelEntries || []).slice().sort((a, b) => b.priority - a.priority);
     if (wbState.destroyed) return;
-    let size = null;
+    let size;
     try {
       size = map.getSize();
     } catch {
       size = null;
     }
-    let mapRect = null;
+    let mapRect;
     try {
       mapRect = mapEl.getBoundingClientRect();
     } catch {

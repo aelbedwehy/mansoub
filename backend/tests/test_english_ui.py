@@ -80,12 +80,10 @@ def test_english_ltr_and_shared_top_nav():
     with open(os.path.join(FRONTEND_DIR, "resilyx.html"), encoding="utf-8") as fh:
         html = fh.read()
     assert 'lang="en" dir="ltr"' in html
-    assert 'href="/static/site-nav.css"' in html
-    assert '<nav class="site-nav" aria-label="Main">' in html
-    assert 'href="/flood-ops"' in html
-    assert 'href="/lab"' in html
-    assert 'href="/resilyx"' in html
-    assert 'class="site-nav__link is-current" href="/resilyx" aria-current="page"' in html
+    assert 'href="/static/shared/tokens.css"' in html
+    assert 'href="/static/shared/shell.css"' in html
+    with open(os.path.join(FRONTEND_DIR, "resilyx.js"), encoding="utf-8") as fh:
+        assert 'mountShell({ page: "resilyx" })' in fh.read()
 
 
 def _assert_grounded_explanation_en(plan_data: dict, text: str) -> None:
@@ -272,7 +270,6 @@ def test_wcag_aa_contrast_in_css_tokens():
     """Every text/background token pair in the Survey Sheet tokens (ops),
     resilyx.css, and site-nav.css meets WCAG AA (4.5:1)."""
     sheet_vars = _extract_css_vars(os.path.join(FRONTEND_DIR, "shared", "tokens.css"))
-    res_vars = _extract_css_vars(os.path.join(FRONTEND_DIR, "resilyx.css"))
     ink = sheet_vars["--color-ink"]
     ground = sheet_vars["--color-ground"]
     paper = sheet_vars["--color-paper"]
@@ -296,38 +293,6 @@ def test_wcag_aa_contrast_in_css_tokens():
         ("sheet prov-calibrated", sheet_vars["--color-prov-calibrated-ink"], sheet_vars["--color-prov-calibrated-bg"]),
         ("sheet prov-reconstructed", sheet_vars["--color-prov-reconstructed-ink"], sheet_vars["--color-prov-reconstructed-bg"]),
         ("sheet ink-inverse/ink", sheet_vars["--color-ink-inverse"], ink),
-        # resilyx.css
-        ("resilyx text/bg", res_vars["--text"], res_vars["--bg"]),
-        ("resilyx text/panel", res_vars["--text"], res_vars["--panel"]),
-        ("resilyx text/field", res_vars["--text"], res_vars["--field"]),
-        ("resilyx text/table-head", res_vars["--text"], res_vars["--table-head"]),
-        ("resilyx muted/bg", res_vars["--muted"], res_vars["--bg"]),
-        ("resilyx muted/panel", res_vars["--muted"], res_vars["--panel"]),
-        ("resilyx muted/table-head", res_vars["--muted"], res_vars["--table-head"]),
-        ("resilyx accent-ink/accent", res_vars["--accent-ink"], res_vars["--accent"]),
-        ("resilyx blue/bg", res_vars["--blue"], res_vars["--bg"]),
-        ("resilyx blue/panel", res_vars["--blue"], res_vars["--panel"]),
-        ("resilyx blue/field", res_vars["--blue"], res_vars["--field"]),
-        ("resilyx green/panel", res_vars["--green"], res_vars["--panel"]),
-        ("resilyx green/table-head", res_vars["--green"], res_vars["--table-head"]),
-        ("resilyx green/marker-bg", res_vars["--green"], "#1c293b"),
-        ("resilyx green/marker-hover", res_vars["--green"], "#25344a"),
-        ("resilyx red/panel", res_vars["--red"], res_vars["--panel"]),
-        ("resilyx red/marker-bg", res_vars["--red"], "#1c293b"),
-        ("resilyx red/marker-hover", res_vars["--red"], "#25344a"),
-        ("resilyx accent/marker-bg", res_vars["--accent"], "#1c293b"),
-        ("resilyx accent/marker-hover", res_vars["--accent"], "#25344a"),
-        ("resilyx lavender/panel", res_vars["--lavender"], res_vars["--panel"]),
-        ("resilyx lavender/marker-bg", res_vars["--lavender"], "#1c293b"),
-        ("resilyx lavender/marker-hover", res_vars["--lavender"], "#25344a"),
-        ("resilyx pilot-strong/pilot-bg", "#f8d592", "#30291f"),
-        ("resilyx pilot-p/pilot-bg", "#e5d5bb", "#30291f"),
-        ("resilyx selection/bg", "#d6eadd", "#23322f"),
-        ("resilyx infeasible/bg", "#f0d6d3", "#382b2b"),
-        # site-nav.css on the RESILYX page header (ops uses the shared shell)
-        ("site-nav link/resilyx-bg", "#c7d3e3", res_vars["--bg"]),
-        ("site-nav current", "#171a21", "#e8c474"),
-        ("site-nav current-hover", "#171a21", "#f2d48e"),
     ]
     for name, fg_tok, bg_tok in pairs:
         ratio = _contrast_ratio(_parse_css_color(fg_tok), _parse_css_color(bg_tok))

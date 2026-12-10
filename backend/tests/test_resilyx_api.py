@@ -15,8 +15,9 @@ def scenario():
 
 
 def test_demo_entry_and_legacy_urls():
-    assert b'ReSILYX'.lower() in client.get("/").content.lower()
-    assert client.get("/").content == client.get("/resilyx").content
+    # Decision 33: the cover sheet at / links all pages; RESILYX stays at /resilyx.
+    assert b"resilyx" in client.get("/").content.lower()
+    assert b"resilyx" in client.get("/resilyx").content.lower()
     assert client.get("/?autoplay=1").content == client.get("/flood-ops").content
     assert b'id="replay-btn"' in client.get("/flood-ops").content
 
