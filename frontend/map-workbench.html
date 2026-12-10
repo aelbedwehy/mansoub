@@ -169,6 +169,11 @@
 
         // Auto-load the fake result when asked (screenshots): ?flood=1.
         if (params.get("flood") === "1") wb.setFlood(fakeFlood());
+        // Closer look when asked: ?zoom=14.
+        const zoomParam = Number(params.get("zoom"));
+        if (Number.isFinite(zoomParam) && zoomParam >= 3 && zoomParam <= 19) {
+          wb.map.setView([30.03, 31.478], zoomParam, { animate: false });
+        }
       } catch (err) {
         fail("Could not boot the workbench: " + (err && err.message ? err.message : err));
       }

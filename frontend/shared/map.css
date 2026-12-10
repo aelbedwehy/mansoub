@@ -67,7 +67,7 @@
   flex: 1 1 auto;
   min-height: 0;
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 14px;
+  grid-template-columns: 58px minmax(0, 1fr) 16px;
   grid-template-rows: 22px minmax(0, 1fr) 22px;
   background: var(--mwb-ground);
 }
@@ -104,7 +104,7 @@
   overflow: hidden;
   background: var(--mwb-ground);
   font-family: var(--mwb-font-condensed);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--mwb-fault-dark);
@@ -170,7 +170,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  padding-right: 7px;
+  padding-right: 8px;
   transform: translateY(-50%);
   white-space: nowrap;
 }
@@ -1244,12 +1244,12 @@
 
 @media (max-width: 640px) {
   .mwb-frame {
-    grid-template-columns: 36px minmax(0, 1fr) 8px;
+    grid-template-columns: 46px minmax(0, 1fr) 10px;
     grid-template-rows: 18px minmax(0, 1fr) 18px;
   }
 
   .mwb-ruler {
-    font-size: 9px;
+    font-size: 8px;
   }
 
   .mwb-toolbar {
@@ -1261,10 +1261,6 @@
     padding: 5px 7px;
     min-height: 30px;
     font-size: 12px;
-  }
-
-  .mwb-tool-btn .mwb-tool-label {
-    display: none;
   }
 
   .mwb-drawer-anchor {

@@ -12,16 +12,16 @@ Prerequisite: `scenario-lab-council` work packages A, B and C are merged into `m
 
 ## Part 2. Demo mode (branch `ui/demo-mode`)
 
-- [ ] 2.1 `frontend/vendor/`: Leaflet 1.9.4 and Leaflet.draw 1.0.4 self-hosted, with licences (fonts belong to Part 1).
-- [ ] 2.2 `frontend/shared/demo.js` (design section 3).
-- [ ] 2.3 `tools/demo/build_fixtures.py` + generated `frontend/demo/` (deterministic, under 15 MB) + pytest that it is deterministic and covers every endpoint the three pages call.
-- [ ] 2.4 Test: no `http(s)://` asset URL outside `map.js` online basemaps; a headless run of each page with demo on and network blocked shows zero non-origin requests.
+- [x] 2.1 `frontend/vendor/`: Leaflet 1.9.4 and Leaflet.draw 1.0.4 self-hosted, with licences (fonts belong to Part 1).
+- [x] 2.2 `frontend/shared/demo.js` (design section 3).
+- [x] 2.3 `tools/demo/build_fixtures.py` + generated `frontend/demo/` (deterministic, under 15 MB) + pytest that it is deterministic and covers every endpoint the three pages call.
+- [x] 2.4 Test: no `http(s)://` asset URL outside `map.js` online basemaps; a headless run of each page with demo on and network blocked shows zero non-origin requests.
 
 ## Part 3. Map workbench (branch `ui/map-workbench`)
 
-- [ ] 3.1 `tools/basemap/build_offline_basemap.py` → `frontend/basemap/` (streets GeoJSON by class, hillshade PNG + bounds, `catchment_stats.json` with `elev_mean_m`), README with sources and licences.
-- [ ] 3.2 `frontend/shared/map.js` + `map.css` (design section 4): basemaps, layer panel, colour-by + legend, saved views, labels, fullscreen, measure.
-- [ ] 3.3 A demo page `/map-workbench` (not linked) exercising every control on the real network for review.
+- [x] 3.1 `tools/basemap/build_offline_basemap.py` → `frontend/basemap/` (streets GeoJSON by class, hillshade PNG + bounds, `catchment_stats.json` with `elev_mean_m`), README with sources and licences.
+- [x] 3.2 `frontend/shared/map.js` + `map.css` (design section 4): basemaps, layer panel, colour-by + legend, saved views, labels, fullscreen, measure.
+- [x] 3.3 A demo page `/map-workbench` (not linked) exercising every control on the real network for review.
 
 ## Part 4. Ops Room remake (branch `ui/ops`)
 
