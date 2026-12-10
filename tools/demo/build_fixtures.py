@@ -401,6 +401,14 @@ def build_fixtures(out_dir: Path = DEFAULT_OUT_DIR) -> dict[str, Any]:
                         }
                     )
 
+                # 4b. Scenario Lab: model metadata (ui-polish P4 adds this
+                # endpoint; skip gracefully when it does not exist yet).
+                resp = client.get("/api/v1/lab/model")
+                if resp.status_code != 404:
+                    resp.raise_for_status()
+                    model_rel = record_json("lab_model.json", resp.json())
+                    register_route("GET", "/api/v1/lab/model", model_rel)
+
                 # 5. RESILYX: scenarios + default run
                 resp = client.get("/api/v1/resilyx/scenarios")
                 resp.raise_for_status()

@@ -534,7 +534,7 @@ async def serve_home(autoplay: str | None = None) -> FileResponse:
     # Keep the original rehearsed replay URL working for the Mansoub demo video.
     if autoplay == "1":
         return await serve_ops_room()
-    return await serve_resilyx()
+    return FileResponse(os.path.join(FRONTEND_DIR, "home.html"))
 
 
 @app.get("/favicon.ico", include_in_schema=False)
