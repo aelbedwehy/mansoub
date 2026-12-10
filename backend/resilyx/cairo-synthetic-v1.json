@@ -1,0 +1,162 @@
+{
+  "id": "cairo-heatwave-essential-services",
+  "label": "Cairo Heatwave and Essential Services Disruption",
+  "label_ar": "موجة حر واضطراب الخدمات الأساسية",
+  "description": "A fictional service network for comparing heat-stress recovery strategies in Greater Cairo.",
+  "description_ar": "شبكة خدمات افتراضية لمقارنة خطط التعافي من موجة حر في سياق القاهرة الكبرى.",
+  "dataset_version": "1.0.0",
+  "country_code": "EG",
+  "region": "Greater Cairo",
+  "region_ar": "القاهرة الكبرى",
+  "data_class": "synthetic",
+  "source": "RESILYX fictional scenario fixture",
+  "assets": [
+    {
+      "id": "SYN-ENE-A",
+      "label": "Energy hub A",
+      "label_ar": "مركز طاقة أ",
+      "sector": "ENERGY",
+      "position": {
+        "x": 15,
+        "y": 24
+      },
+      "backup_minutes": 0,
+      "impact_weight": 0,
+      "data_class": "synthetic",
+      "source": "RESILYX fictional scenario fixture"
+    },
+    {
+      "id": "SYN-ENE-B",
+      "label": "Energy hub B",
+      "label_ar": "مركز طاقة ب",
+      "sector": "ENERGY",
+      "position": {
+        "x": 15,
+        "y": 73
+      },
+      "backup_minutes": 0,
+      "impact_weight": 0,
+      "data_class": "synthetic",
+      "source": "RESILYX fictional scenario fixture"
+    },
+    {
+      "id": "SYN-WAT-A",
+      "label": "Water service",
+      "label_ar": "خدمة المياه",
+      "sector": "WATER",
+      "position": {
+        "x": 46,
+        "y": 24
+      },
+      "backup_minutes": 30,
+      "impact_weight": 1800,
+      "data_class": "synthetic",
+      "source": "RESILYX fictional scenario fixture"
+    },
+    {
+      "id": "SYN-COM-A",
+      "label": "Communications",
+      "label_ar": "خدمة الاتصالات",
+      "sector": "COMMUNICATIONS",
+      "position": {
+        "x": 46,
+        "y": 73
+      },
+      "backup_minutes": 15,
+      "impact_weight": 600,
+      "data_class": "synthetic",
+      "source": "RESILYX fictional scenario fixture"
+    },
+    {
+      "id": "SYN-HLT-A",
+      "label": "Health service",
+      "label_ar": "منشأة صحية",
+      "sector": "HEALTH",
+      "position": {
+        "x": 80,
+        "y": 46
+      },
+      "backup_minutes": 20,
+      "impact_weight": 1400,
+      "data_class": "synthetic",
+      "source": "RESILYX fictional scenario fixture"
+    },
+    {
+      "id": "SYN-TRN-A",
+      "label": "Crew access",
+      "label_ar": "نقطة وصول",
+      "sector": "TRANSPORT",
+      "position": {
+        "x": 84,
+        "y": 82
+      },
+      "backup_minutes": 0,
+      "impact_weight": 0,
+      "data_class": "synthetic",
+      "source": "RESILYX fictional scenario fixture"
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "DEP-ENE-WATER",
+      "supplier_id": "SYN-ENE-A",
+      "consumer_id": "SYN-WAT-A",
+      "service": "ENERGY",
+      "required": true,
+      "data_class": "synthetic",
+      "source": "RESILYX fictional scenario fixture"
+    },
+    {
+      "id": "DEP-ENE-COMMS",
+      "supplier_id": "SYN-ENE-B",
+      "consumer_id": "SYN-COM-A",
+      "service": "ENERGY",
+      "required": true,
+      "data_class": "synthetic",
+      "source": "RESILYX fictional scenario fixture"
+    },
+    {
+      "id": "DEP-WAT-HEALTH",
+      "supplier_id": "SYN-WAT-A",
+      "consumer_id": "SYN-HLT-A",
+      "service": "WATER",
+      "required": true,
+      "data_class": "synthetic",
+      "source": "RESILYX fictional scenario fixture"
+    },
+    {
+      "id": "DEP-COM-HEALTH",
+      "supplier_id": "SYN-COM-A",
+      "consumer_id": "SYN-HLT-A",
+      "service": "COMMUNICATIONS",
+      "required": false,
+      "data_class": "synthetic",
+      "source": "RESILYX fictional scenario fixture"
+    }
+  ],
+  "access_paths": [
+    {
+      "id": "ACCESS-HEALTH",
+      "from_asset_id": "SYN-TRN-A",
+      "to_asset_id": "SYN-HLT-A",
+      "label": "Schematic crew route",
+      "label_ar": "مسار وصول افتراضي",
+      "data_class": "synthetic",
+      "source": "RESILYX fictional scenario fixture"
+    }
+  ],
+  "outages": [
+    {
+      "asset_id": "SYN-ENE-A",
+      "low": 60,
+      "medium": 45,
+      "high": 15
+    },
+    {
+      "asset_id": "SYN-ENE-B",
+      "low": 90,
+      "medium": 65,
+      "high": 25
+    }
+  ]
+}
