@@ -547,6 +547,11 @@ async def serve_ops_room() -> FileResponse:
     return FileResponse(os.path.join(FRONTEND_DIR, "ops.html"))
 
 
+@app.get("/lab")
+async def serve_lab() -> FileResponse:
+    return FileResponse(os.path.join(FRONTEND_DIR, "lab.html"))
+
+
 @app.get("/cascade")
 async def serve_cascade() -> FileResponse:
     return FileResponse(os.path.join(FRONTEND_DIR, "index.html"))
