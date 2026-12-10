@@ -1,0 +1,135 @@
+name: Compose verification
+
+on:
+  push:
+    branches:
+      - docs/resilyx-baseline
+      - feat/resilyx-demo
+  pull_request:
+    paths:
+      - .github/workflows/compose-baseline.yml
+      - Dockerfile
+      - docker-compose.yml
+      - backend/**
+      - data/**
+      - frontend/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compose-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Validate and start the Compose stack
+        env:
+          GROQ_API_KEY: ''
+        run: |
+          git rev-parse HEAD
+          docker compose version
+          docker compose config --quiet
+          docker compose up -d --build --wait --wait-timeout 120
+          docker compose ps
+      - name: Verify PostgreSQL, Redis and the Celery worker
+        run: |
+          docker compose exec -T api python - <<'PY'
+          import asyncio
+          from database import engine
+          from sqlalchemy import text
+
+          async def check():
+              async with engine.connect() as connection:
+                  assert connection.dialect.name == 'postgresql'
+                  assert await connection.scalar(text('SELECT 1')) == 1
+              await engine.dispose()
+
+          asyncio.run(check())
+          print('API PostgreSQL connection verified')
+          PY
+          test "$(docker compose exec -T redis redis-cli ping)" = PONG
+          docker compose exec -T celery_worker celery -A worker.celery_app inspect ping --timeout 20
+      - name: Verify the UI routes and real worker simulation
+        run: |
+          mkdir -p compose-evidence
+          python - <<'PY'
+          import json
+          import time
+          from pathlib import Path
+          from urllib.error import URLError
+          from urllib.request import Request, urlopen
+
+          base = 'http://localhost:8000'
+          artifacts = Path('compose-evidence')
+
+          def fetch(path, payload=None):
+              request = Request(base + path, data=json.dumps(payload).encode() if payload is not None else None,
+                                headers={'Content-Type': 'application/json'})
+              with urlopen(request, timeout=10) as response:
+                  return response.read()
+
+          for _ in range(30):
+              try:
+                  openapi = fetch('/openapi.json')
+                  break
+              except URLError:
+                  time.sleep(2)
+          else:
+              raise SystemExit('API did not become ready')
+
+          (artifacts / 'openapi.json').write_bytes(openapi)
+          assert {'/api/v1/topology', '/api/v1/simulate'} <= json.loads(openapi)['paths'].keys()
+          assert b'<html' in fetch('/').lower()
+          assert b'<html' in fetch('/login').lower()
+          topology = json.loads(fetch('/api/v1/topology'))
+          assert topology['nodes'] and topology['edges']
+          diagnostics = json.loads(fetch('/api/v1/topology/validate'))
+          assert not any(issue['level'] == 'critical' for issue in diagnostics), diagnostics
+          replay = json.loads(fetch('/api/v1/incidents/replay', {'incident': '2026-12-02'}))
+          assert len(replay['reports']) == 8 and replay['plan']
+          started = json.loads(fetch('/api/v1/simulate', {
+              'disaster_type': 'Hurricane', 'magnitude': 'L4', 'disaster_direction': 'Coastal',
+              'emergency_budget': 2000000, 'active_repair_crews': 4,
+          }))
+          task_id = started['task_id']
+          for _ in range(40):
+              result = json.loads(fetch(f'/api/v1/simulate/{task_id}'))
+              if result['status'] == 'completed':
+                  break
+              assert result['status'] == 'processing', result['status']
+              time.sleep(2)
+          else:
+              raise SystemExit('Celery simulation did not complete')
+
+          assert result['result']
+          (artifacts / 'task-id').write_text(task_id)
+          print(f"UI and login loaded. Replay returned {len(replay['reports'])} reports. "
+                f"Simulation returned {len(result['result'])} events.")
+          PY
+          task_id="$(cat compose-evidence/task-id)"
+          docker compose exec -T redis redis-cli --raw GET "celery-task-meta-$task_id" \
+            | python -c 'import json, sys; result = json.load(sys.stdin); assert result["status"] == "SUCCESS"; print("Redis confirms Celery SUCCESS")'
+      - name: Save service logs and clean up
+        if: always()
+        run: |
+          mkdir -p compose-evidence
+          docker compose ps -a
+          docker compose logs --no-color --tail=100 > compose-evidence/services.log
+          if grep -F '[STARTUP] init_db failed' compose-evidence/services.log; then
+            docker compose down --volumes
+            exit 1
+          fi
+          docker compose down --volumes
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compose-evidence
+          path: compose-evidence/
+          retention-days: 14
