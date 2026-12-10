@@ -4,7 +4,13 @@ on:
   push:
     branches:
       - docs/resilyx-baseline
-      - feat/resilyx-demo
+    paths:
+      - .github/workflows/compose-baseline.yml
+      - Dockerfile
+      - docker-compose.yml
+      - backend/**
+      - data/**
+      - frontend/**
   pull_request:
     paths:
       - .github/workflows/compose-baseline.yml
@@ -32,6 +38,7 @@ jobs:
       - name: Validate and start the Compose stack
         env:
           GROQ_API_KEY: ''
+          APP_COMMIT: ${{ github.sha }}
         run: |
           git rev-parse HEAD
           docker compose version
@@ -61,6 +68,7 @@ jobs:
           mkdir -p compose-evidence
           python - <<'PY'
           import json
+          import os
           import time
           from pathlib import Path
           from urllib.error import URLError
@@ -85,8 +93,10 @@ jobs:
               raise SystemExit('API did not become ready')
 
           (artifacts / 'openapi.json').write_bytes(openapi)
-          assert {'/api/v1/topology', '/api/v1/simulate'} <= json.loads(openapi)['paths'].keys()
-          assert b'<html' in fetch('/').lower()
+          paths = json.loads(openapi)['paths']
+          assert {'/api/v1/topology', '/api/v1/simulate'} <= paths.keys()
+          home = fetch('/').lower()
+          assert b'<html' in home
           assert b'<html' in fetch('/login').lower()
           topology = json.loads(fetch('/api/v1/topology'))
           assert topology['nodes'] and topology['edges']
@@ -112,6 +122,21 @@ jobs:
           (artifacts / 'task-id').write_text(task_id)
           print(f"UI and login loaded. Replay returned {len(replay['reports'])} reports. "
                 f"Simulation returned {len(result['result'])} events.")
+
+          if '/api/v1/resilyx/scenarios' in paths:
+              assert b'resilyx' in home and b'replay-btn' in fetch('/flood-ops')
+              scenario, = json.loads(fetch('/api/v1/resilyx/scenarios'))['scenarios']
+              inputs = {'scenario_id': scenario['scenario_id'], **scenario['defaults']}
+              evidence = json.loads(fetch('/api/v1/resilyx/runs', inputs))
+              assert evidence['timeline'] and evidence['selection']['status'] == 'FEASIBLE'
+              assert {item['strategy'] for item in evidence['strategies']} == {'B1', 'B2', 'B3', 'B4'}
+              assert evidence['manifest']['code_commit'] == os.environ['GITHUB_SHA']
+              replayed = json.loads(fetch('/api/v1/resilyx/runs', inputs))
+              assert evidence['run_id'] == replayed['run_id'] and evidence['timeline'] == replayed['timeline']
+              no_plan = json.loads(fetch('/api/v1/resilyx/runs', {**inputs, 'crews': 0}))
+              assert no_plan['selection']['status'] == 'NO_FEASIBLE_PLAN_FOUND'
+              (artifacts / 'resilyx-run.json').write_text(json.dumps(evidence), encoding='utf-8')
+              print('RESILYX route, deterministic replay, comparison and no-plan case passed')
           PY
           task_id="$(cat compose-evidence/task-id)"
           docker compose exec -T redis redis-cli --raw GET "celery-task-meta-$task_id" \
