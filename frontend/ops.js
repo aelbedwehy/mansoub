@@ -1,6 +1,8 @@
-/* Mansoub operations room — English LTR UI. Plain ES, no build step.
- * Never assign API/user text through innerHTML: textContent only. */
-"use strict";
+/* Mansoub operations room — Survey Sheet world on shared/ + map workbench.
+ * Plain ES module, no build step. Never assign API/user text through
+ * innerHTML: textContent only. */
+import { mountShell } from "/static/shared/shell.js";
+import { createWorkbench } from "/static/shared/map.js";
 
 /* All English UI copy lives here. */
 const T = {
@@ -95,6 +97,7 @@ const T = {
   catchmentPrefix: "Catchment",
   detailPipe: "Drainage pipe",
   detailManhole: "Manhole",
+  diagnosisKicker: "Diagnosis",
   pipeLabels: {
     diameter: "Diameter (mm)",
     slope: "Slope",
@@ -106,32 +109,16 @@ const T = {
 const SEVERITY_SET = new Set(["ankle", "tire", "knee", "car_seat", "unknown"]);
 const ARABIC_CHAR_RE = /[\u0600-\u06FF\u0750-\u077F]/;
 const REPLAY_INCIDENT = "2026-12-02";
-/* 1 sim-minute = 0.35 s; trace steps every 150 ms: replay ends in ~9 s. */
-const REPLAY_MIN_MS = 350;
+/* 1 simulated minute = 0.5 s; the 2 Dec replay finishes well under 20 s. */
+const REPLAY_MIN_MS = 500;
 const STEP_CATCHMENT_MS = 800;
 const STEP_STATION_MS = 800;
 const STEP_PLAN_MS = 800;
 const TRACE_STEP_MS = 150;
-const DETAIL_MIN_ZOOM = 15;
-
-/* Leaflet setStyle colours come from the CSS tokens; hexes are the fallback. */
-let LINE_COLOR = "#8b98a9";
-let FAULT_COLOR = "#ff5a5a";
 
 const state = {
-  map: null,
-  canvasRenderer: null,
-  layers: { catchments: null, stations: null, landmarks: null, pins: null, trucks: null },
-  trunkLayer: null,
-  detailLayer: null,
-  manholesLayer: null,
-  showTrunks: true,
-  showDetail: true,
-  showManholes: true,
-  detailData: null,
-  detailPromise: null,
-  catchmentLayerById: new Map(),
-  stationMarkerById: new Map(),
+  wb: null,
+  trucksLayer: null,
   stationPropsById: new Map(),
   landmarkById: new Map(),
   catchmentPropsById: new Map(),
@@ -194,7 +181,7 @@ function catchmentNameEn(props) {
   return props.id ? T.catchmentPrefix + " " + props.id : T.catchmentPrefix;
 }
 
-/* Outlined provenance pill; sources become links when they are URLs.
+/* Outlined provenance block; sources become links when they are URLs.
  * Unknown values render as a neutral chip with the raw value, never crash.
  * Pass short=true where space is tight (table cells, feed meta). */
 function chip(provenance, source, short) {
@@ -227,27 +214,9 @@ function later(ms, fn, token) {
   return id;
 }
 
-function stationVisual(marker) {
-  const root = marker.getElement();
-  return root ? root.querySelector(".station-marker, .plant-marker") : null;
-}
-
 function resetMapOverlays() {
-  for (const layer of state.catchmentLayerById.values()) {
-    layer.setStyle({ color: LINE_COLOR, weight: 1 });
-  }
-  for (const marker of state.stationMarkerById.values()) {
-    const visual = stationVisual(marker);
-    if (visual) visual.classList.remove("station-fault");
-    marker.unbindTooltip();
-  }
-  if (state.layers.trucks) state.layers.trucks.clearLayers();
-  if (state.map) state.map.closePopup();
-}
-
-/* Public for live re-diagnosis: wipe the old diagnosis, keep pins + feed. */
-function resetDiagnosisOverlays() {
-  resetMapOverlays();
+  if (state.wb) state.wb.setFlood(null);
+  if (state.trucksLayer) state.trucksLayer.clearLayers();
 }
 
 function clearReplay() {
@@ -255,344 +224,31 @@ function clearReplay() {
   for (const id of state.timers) window.clearTimeout(id);
   state.timers = [];
   resetMapOverlays();
-  if (state.layers.pins) state.layers.pins.clearLayers();
+  if (state.wb) state.wb.setReports([]);
   renderTrace([]);
   renderPlan(null, null);
   const errBox = document.getElementById("map-error");
   errBox.hidden = true;
 }
 
-function readCssColors() {
-  try {
-    const cs = getComputedStyle(document.documentElement);
-    const line = cs.getPropertyValue("--line").trim();
-    const fault = cs.getPropertyValue("--fault").trim();
-    if (line) LINE_COLOR = line;
-    if (fault) FAULT_COLOR = fault;
-  } catch (err) {
-    /* keep the hex fallbacks */
-  }
-}
-
-/* ---------- map ---------- */
-
-function toggleLayer(layer, on) {
-  if (!layer || !state.map) return;
-  if (on) {
-    if (!state.map.hasLayer(layer)) layer.addTo(state.map);
-  } else {
-    state.map.removeLayer(layer);
-  }
-}
-
-/* Detail data (17 MB) is fetched only once the user actually zooms to
- * street level with a detail layer enabled, then built lazily per layer. */
-function refreshDetailLayers() {
-  if (!state.map) return;
-  const close = state.map.getZoom() >= DETAIL_MIN_ZOOM;
-  const wantDetail = state.showDetail && close;
-  const wantManholes = state.showManholes && close;
-  if ((wantDetail || wantManholes) && !state.detailData && !state.detailPromise) {
-    state.detailPromise = fetch("/api/v1/network/detail")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        state.detailData = data && data.pipes ? data : null;
-        state.detailPromise = null;
-        refreshDetailLayers();
-      })
-      .catch(() => {
-        state.detailPromise = null;
-      });
-    return;
-  }
-  if (!state.detailData) {
-    toggleLayer(state.detailLayer, false);
-    toggleLayer(state.manholesLayer, false);
-    return;
-  }
-  if (wantDetail) {
-    if (!state.detailLayer) buildDetailPipes(state.detailData);
-    toggleLayer(state.detailLayer, true);
-  } else {
-    toggleLayer(state.detailLayer, false);
-  }
-  if (wantManholes) {
-    if (!state.manholesLayer) buildManholes(state.detailData);
-    toggleLayer(state.manholesLayer, true);
-  } else {
-    toggleLayer(state.manholesLayer, false);
-  }
-}
-
-function applyLayerVisibility() {
-  toggleLayer(state.trunkLayer, state.showTrunks);
-  refreshDetailLayers();
-}
-
-function initMap() {
-  readCssColors();
-  state.map = L.map("map", { zoomControl: true, zoomSnap: 0.25 }).setView([30.022, 31.47], 12);
-  state.canvasRenderer = L.canvas({ padding: 0.5 });
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
-    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
-  }).addTo(state.map);
-  const zin = document.querySelector(".leaflet-control-zoom-in");
-  if (zin) {
-    zin.title = T.zoomIn;
-    zin.setAttribute("aria-label", T.zoomIn);
-  }
-  const zout = document.querySelector(".leaflet-control-zoom-out");
-  if (zout) {
-    zout.title = T.zoomOut;
-    zout.setAttribute("aria-label", T.zoomOut);
-  }
-  state.layers.pins = L.layerGroup().addTo(state.map);
-  state.layers.trucks = L.layerGroup().addTo(state.map);
-  state.trunkLayer = L.layerGroup().addTo(state.map);
-  state.map.on("zoomend", refreshDetailLayers);
-}
-
-function asFeatures(value) {
-  if (!value) return [];
-  if (Array.isArray(value)) return value;
-  if (value.type === "FeatureCollection" && Array.isArray(value.features)) return value.features;
-  return [];
-}
-
-/* Landmarks arrive as a gazetteer array or as a FeatureCollection. */
-function asLandmarks(value) {
-  const features = asFeatures(value);
-  if (features.length > 0 && features[0].geometry) {
-    return features.map((f) => {
-      const props = f.properties || {};
-      const coords = (f.geometry && f.geometry.coordinates) || [];
-      return {
-        id: props.id, name_en: props.name_en, name_ar: props.name_ar, aliases: props.aliases,
-        lat: coords[1], lon: coords[0],
-        critical: props.critical, provenance: props.provenance, source: props.source,
-      };
-    });
-  }
-  return features;
-}
-
-function popupRoot() {
-  const root = el("div", "ops-popup");
-  root.setAttribute("dir", "ltr");
-  return root;
-}
-
-function addPopupFacts(root, rows) {
-  const dl = document.createElement("dl");
-  for (const [label, valueNode] of rows) {
-    dl.appendChild(el("dt", null, label));
-    const dd = document.createElement("dd");
-    dd.appendChild(valueNode);
-    dl.appendChild(dd);
-  }
-  root.appendChild(dl);
-}
-
-function pipeWeight(props) {
-  const d = Number(props.diameter_mm ?? props.diameter ?? 300);
-  if (!Number.isFinite(d)) return 2;
-  return Math.min(6, Math.max(1.5, d / 250));
-}
-
-function pipeStyle(feature) {
-  return {
-    color: "#9fb3c8",
-    weight: pipeWeight((feature && feature.properties) || {}),
-    opacity: 0.8,
-    renderer: state.canvasRenderer,
-  };
-}
-
-function pipePopup(feature) {
-  const props = (feature && feature.properties) || {};
-  const root = popupRoot();
-  const title = el("h3", null, props.id || T.detailPipe);
-  title.appendChild(el("span", null, " "));
-  title.appendChild(chip("derived", props.source));
-  root.appendChild(title);
-  const rows = [];
-  const d = props.diameter_mm ?? props.diameter;
-  if (d !== null && d !== undefined) rows.push([T.pipeLabels.diameter, el("span", null, fmtNum(Number(d)))]);
-  if (props.slope !== null && props.slope !== undefined) rows.push([T.pipeLabels.slope, el("span", null, fmtNum(Number(props.slope)))]);
-  const depth = props.depth_m ?? props.depth;
-  if (depth !== null && depth !== undefined) rows.push([T.pipeLabels.depth, el("span", null, fmtNum(Number(depth)))]);
-  const flow = props.flow_m3s ?? props.flow;
-  if (flow !== null && flow !== undefined) rows.push([T.pipeLabels.flow, el("span", null, fmtNum(Number(flow)))]);
-  if (rows.length > 0) addPopupFacts(root, rows);
-  return root;
-}
-
-function drawNetwork(network) {
-  const stations = asFeatures(network.stations);
-  const catchments = asFeatures(network.catchments);
-  const landmarks = asLandmarks(network.landmarks);
-  const pipes = asFeatures(network.pipes);
-
-  state.layers.catchments = L.geoJSON(catchments, {
-    style: { color: LINE_COLOR, weight: 1, fillOpacity: 0.08 },
-    onEachFeature: (feature, layer) => {
-      const props = feature.properties || {};
-      if (props.id) state.catchmentLayerById.set(props.id, layer);
-      if (props.id) state.catchmentPropsById.set(props.id, props);
-      layer.bindPopup(() => {
-        const root = popupRoot();
-        root.appendChild(el("h3", null, catchmentNameEn(props)));
-        addPopupFacts(root, [
-          [T.location, chip(props.provenance, props.source)],
-        ]);
-        return root;
-      });
-    },
-  }).addTo(state.map);
-
-  state.trunkLayer.clearLayers();
-  if (pipes.length > 0) {
-    L.geoJSON(pipes, {
-      style: pipeStyle,
-      onEachFeature: (feature, layer) => {
-        layer.bindPopup(() => pipePopup(feature));
-      },
-    }).addTo(state.trunkLayer);
-  }
-
-  for (const feature of stations) {
-    const props = feature.properties || {};
-    const coords = (feature.geometry && feature.geometry.coordinates) || [];
-    const lat = coords[1];
-    const lon = coords[0];
-    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
-    const isPlant = props.kind === "treatment_plant";
-    const stationLabel = cleanEnglishName(props.name_en) || props.id;
-    const icon = L.divIcon({
-      className: "",
-      html: '<div class="hit24"><div class="' + (isPlant ? "plant-marker" : "station-marker") + '"></div></div>',
-      iconSize: [24, 24],
-      iconAnchor: [12, 12],
-    });
-    const marker = L.marker([lat, lon], { icon, title: stationLabel, keyboard: true }).addTo(state.map);
-    marker.bindPopup(() => {
-      const root = popupRoot();
-      root.appendChild(el("h3", null, stationLabel));
-      const rows = [
-        [T.kind, el("span", null, isPlant ? T.kindPlant : T.kindStation)],
-        [T.location, chip(props.provenance, props.source)],
-      ];
-      if (props.pumps !== null && props.pumps !== undefined) {
-        const pumpsCell = el("span", null, fmtNum(props.pumps) + " ");
-        pumpsCell.appendChild(chip(props.pumps_provenance || props.provenance, props.pumps_source || props.source));
-        rows.push([T.pumps, pumpsCell]);
-      }
-      addPopupFacts(root, rows);
-      return root;
-    });
-    if (props.id) {
-      state.stationMarkerById.set(props.id, marker);
-      state.stationPropsById.set(props.id, props);
-    }
-  }
-
-  for (const lm of landmarks) {
-    if (!Number.isFinite(lm.lat) || !Number.isFinite(lm.lon)) continue;
-    if (lm.id) state.landmarkById.set(lm.id, lm);
-    const lmLabel = landmarkNameEn(lm, lm.id);
-    const icon = L.divIcon({
-      className: "",
-      html: '<div class="hit24"><div class="landmark-dot"></div></div>',
-      iconSize: [24, 24],
-      iconAnchor: [12, 12],
-    });
-    const marker = L.marker([lm.lat, lm.lon], { icon, title: lmLabel, keyboard: true }).addTo(state.map);
-    marker.bindPopup(() => {
-      const root = popupRoot();
-      let title = lmLabel;
-      if (lm.critical) title += " (" + T.critical + ")";
-      root.appendChild(el("h3", null, title));
-      addPopupFacts(root, [[T.location, chip(lm.provenance, lm.source)]]);
-      return root;
-    });
-  }
-
-  const all = state.layers.catchments.getBounds();
-  for (const marker of state.stationMarkerById.values()) all.extend(marker.getLatLng());
-  for (const lm of state.landmarkById.values()) {
-    if (Number.isFinite(lm.lat) && Number.isFinite(lm.lon)) all.extend([lm.lat, lm.lon]);
-  }
-  if (all.isValid()) {
-    state.map.fitBounds(all, {
-      paddingTopLeft: L.point(20, 20),
-      paddingBottomRight: L.point(20, 230),
-    });
-  }
-}
-
-/* Detail pipes + manholes: built lazily from the fetched data, only the
- * layers the toggles ask for. Manholes are canvas circles (no DOM flood). */
-function buildDetailPipes(data) {
-  if (state.detailLayer) state.map.removeLayer(state.detailLayer);
-  state.detailLayer = L.layerGroup();
-  for (const feature of asFeatures(data && data.pipes)) {
-    const geom = feature.geometry || {};
-    if (geom.type !== "LineString" && geom.type !== "MultiLineString") continue;
-    L.geoJSON(feature, {
-      style: pipeStyle,
-      onEachFeature: (f, layer) => {
-        layer.bindPopup(() => pipePopup(f));
-      },
-    }).addTo(state.detailLayer);
-  }
-}
-
-function buildManholes(data) {
-  if (state.manholesLayer) state.map.removeLayer(state.manholesLayer);
-  state.manholesLayer = L.layerGroup();
-  for (const feature of asFeatures(data && data.manholes)) {
-    const coords = ((feature.geometry || {}).coordinates) || [];
-    const lat = coords[1];
-    const lon = coords[0];
-    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
-    const props = feature.properties || {};
-    const dot = L.circleMarker([lat, lon], {
-      radius: 3,
-      color: "#c7d5e3",
-      weight: 1,
-      fillColor: "#c7d5e3",
-      fillOpacity: 0.9,
-      renderer: state.canvasRenderer,
-      interactive: true,
-      keyboard: false,
-    });
-    dot.bindPopup(() => {
-      const root = popupRoot();
-      const title = el("h3", null, props.id || T.detailManhole);
-      title.appendChild(el("span", null, " "));
-      title.appendChild(chip(props.provenance || "derived", props.source));
-      root.appendChild(title);
-      return root;
-    });
-    dot.addTo(state.manholesLayer);
-  }
-}
-
 /* ---------- panels ---------- */
 
 function renderReportItem(item) {
-  const li = el("li", "report-item");
+  const li = el("li");
   const p = el("p", "report-text");
   const span = el("span", null, item.text);
-  span.setAttribute("lang", "ar");
-  span.setAttribute("dir", "rtl");
+  if (ARABIC_CHAR_RE.test(item.text || "")) {
+    span.setAttribute("lang", "ar");
+    span.setAttribute("dir", "rtl");
+  } else {
+    span.setAttribute("lang", "en");
+  }
   p.appendChild(span);
   li.appendChild(p);
   const meta = el("div", "report-meta");
   const sev = SEVERITY_SET.has(item.severity) ? item.severity : "unknown";
   if (item.lat !== null && item.lat !== undefined) {
-    const dot = el("span", "report-pin-dot pin-sev-" + sev);
+    const dot = el("span", "report-pin-dot sev-" + sev);
     dot.setAttribute("aria-hidden", "true");
     meta.appendChild(dot);
   } else {
@@ -732,26 +388,46 @@ function formatAssumptionValue(param, value) {
   return String(value);
 }
 
+function renderStampedDiagnosis(diagnosis, body) {
+  const block = el("div", "stamped-block");
+  block.appendChild(el("p", "stamped-kicker", T.diagnosisKicker + " · " + methodLabel(diagnosis && diagnosis.method)));
+  block.appendChild(el("p", "stamped-station", stationNameEn(diagnosis.station_id)));
+  if (typeof diagnosis.confidence === "number" && Number.isFinite(diagnosis.confidence)) {
+    block.appendChild(el("p", "stamped-confidence", T.planConfidence + " " + fmtPct(diagnosis.confidence)));
+  }
+  if (typeof diagnosis.summary_en === "string" && diagnosis.summary_en) {
+    block.appendChild(el("p", "plan-explain", diagnosis.summary_en));
+  }
+  body.appendChild(block);
+}
+
+function methodLabel(method) {
+  if (method === "agent") return T.modeAgent;
+  if (method === "replay") return T.modeReplay;
+  return T.modeRules;
+}
+
 function renderPlan(diagnosis, plan) {
   const body = document.getElementById("plan-body");
   body.replaceChildren();
+  /* The stamp lands at the top of the margin so it is in the first viewport. */
+  const slot = document.getElementById("diagnosis-slot");
+  slot.replaceChildren();
   document.getElementById("plan-empty").hidden = true;
   if (!diagnosis && !plan) {
     document.getElementById("plan-empty").hidden = false;
     return;
   }
   if (diagnosis) {
-    const hypo = T.hypothesis[diagnosis.hypothesis] || diagnosis.hypothesis;
-    body.appendChild(el("p", "plan-crew", hypo));
     if (diagnosis.method) setModeBadge(diagnosis.method);
     if (diagnosis.station_id) {
-      const line = el("p", "plan-crew");
-      line.appendChild(el("span", null, T.planCrew + " " + stationNameEn(diagnosis.station_id) + " — " + T.planConfidence + " " + fmtPct(diagnosis.confidence) + " "));
-      line.appendChild(chip("derived", null, true));
-      body.appendChild(line);
-    }
-    if (typeof diagnosis.summary_en === "string" && diagnosis.summary_en) {
-      body.appendChild(el("p", "plan-explain", diagnosis.summary_en));
+      renderStampedDiagnosis(diagnosis, slot);
+    } else {
+      const hypo = T.hypothesis[diagnosis.hypothesis] || diagnosis.hypothesis;
+      body.appendChild(el("p", "plan-crew", hypo));
+      if (typeof diagnosis.summary_en === "string" && diagnosis.summary_en) {
+        body.appendChild(el("p", "plan-explain", diagnosis.summary_en));
+      }
     }
   }
   if (plan && Array.isArray(plan.truck_assignments) && plan.truck_assignments.length > 0) {
@@ -912,58 +588,26 @@ async function loadEval() {
   }
 }
 
-/* ---------- map overlays for replay / live ---------- */
-
-function addPin(item) {
-  if (!Number.isFinite(item.lat) || !Number.isFinite(item.lon)) return;
-  const sev = SEVERITY_SET.has(item.severity) ? item.severity : "unknown";
-  const icon = L.divIcon({
-    className: "",
-    html: '<div class="pin pin-sev-' + sev + '"></div>',
-    iconSize: [12, 12],
-  });
-  L.marker([item.lat, item.lon], { icon, title: item.text, keyboard: false }).addTo(state.layers.pins);
-}
-
-function highlightCatchments(ids) {
-  for (const id of ids || []) {
-    const layer = state.catchmentLayerById.get(id);
-    if (layer) layer.setStyle({ color: FAULT_COLOR, weight: 2 });
-  }
-}
-
-function markFaultStation(stationId) {
-  if (!stationId) return;
-  const marker = state.stationMarkerById.get(stationId);
-  if (!marker) return;
-  const visual = stationVisual(marker);
-  if (visual) visual.classList.add("station-fault");
-  if (!marker.getTooltip()) {
-    marker.bindTooltip(T.tooltipFault, {
-      permanent: true,
-      direction: "top",
-      className: "fault-tip",
-      opacity: 1,
-    });
-  }
-}
+/* ---------- map overlays on the workbench ---------- */
 
 function showTrucks(assignments) {
+  if (!state.trucksLayer) return;
+  state.trucksLayer.clearLayers();
   for (const a of assignments || []) {
     if (!Number.isFinite(a.lat) || !Number.isFinite(a.lon)) continue;
     const lm = state.landmarkById.get(a.location_id);
-    const icon = L.divIcon({
+    const icon = window.L.divIcon({
       className: "",
-      html: '<div class="truck-badge"></div>',
+      html: '<div class="truck-wrap"></div>',
       iconSize: null,
     });
-    const marker = L.marker([a.lat, a.lon], {
+    const marker = window.L.marker([a.lat, a.lon], {
       icon,
       keyboard: false,
       title: cleanEnglishName(a.name_en) || landmarkNameEn(lm, a.location_id),
-    }).addTo(state.layers.trucks);
+    }).addTo(state.trucksLayer);
     const node = marker.getElement();
-    if (node) node.replaceChildren(el("div", "truck-badge", "🚛 " + fmtNum(a.trucks)));
+    if (node) node.replaceChildren(el("div", "truck-badge", fmtNum(a.trucks) + " trucks"));
   }
 }
 
@@ -1024,29 +668,33 @@ async function runReplay() {
   const trace = (diagnosis && diagnosis.trace) || [];
   if (diagnosis && diagnosis.method) setModeBadge(diagnosis.method);
 
-  /* 1. Reports drop onto the map at t_offset_min * 0.35 s. */
+  /* 1. Reports drop onto the sheet at t_offset_min * 0.5 s. */
   const feed = document.getElementById("reports-feed");
   feed.replaceChildren();
   document.getElementById("reports-empty").hidden = true;
   let lastT = 0;
-  for (const item of items) {
+  items.forEach((item, i) => {
     const at = (item.t_offset_min || 0) * REPLAY_MIN_MS;
     lastT = Math.max(lastT, at);
     later(at, () => {
       feed.appendChild(renderReportItem(item));
       feed.scrollTop = feed.scrollHeight;
-      addPin(item);
+      if (state.wb) state.wb.setReports(items.slice(0, i + 1));
     }, token);
-  }
+  });
 
-  /* 2-4. Catchments, then station fault, then plan + trace. */
+  /* 2-4. Flooded catchments fill in, then the fault pulses, then trace + plan. */
   const affected = (diagnosis && diagnosis.affected_catchments) || [];
   const stationId = diagnosis && diagnosis.station_id;
   const assignments = (plan && plan.truck_assignments) || [];
 
-  later(lastT + STEP_CATCHMENT_MS, () => highlightCatchments(affected), token);
+  later(lastT + STEP_CATCHMENT_MS, () => {
+    if (state.wb && diagnosis) state.wb.setFlood(diagnosis);
+  }, token);
   later(lastT + STEP_CATCHMENT_MS + STEP_STATION_MS, () => {
-    markFaultStation(stationId);
+    if (state.wb && (affected.length > 0 || stationId)) {
+      state.wb.pulse({ catchments: affected, stations: stationId ? [stationId] : [] }, 2400);
+    }
     renderTrace(trace, 0);
     document.getElementById("trace-empty").hidden = trace.length > 0;
   }, token);
@@ -1108,13 +756,18 @@ async function submitLive(text) {
     state.localSeq += 1;
     state.reports = nextReports;
     renderReports();
-    addPin(item);
-    resetDiagnosisOverlays();
+    if (state.wb) {
+      state.wb.setReports(nextReports);
+      state.wb.setFlood((diag && diag.diagnosis) || null);
+      const stationId = diag && diag.diagnosis && diag.diagnosis.station_id;
+      const affected = (diag && diag.diagnosis && diag.diagnosis.affected_catchments) || [];
+      if (stationId || affected.length > 0) {
+        state.wb.pulse({ catchments: affected, stations: stationId ? [stationId] : [] }, 2400);
+      }
+    }
+    resetTrucksOnly();
     renderTrace((diag.diagnosis && diag.diagnosis.trace) || []);
     renderPlan(diag.diagnosis || null, diag.plan || null);
-    highlightCatchments((diag.diagnosis && diag.diagnosis.affected_catchments) || []);
-    markFaultStation(diag.diagnosis && diag.diagnosis.station_id);
-    if (state.layers.trucks) state.layers.trucks.clearLayers();
     showTrucks(diag.plan && diag.plan.truck_assignments);
     input.value = "";
     return true;
@@ -1128,12 +781,53 @@ async function submitLive(text) {
   }
 }
 
+function resetTrucksOnly() {
+  if (state.trucksLayer) state.trucksLayer.clearLayers();
+}
+
+/* Public for live re-diagnosis: wipe the old diagnosis, keep pins + feed. */
+function resetDiagnosisOverlays() {
+  resetMapOverlays();
+}
+
 /* ---------- boot ---------- */
 
-function wireLayerToggle(id, apply) {
-  const box = document.getElementById(id);
-  if (box) {
-    box.addEventListener("change", () => apply(box.checked));
+function asFeatures(value) {
+  if (!value) return [];
+  if (Array.isArray(value)) return value;
+  if (value.type === "FeatureCollection" && Array.isArray(value.features)) return value.features;
+  return [];
+}
+
+function indexNetwork(network) {
+  for (const f of asFeatures(network.catchments)) {
+    const props = f.properties || {};
+    if (props.id) state.catchmentPropsById.set(props.id, props);
+  }
+  for (const f of asFeatures(network.stations)) {
+    const props = f.properties || {};
+    if (props.id) state.stationPropsById.set(props.id, props);
+  }
+  for (const f of asFeatures(network.landmarks)) {
+    if (f.geometry) {
+      const props = f.properties || {};
+      const coords = (f.geometry && f.geometry.coordinates) || [];
+      if (props.id) {
+        state.landmarkById.set(props.id, {
+          id: props.id,
+          name_en: props.name_en,
+          name_ar: props.name_ar,
+          aliases: props.aliases,
+          lat: coords[1],
+          lon: coords[0],
+          critical: props.critical,
+          provenance: props.provenance,
+          source: props.source,
+        });
+      }
+    } else if (f.id) {
+      state.landmarkById.set(f.id, f);
+    }
   }
 }
 
@@ -1143,25 +837,6 @@ function wireControls() {
     ev.preventDefault();
     submitLive();
   });
-  const toggle = document.getElementById("legend-toggle");
-  toggle.addEventListener("click", () => {
-    const legend = document.getElementById("legend");
-    const hidden = legend.hidden;
-    legend.hidden = !hidden;
-    toggle.setAttribute("aria-expanded", String(hidden));
-  });
-  wireLayerToggle("toggle-trunks", (on) => {
-    state.showTrunks = on;
-    applyLayerVisibility();
-  });
-  wireLayerToggle("toggle-detail", (on) => {
-    state.showDetail = on;
-    refreshDetailLayers();
-  });
-  wireLayerToggle("toggle-manholes", (on) => {
-    state.showManholes = on;
-    applyLayerVisibility();
-  });
 }
 
 async function loadNetwork() {
@@ -1170,9 +845,20 @@ async function loadNetwork() {
     const res = await fetch("/api/v1/network");
     if (!res.ok) throw new Error("network " + res.status);
     const network = await res.json();
-    drawNetwork(network);
+    indexNetwork(network);
+    const mount = document.getElementById("ops-workbench");
+    state.wb = createWorkbench(mount, { page: "ops", network });
+    state.trucksLayer = window.L.layerGroup().addTo(state.wb.map);
+    /* Frame the drainage network itself, not the wider basemap box. */
+    const netBounds = window.L.geoJSON(network.catchments).getBounds();
+    if (netBounds.isValid()) state.wb.map.fitBounds(netBounds, { padding: [16, 16] });
+    /* First viewport is the sheet, not the workbench panel: start closed
+     * through the workbench's own toggle (keyboard users can reopen it). */
+    const drawerToggle = mount.querySelector(".mwb-drawer-toggle");
+    if (drawerToggle && drawerToggle.getAttribute("aria-expanded") === "true") {
+      drawerToggle.click();
+    }
     errBox.hidden = true;
-    refreshDetailLayers();
   } catch (err) {
     errBox.textContent = T.networkError;
     errBox.hidden = false;
@@ -1180,22 +866,18 @@ async function loadNetwork() {
 }
 
 async function main() {
-  initMap();
+  mountShell({ page: "ops" });
   wireControls();
   loadEval();
   await loadNetwork();
   const params = new URLSearchParams(window.location.search);
-  if (params.get("debug") === "station") {
-    const first = state.stationMarkerById.get("LS-CITY-CENTER") || state.stationMarkerById.values().next().value;
-    if (first) first.openPopup();
-  }
   if (params.get("autoplay") === "1") {
     runReplay();
   }
 }
 
 /* Test hook for headless verification: resolves true on success. */
-window.__mansoub = { submit: submitLive, replay: runReplay };
+window.__mansoub = { submit: submitLive, replay: runReplay, resetDiagnosisOverlays };
 
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", main);

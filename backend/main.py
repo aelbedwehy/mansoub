@@ -557,6 +557,11 @@ async def serve_styleguide() -> FileResponse:
     return FileResponse(os.path.join(FRONTEND_DIR, "styleguide.html"))
 
 
+@app.get("/map-workbench", response_model=None)
+async def serve_map_workbench() -> FileResponse:
+    return FileResponse(os.path.join(FRONTEND_DIR, "map-workbench.html"))
+
+
 @app.get("/cascade")
 async def serve_cascade() -> FileResponse:
     return FileResponse(os.path.join(FRONTEND_DIR, "index.html"))
@@ -565,12 +570,6 @@ async def serve_cascade() -> FileResponse:
 @app.get("/login")
 async def serve_login() -> FileResponse:
     return FileResponse(os.path.join(FRONTEND_DIR, "login.html"))
-
-
-@app.get("/map-workbench", response_model=None)
-async def serve_map_workbench() -> FileResponse:
-    """Unlinked dev page for the map workbench (OpenSpec ui-remake-demo-mode Part 3)."""
-    return FileResponse(os.path.join(FRONTEND_DIR, "map-workbench.html"))
 
 
 @app.get("/admin", response_model=None)

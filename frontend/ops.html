@@ -4,64 +4,57 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Mansoub — New Cairo Flood Operations Room</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <link rel="stylesheet" href="/static/site-nav.css">
+  <script src="/static/shared/demo.js"></script>
+  <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+  <script src="/static/vendor/leaflet/leaflet.js"></script>
+  <link rel="stylesheet" href="/static/shared/tokens.css">
+  <link rel="stylesheet" href="/static/shared/shell.css">
+  <link rel="stylesheet" href="/static/shared/map.css">
   <link rel="stylesheet" href="/static/ops.css">
 </head>
 <body>
-  <header class="ops-header">
-    <div class="header-brand">
-      <h1 class="brand">Mansoub — New Cairo Flood Ops</h1>
-      <nav class="site-nav" aria-label="Main">
-        <a class="site-nav__link is-current" href="/flood-ops" aria-current="page">Ops Room</a>
-        <a class="site-nav__link" href="/lab">Scenario Lab</a>
-        <a class="site-nav__link" href="/resilyx">RESILYX</a>
-      </nav>
-    </div>
-    <div class="header-actions">
-      <button type="button" id="replay-btn" class="btn-primary">Run 2 Dec replay</button>
-      <span id="mode-badge" class="mode-badge" role="status" aria-live="polite">Ready</span>
-      <button type="button" id="legend-toggle" class="btn-ghost" aria-expanded="true" aria-controls="legend">Map legend</button>
-    </div>
-  </header>
+  <main id="main" class="ops-sheet">
+    <section class="map-sheet" aria-labelledby="sheet-title">
+      <h1 id="sheet-title" class="sheet-title">Sheet 7 · New Cairo drainage · 2 Dec 2026</h1>
+      <p class="sheet-sub">36 catchments · 8 lift stations · 2 Dec rain + City Center at 40%</p>
+      <div id="ops-workbench" class="ops-workbench"></div>
+      <p id="map-error" class="map-error" role="alert" hidden></p>
+    </section>
 
-  <div class="ops-layout">
-    <aside class="ops-panel" aria-label="Operations panels">
-      <section class="panel-section" aria-labelledby="reports-heading">
-        <h2 id="reports-heading" class="section-title">Reports</h2>
+    <aside class="margin-col" aria-label="Run margin">
+      <div class="margin-run">
+        <button type="button" id="replay-btn" class="run-btn">Run 2 Dec replay</button>
+        <span id="mode-badge" class="mode-badge" role="status" aria-live="polite">Ready</span>
+      </div>
+      <div id="diagnosis-slot" class="diagnosis-slot" aria-live="polite"></div>
+
+      <section class="margin-section" aria-labelledby="reports-heading">
+        <h2 id="reports-heading" class="margin-label">Reports</h2>
         <form id="live-form" class="live-form">
           <label class="live-label" for="live-input">New report</label>
           <textarea id="live-input" rows="2" maxlength="1000" aria-describedby="live-error" aria-invalid="false" placeholder="Example: water up to the tires in front of AUC"></textarea>
-          <button type="submit" id="live-submit" class="btn-secondary">Analyze report</button>
+          <button type="submit" id="live-submit" class="ink-btn">Analyze report</button>
           <p id="live-error" class="live-error" role="alert" hidden></p>
         </form>
-        <ol id="reports-feed" class="reports-feed"></ol>
+        <ol id="reports-feed" class="ruled-list"></ol>
         <p id="reports-empty" class="empty-note">No reports yet — run the 2 Dec replay or submit a report above.</p>
       </section>
 
-      <section class="panel-section" aria-labelledby="trace-heading">
-        <h2 id="trace-heading" class="section-title">Agent trace</h2>
-        <ol id="trace-list" class="trace-list"></ol>
+      <section class="margin-section" aria-labelledby="trace-heading">
+        <h2 id="trace-heading" class="margin-label">Agent trace</h2>
+        <ol id="trace-list" class="ruled-list trace-list"></ol>
         <p id="trace-empty" class="empty-note">No analysis steps yet — run the 2 Dec replay.</p>
       </section>
 
-      <section class="panel-section" aria-labelledby="plan-heading">
-        <h2 id="plan-heading" class="section-title">Response plan</h2>
+      <section class="margin-section" aria-labelledby="plan-heading">
+        <h2 id="plan-heading" class="margin-label">Response plan</h2>
         <div id="plan-body"></div>
         <p id="plan-empty" class="empty-note">No response plan yet — run the 2 Dec replay.</p>
         <div id="eval-body" class="eval-card" aria-live="polite"></div>
       </section>
-    </aside>
 
-    <main class="ops-map-wrap">
-      <div id="map" aria-label="New Cairo drainage network map"></div>
-      <p id="map-error" class="map-error" role="alert" hidden></p>
-      <div id="legend" class="legend" aria-label="Map legend">
-        <h2 class="legend-title">Map legend</h2>
+      <section class="margin-section" aria-labelledby="legend-heading">
+        <h2 id="legend-heading" class="margin-label">Legend</h2>
         <div class="legend-group" aria-label="Data provenance">
           <span class="chip chip-sourced">Sourced</span>
           <span class="chip chip-derived">Derived</span>
@@ -76,18 +69,13 @@
           <li><span class="sym sym-plant" aria-hidden="true"></span>Treatment plant</li>
           <li><span class="sym sym-landmark" aria-hidden="true"></span>Landmark</li>
           <li><span class="sym sym-pin" aria-hidden="true"></span>Report (darker = deeper water)</li>
-          <li><span class="sym sym-truck" aria-hidden="true">🚛</span>Suction trucks</li>
+          <li><span class="sym sym-truck" aria-hidden="true">Truck</span>Suction trucks</li>
         </ul>
-        <div class="legend-layers" role="group" aria-label="Map layers">
-          <label class="layer-toggle"><input type="checkbox" id="toggle-trunks" checked>Trunk pipes</label>
-          <label class="layer-toggle"><input type="checkbox" id="toggle-detail" checked>All gravity pipes (close zoom)</label>
-          <label class="layer-toggle"><input type="checkbox" id="toggle-manholes" checked>Manholes</label>
-        </div>
         <p class="legend-source">Built on open-source <a href="https://github.com/roberto3554/WeatherFall" target="_blank" rel="noopener noreferrer">WeatherFall</a> (MIT)</p>
-      </div>
-    </main>
-  </div>
+      </section>
+    </aside>
+  </main>
 
-  <script src="/static/ops.js"></script>
+  <script type="module" src="/static/ops.js"></script>
 </body>
 </html>
