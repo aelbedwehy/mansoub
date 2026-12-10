@@ -185,9 +185,9 @@ function fmtKm(meters) {
 function fmtCoord(value, isLat) {
   const abs = Math.abs(Number(value));
   const deg = Math.floor(abs);
-  const min = (abs - deg) * 60;
+  const min = Math.round((abs - deg) * 60);
   const hemi = isLat ? (Number(value) >= 0 ? "N" : "S") : Number(value) >= 0 ? "E" : "W";
-  return deg + "°" + min.toFixed(1) + "′" + hemi;
+  return deg + "°" + min + "′" + hemi;
 }
 
 function reducedMotion() {
@@ -390,7 +390,9 @@ export function createWorkbench(container, opts) {
   container.appendChild(margin);
 
   /* ---------- Leaflet map ---------- */
-  const map = L.map(mapEl, { zoomControl: true, zoomSnap: 0.25, attributionControl: false }).setView([30.035, 31.47], 12);
+  /* Leaflet zoom lives bottom-left: top-left belongs to the workbench toolbar. */
+  const map = L.map(mapEl, { zoomControl: false, zoomSnap: 0.25, attributionControl: false }).setView([30.035, 31.47], 12);
+  L.control.zoom({ position: "bottomleft" }).addTo(map);
   const canvasRenderer = L.canvas({ padding: 0.5 });
 
   const layerGroups = {};
@@ -710,7 +712,7 @@ export function createWorkbench(container, opts) {
           opacity: 1,
         }).setContent(String(props.name_en || props.id));
         marker.bindTooltip(label);
-        wbState.labelMarkers.push({ marker, kind: "station", text: String(props.name_en || props.id), critical: false });
+        wbState.labelMarkers.push({ marker, group: "stations", kind: "station", text: String(props.name_en || props.id), critical: false });
       }
     }
 
@@ -738,7 +740,7 @@ export function createWorkbench(container, opts) {
           opacity: 1,
         }).setContent(String(lm.name_en || lm.id));
         marker.bindTooltip(label);
-        wbState.labelMarkers.push({ marker, kind: "landmark", text: String(lm.name_en || lm.id), critical: !!lm.critical });
+        wbState.labelMarkers.push({ marker, group: "landmarks", kind: "landmark", text: String(lm.name_en || lm.id), critical: !!lm.critical });
       }
     }
 
@@ -1213,49 +1215,113 @@ export function createWorkbench(container, opts) {
         /* nothing bound */
       }
     }
-    const keep = [];
+    for (const [, layer] of wbState.catchmentById) {
+      try {
+        layer.unbindTooltip();
+      } catch {
+        /* nothing bound */
+      }
+    }
+    const entries = [];
+    const closeUp = map.getZoom() >= 13;
     if (wbState.labelDensity === "some") {
-      for (const entry of wbState.labelMarkers) {
-        if (entry.kind === "station" || entry.critical) keep.push(entry);
+      for (const item of wbState.labelMarkers) {
+        // Stations always; critical landmarks join at close zoom to avoid
+        // label stacks on the projector view.
+        if (item.kind === "station" || (item.critical && closeUp)) {
+          entries.push({
+            target: item.marker,
+            group: item.group,
+            text: item.text,
+            dir: "top",
+            className: item.kind === "station" ? "mwb-label mwb-label-station" : "mwb-label" + (item.critical ? " mwb-label-fault" : ""),
+            anchor: () => item.marker.getLatLng(),
+          });
+        }
       }
     } else if (wbState.labelDensity === "all") {
-      keep.push(...wbState.labelMarkers);
-    }
-    // Catchment ids at close zoom when "all".
-    if (wbState.labelDensity === "all" && map.getZoom() >= 13) {
-      for (const [id, layer] of wbState.catchmentById) {
-        try {
-          const center = layer.getBounds().getCenter();
-          const tip = L.tooltip({ permanent: true, direction: "center", className: "mwb-label mwb-label-catchment", opacity: 1 }).setContent(id);
-          layer.bindTooltip(tip);
-        } catch {
-          /* geometry oddity */
+      for (const item of wbState.labelMarkers) {
+        entries.push({
+          target: item.marker,
+          group: item.group,
+          text: item.text,
+          dir: "top",
+          className: item.kind === "station" ? "mwb-label mwb-label-station" : "mwb-label" + (item.critical ? " mwb-label-fault" : ""),
+          anchor: () => item.marker.getLatLng(),
+        });
+      }
+      // Catchment ids at close zoom when "all".
+      if (closeUp) {
+        for (const [id, layer] of wbState.catchmentById) {
+          entries.push({
+            target: layer,
+            group: "catchments",
+            text: id,
+            dir: "center",
+            className: "mwb-label mwb-label-catchment",
+            anchor: () => layer.getBounds().getCenter(),
+          });
         }
       }
     }
-    for (const entry of keep) {
+    for (const entry of entries) {
       const tip = L.tooltip({
         permanent: true,
-        direction: "top",
-        offset: L.point(0, -12),
-        className: entry.kind === "station" ? "mwb-label mwb-label-station" : "mwb-label" + (entry.critical ? " mwb-label-fault" : ""),
+        direction: entry.dir,
+        offset: entry.dir === "top" ? L.point(0, -12) : L.point(0, 0),
+        className: entry.className,
         opacity: 1,
       }).setContent(entry.text);
-      entry.marker.bindTooltip(tip);
+      try {
+        entry.target.bindTooltip(tip);
+      } catch {
+        /* geometry oddity */
+      }
     }
-    declutterLabels();
+    wbState.labelEntries = entries;
+    applyLabelCull();
+    scheduleLabelCull();
   }
 
-  function declutterLabels() {
-    if (wbState.labelDensity === "none") return;
-    // Collision-aware: hide lower-priority labels overlapping an kept one.
-    const panes = mapEl.querySelectorAll(".mwb-label");
+  // Geometric collision cull. Label boxes are estimated from the anchor
+  // screen point and the text length — pure map math, no DOM measurement,
+  // so the result cannot depend on paint or animation timing.
+  function labelBoxFor(entry, point) {
+    const w = entry.text.length * 3.4 + 10;
+    if (entry.dir === "center") {
+      return { x0: point.x - w / 2, y0: point.y - 11, x1: point.x + w / 2, y1: point.y + 11 };
+    }
+    return { x0: point.x - w / 2, y0: point.y - 36, x1: point.x + w / 2, y1: point.y - 10 };
+  }
+
+  function applyLabelCull() {
+    const entries = wbState.labelEntries || [];
+    if (wbState.labelDensity === "none" || wbState.destroyed) return;
     const kept = [];
-    panes.forEach((node) => {
-      const rect = node.getBoundingClientRect();
+    for (const entry of entries) {
+      let node = null;
+      try {
+        const tooltip = entry.target.getTooltip ? entry.target.getTooltip() : null;
+        node = tooltip && tooltip.getElement ? tooltip.getElement() : null;
+      } catch {
+        /* no tooltip element */
+      }
+      if (!node) continue;
+      const groupOn = !entry.group || !layerGroups[entry.group] || map.hasLayer(layerGroups[entry.group]);
+      let point = null;
+      try {
+        point = map.latLngToContainerPoint(entry.anchor());
+      } catch {
+        /* anchor unavailable */
+      }
+      if (!groupOn || !point) {
+        node.style.display = "none";
+        continue;
+      }
+      const box = labelBoxFor(entry, point);
       let overlaps = false;
       for (const other of kept) {
-        if (rect.left < other.right && rect.right > other.left && rect.top < other.bottom && rect.bottom > other.top) {
+        if (box.x0 < other.x1 && box.x1 > other.x0 && box.y0 < other.y1 && box.y1 > other.y0) {
           overlaps = true;
           break;
         }
@@ -1264,9 +1330,18 @@ export function createWorkbench(container, opts) {
         node.style.display = "none";
       } else {
         node.style.display = "";
-        kept.push(rect);
+        kept.push({ x0: box.x0 - 3, y0: box.y0 - 3, x1: box.x1 + 3, y1: box.y1 + 1 });
       }
-    });
+    }
+  }
+
+  function scheduleLabelCull() {
+    // The map may still be animating (fitBounds); re-run until it settles.
+    for (const delay of [60, 350, 1000, 2000]) {
+      window.setTimeout(() => {
+        if (!wbState.destroyed) applyLabelCull();
+      }, delay);
+    }
   }
 
   function setLabelDensity(density) {
@@ -1478,6 +1553,16 @@ export function createWorkbench(container, opts) {
   drawerAnchor.appendChild(drawerToggle);
   drawerAnchor.appendChild(panel);
   stage.appendChild(drawerAnchor);
+  // Narrow screens start with the panel collapsed so the sheet stays visible.
+  try {
+    if (window.matchMedia("(max-width: 640px)").matches) {
+      panel.hidden = true;
+      drawerToggle.setAttribute("aria-expanded", "false");
+      drawerChevron.textContent = "▸";
+    }
+  } catch {
+    /* keep the panel open */
+  }
 
   const tabs = el("div", "mwb-tabs");
   tabs.setAttribute("role", "tablist");
@@ -1575,9 +1660,11 @@ export function createWorkbench(container, opts) {
 
   function syncBasemapButtons() {
     const visible = new Set(availableBasemaps());
+    const current = wbState.rawBasemap || wbState.basemap;
     for (const [id, btn] of Object.entries(baseButtons)) {
       btn.hidden = !visible.has(id);
-      btn.setAttribute("aria-pressed", String(wbState.basemap === id || (wbState.rawBasemap === id && resolveBasemap(id) === wbState.basemap)));
+      // Exactly one pressed state: the requested basemap, not the resolved one.
+      btn.setAttribute("aria-pressed", String(current === id));
     }
     baseNote.textContent = isDemoMode()
       ? "Demo mode: offline survey sheet only, zero network requests."
@@ -1995,12 +2082,14 @@ export function createWorkbench(container, opts) {
     const latStep = niceStep(northLat - south, 4);
     for (let lat = Math.ceil(south / latStep) * latStep; lat <= northLat; lat += latStep) {
       const yPct = ((northLat - lat) / Math.max(1e-9, northLat - south)) * 100;
-      for (const ruler of [rulerLeft, rulerRight]) {
-        const tick = el("span", "mwb-tick-y");
-        tick.style.top = yPct.toFixed(2) + "%";
-        tick.appendChild(el("span", null, fmtCoord(lat, true)));
-        ruler.appendChild(tick);
-      }
+      const tick = el("span", "mwb-tick-y");
+      tick.style.top = yPct.toFixed(2) + "%";
+      tick.appendChild(el("span", null, fmtCoord(lat, true)));
+      rulerLeft.appendChild(tick);
+      // Right frame edge carries ticks only; coordinates live on the left.
+      const tickR = el("span", "mwb-tick-y mwb-tick-silent");
+      tickR.style.top = yPct.toFixed(2) + "%";
+      rulerRight.appendChild(tickR);
     }
     // 18% red survey grid overlay.
     gridSvg.replaceChildren();
@@ -2045,7 +2134,7 @@ export function createWorkbench(container, opts) {
   });
   map.on("moveend", () => {
     updateFrame();
-    declutterLabels();
+    applyLabelCull();
   });
   map.on("resize", updateFrame);
 
