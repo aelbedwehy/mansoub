@@ -14,11 +14,11 @@ Three work packages run in parallel on separate branches. Contracts between them
 
 ## B. Frontend: Scenario Lab (branch `feat/lab-frontend`)
 
-- [ ] B1 `GET /lab` route in `backend/main.py` serving `frontend/lab.html`.
-- [ ] B2 `frontend/lab.html|css|js`: layout, hazard builder with Leaflet.draw, hazard cards, presets, Simulate, results painting, legend, results drawer (3).
-- [ ] B3 Council group chat: stream reader, avatars, model chips, typing dots, message animation, tool chips, proposal cards, votes, unverified chip, phase stepper, consensus card, map pulses (3).
-- [ ] B4 Responsive (< 900 px tabs), keyboard, focus, reduced motion, WCAG AA contrast.
-- [ ] B5 Evidence: screenshots at 1440 and 390 px of a finished council session in `verification/evidence/2026-12-10-scenario-lab/`.
+- [x] B1 `GET /lab` route in `backend/main.py` serving `frontend/lab.html`.
+- [x] B2 `frontend/lab.html|css|js`: layout, hazard builder with Leaflet.draw, hazard cards, presets, Simulate, results painting, legend, results drawer (3).
+- [x] B3 Council group chat: stream reader, avatars, model chips, typing dots, message animation, tool chips, proposal cards, votes, unverified chip, phase stepper, consensus card, map pulses (3).
+- [x] B4 Responsive (< 900 px tabs), keyboard, focus, reduced motion, WCAG AA contrast.
+- [x] B5 Evidence: screenshots at 1440 and 390 px of a finished council session in `verification/evidence/2026-12-10-scenario-lab/`.
 
 ## C. English UI (branch `feat/english-ui`)
 

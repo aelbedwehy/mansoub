@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mansoub — Scenario Lab</title>
+  <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/static/vendor/leaflet-draw/leaflet.draw.css">
+  <link rel="stylesheet" href="/static/shared/tokens.css">
+  <link rel="stylesheet" href="/static/shared/shell.css">
+  <link rel="stylesheet" href="/static/shared/map.css">
+  <link rel="stylesheet" href="/static/lab.css">
+  <script src="/static/shared/demo.js"></script>
+  <script src="/static/vendor/leaflet/leaflet.js"></script>
+  <script src="/static/vendor/leaflet-draw/leaflet.draw.js"></script>
+</head>
+<body>
+  <main id="main" class="lab-sheet">
+    <section class="sheet-map" aria-labelledby="sheet-title">
+      <div class="sheet-heading">
+        <h1 id="sheet-title">Lab sheet · New Cairo drainage</h1>
+        <p class="sheet-sub"><span id="sheet-stats">Loading network…</span> · <span id="sheet-scenario">Custom scenario</span></p>
+      </div>
+      <div id="map-mount" class="sheet-map-mount"></div>
+    </section>
+
+    <div class="sheet-margin">
+      <section class="margin-block" aria-labelledby="hazards-heading">
+        <h2 id="hazards-heading" class="margin-title">Hazards <span id="hazard-count" class="margin-count">0 / 12</span></h2>
+
+        <div class="field">
+          <label class="field-label" for="preset-select">Preset scenario</label>
+          <div class="select-wrap">
+            <select id="preset-select" class="select">
+              <option value="">Load a preset…</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="tool-grid" role="group" aria-label="Draw hazard on map">
+          <button type="button" class="tool-btn" data-tool="rain-circle" aria-pressed="false">Rain cell</button>
+          <button type="button" class="tool-btn" data-tool="rain-polygon" aria-pressed="false">Rain area</button>
+          <button type="button" class="tool-btn" data-tool="outage-circle" aria-pressed="false">Outage zone</button>
+          <button type="button" class="tool-btn" data-tool="outage-polygon" aria-pressed="false">Outage area</button>
+          <button type="button" class="tool-btn tool-btn--wide" data-tool="station-fault" aria-pressed="false">Station fault (pick on map)</button>
+        </div>
+        <p id="draw-hint" class="draw-hint" role="status" hidden></p>
+
+        <ol id="hazard-list" class="hazard-list"></ol>
+        <p id="hazard-empty" class="margin-note">Draw rain, outage or station-fault hazards on the sheet, or load a preset.</p>
+
+        <details class="params">
+          <summary>Model parameters <span class="chip chip-assumed">Assumed</span></summary>
+          <div class="params-grid">
+            <div class="field">
+              <label class="field-label" for="param-runoff">Runoff coeff (C) <output id="param-runoff-val" for="param-runoff">0.50</output></label>
+              <input id="param-runoff" type="range" min="0.10" max="0.95" step="0.05" value="0.50">
+            </div>
+            <div class="field">
+              <label class="field-label" for="param-baseflow">Base flow fraction <output id="param-baseflow-val" for="param-baseflow">0.40</output></label>
+              <input id="param-baseflow" type="range" min="0" max="1" step="0.05" value="0.40">
+            </div>
+            <div class="field">
+              <label class="field-label" for="param-ponding">Ponding fraction <output id="param-ponding-val" for="param-ponding">0.030</output></label>
+              <input id="param-ponding" type="range" min="0.005" max="0.200" step="0.005" value="0.030">
+            </div>
+          </div>
+        </details>
+
+        <p id="lab-error" class="form-error" role="alert" hidden></p>
+        <p id="demo-note" class="demo-note" hidden></p>
+        <div class="run-actions">
+          <button type="button" id="simulate-btn" class="btn btn-ghost" disabled>Simulate</button>
+          <button type="button" id="council-btn" class="btn btn-ink" disabled>Convene council</button>
+        </div>
+      </section>
+
+      <section class="margin-block" aria-labelledby="council-heading">
+        <h2 id="council-heading" class="margin-title">Council <span id="council-mode" class="margin-count">Idle</span></h2>
+        <ol id="phase-stepper" class="phase-stepper" aria-label="Council phases">
+          <li class="step" data-phase="brief"><span class="step-mark" aria-hidden="true"></span><span>Brief</span></li>
+          <li class="step" data-phase="propose"><span class="step-mark" aria-hidden="true"></span><span>Propose</span></li>
+          <li class="step" data-phase="challenge"><span class="step-mark" aria-hidden="true"></span><span>Challenge</span></li>
+          <li class="step" data-phase="vote"><span class="step-mark" aria-hidden="true"></span><span>Vote</span></li>
+          <li class="step" data-phase="consensus"><span class="step-mark" aria-hidden="true"></span><span>Consensus</span></li>
+        </ol>
+        <div id="council-feed" class="council-feed" role="log" aria-live="polite" aria-label="Council conversation" tabindex="0">
+          <p id="council-empty" class="margin-note">Five specialists review the scenario: Hydrologist, Network Engineer, Field Ops Lead, Risk Auditor and Incident Commander run engine tools, challenge assumptions and vote.</p>
+        </div>
+        <p id="typing-line" class="typing-line" aria-live="polite" hidden></p>
+      </section>
+
+      <section id="consensus-block" class="stamp" aria-label="Council consensus prediction" hidden></section>
+
+      <section id="results-block" class="margin-block" aria-labelledby="results-heading" hidden>
+        <h2 id="results-heading" class="margin-title">Results <span id="results-kpis" class="margin-count"></span></h2>
+        <h3 class="margin-sub">Lift stations</h3>
+        <div id="stations-table-wrap" class="table-wrap"></div>
+        <h3 class="margin-sub">Flooded catchments</h3>
+        <div id="catchments-table-wrap" class="table-wrap"></div>
+        <div id="critical-wrap" hidden>
+          <h3 class="margin-sub">Critical sites at risk</h3>
+          <ul id="critical-sites-list" class="plain-list"></ul>
+        </div>
+        <h3 class="margin-sub">Model assumptions</h3>
+        <ul id="assumptions-list" class="plain-list"></ul>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="/static/lab.js"></script>
+</body>
+</html>
