@@ -15,7 +15,7 @@ All six parts run in parallel against the contracts in `design.md`. Each part ow
 - [ ] Owns B1, B6 (map), B7, F9, F20–F23, F29, F30, F47, and the map side of F3, F4 and F6.
 
 ## P3. Ops Room (branch `polish/ops`; Claude Opus)
-- [ ] Rebuild `frontend/ops.*` on the shell:
+- [x] Rebuild `frontend/ops.*` on the shell:
   - margin in story order: Reports, Trace, Stamp, Plan;
   - each trace step shows tool → input → result → rule check, built from the replay response's trace;
   - replay choreography per F7: reasoning first, then water;
@@ -26,7 +26,7 @@ All six parts run in parallel against the contracts in `design.md`. Each part ow
   - mode-badge copy (F25);
   - sources labelled (F6);
   - the Lab link (F51).
-- [ ] Owns F6–F8, F11 (ops), F17, F25, F37–F40, F46, F50, F51, and the ops side of F2.
+- [x] Owns F6–F8, F11 (ops), F17, F25, F37–F40, F46, F50, F51, and the ops side of F2.
 
 ## P4. Scenario Lab + model API (branch `polish/lab`; Claude Opus)
 - [ ] Backend: add `GET /api/v1/lab/model` and the `trucks_available` input per design §6, with tests.
