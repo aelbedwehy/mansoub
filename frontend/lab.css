@@ -678,3 +678,10 @@ html[data-motion="reduced"] .typing-line .dots::after {
     max-height: 52vh;
   }
 }
+
+/* Desktop: the sheet fills the viewport; the margin column scrolls on its own. */
+@media (min-width: 901px) {
+  .lab-sheet {
+    height: calc(100vh - var(--header-height, 64px));
+  }
+}
