@@ -486,3 +486,6 @@
   .plate-marker { min-width: 5.4rem; max-width: 8rem; }
   .plate-marker-name { font-size: var(--text-caption); }
 }
+
+/* .btn and other display rules would otherwise override the hidden attribute */
+.rx-sheet [hidden] { display: none !important; }
