@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mansoub — Map Workbench (dev page, not linked)</title>
+  <link id="leaflet-css" rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/static/shared/map.css">
+  <style>
+    html, body { margin: 0; padding: 0; min-height: 100%; }
+    body {
+      background: #F2EEE3;
+      color: #111;
+      font-family: Archivo, "Helvetica Neue", Arial, sans-serif;
+      padding: 16px;
+      box-sizing: border-box;
+    }
+    .mwb-dev-head { max-width: 1180px; margin: 0 auto 12px; }
+    .mwb-dev-head h1 { font-size: 22px; margin: 0 0 4px; }
+    .mwb-dev-head p { font-size: 13px; color: #4A443A; margin: 0 0 10px; }
+    .mwb-dev-controls {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      border: 1.5px solid #111; background: #FBF9F3; padding: 8px 10px; margin-bottom: 12px;
+      max-width: 1180px; margin-left: auto; margin-right: auto;
+    }
+    .mwb-dev-controls button {
+      appearance: none; padding: 6px 10px; border: 1.5px solid #111; border-radius: 0;
+      background: #111; color: #FBF9F3; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .mwb-dev-controls button.mwb-ghost { background: #FBF9F3; color: #111; }
+    .mwb-dev-controls button:focus-visible { outline: 2px solid #2E6FB0; outline-offset: 2px; }
+    #mwb-select-log {
+      font-size: 12px; color: #4A443A; flex: 1 1 220px; margin: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    #mwb-dev-mount { max-width: 1180px; margin: 0 auto; height: 640px; }
+    #mwb-dev-mount .mwb-root { height: 640px; }
+    #mwb-dev-error { max-width: 1180px; margin: 0 auto 12px; color: #C3302A; font-size: 13px; }
+    @media (max-width: 640px) {
+      #mwb-dev-mount, #mwb-dev-mount .mwb-root { height: 480px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="mwb-dev-head">
+    <h1>Map Workbench — dev page</h1>
+    <p>Unlinked review page for the Survey Sheet map workbench. Uses the real network
+      (<code>/api/v1/network</code>, lazy <code>/api/v1/network/detail</code>). Query params:
+      <code>?basemap=offline-relief</code>, <code>?colorBy=elevation</code>, <code>?demo=1</code>.</p>
+  </div>
+  <p id="mwb-dev-error" role="alert" hidden></p>
+  <div class="mwb-dev-controls" role="toolbar" aria-label="Workbench exercise controls">
+    <button type="button" id="mwb-fake-flood">Load fake flood result</button>
+    <button type="button" id="mwb-clear-flood" class="mwb-ghost">Clear flood</button>
+    <button type="button" id="mwb-sample-reports" class="mwb-ghost">Add sample reports</button>
+    <button type="button" id="mwb-sample-hazards" class="mwb-ghost">Add sample hazards</button>
+    <button type="button" id="mwb-pulse" class="mwb-ghost">Pulse City Center</button>
+    <p id="mwb-select-log" aria-live="polite">select: —</p>
+  </div>
+  <div id="mwb-dev-mount"></div>
+
+  <script>
+    // Part 2 vendors Leaflet; this dev page falls back to unpkg only until then.
+    (function () {
+      function loadScript(src, onload) {
+        var s = document.createElement("script");
+        s.src = src;
+        s.onload = onload;
+        s.onerror = function () { onload(new Error("load failed: " + src)); };
+        document.head.appendChild(s);
+      }
+      function boot() {
+        if (window.L) { window.dispatchEvent(new Event("mwb:leaflet-ready")); return; }
+        loadScript("https://unpkg.com/leaflet@1.9.4/dist/leaflet.js", function () {
+          window.dispatchEvent(new Event("mwb:leaflet-ready"));
+        });
+      }
+      // Vendor first, unpkg fallback — both dev-only.
+      loadScript("/static/vendor/leaflet/leaflet.js", function (err) {
+        if (err || !window.L) {
+          var link = document.getElementById("leaflet-css");
+          if (link) link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+          boot();
+        } else {
+          window.dispatchEvent(new Event("mwb:leaflet-ready"));
+        }
+      });
+    })();
+  </script>
+  <script type="module">
+    import { settings } from "/static/shared/settings.js";
+    import { createWorkbench } from "/static/shared/map.js";
+
+    const errBox = document.getElementById("mwb-dev-error");
+    const selectLog = document.getElementById("mwb-select-log");
+
+    function fail(msg) {
+      errBox.textContent = msg;
+      errBox.hidden = false;
+    }
+
+    window.addEventListener("mwb:leaflet-ready", init, { once: true });
+    // If Leaflet was already cached/loaded, boot without waiting.
+    if (window.L) init();
+
+    let booted = false;
+    async function init() {
+      if (booted) return;
+      if (!window.L) return; // wait for the real ready event
+      booted = true;
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("basemap")) settings.set("map.basemap", params.get("basemap"));
+        if (params.get("colorBy")) settings.set("map.colorBy", params.get("colorBy"));
+
+        const [network, stats] = await Promise.all([
+          fetch("/api/v1/network").then((r) => { if (!r.ok) throw new Error("network " + r.status); return r.json(); }),
+          fetch("/static/basemap/catchment_stats.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+        ]);
+
+        const mount = document.getElementById("mwb-dev-mount");
+        const wb = createWorkbench(mount, { page: "ops", network });
+        window.__mwb = wb;
+
+        wb.on("select", (sel) => {
+          selectLog.textContent = "select: " + sel.kind + " " + sel.id;
+        });
+
+        const catchmentIds = (network.catchments && network.catchments.features || []).map((f) => f.properties && f.properties.id).filter(Boolean);
+        const stationIds = (network.stations && network.stations.features || []).map((f) => f.properties && f.properties.id).filter(Boolean);
+        const means = Object.values(stats || {}).map((s) => Number(s.elev_mean_m)).filter(Number.isFinite);
+        const lo = means.length ? Math.min(...means) : 200;
+        const hi = means.length ? Math.max(...means) : 350;
+
+        function fakeFlood() {
+          const depthByCatchment = {};
+          const rainByCatchment = {};
+          catchmentIds.forEach((id, i) => {
+            // Banded depths so every colour band appears.
+            depthByCatchment[id] = [0.08, 0.22, 0.45, 0.8][i % 4];
+            rainByCatchment[id] = [5, 18, 34, 62][i % 4];
+          });
+          const loadByStation = {};
+          stationIds.forEach((id, i) => {
+            loadByStation[id] = [0.45, 0.78, 0.96][i % 3];
+          });
+          // Elevation colouring reads the basemap stats; record the range used.
+          return { depthByCatchment, loadByStation, rainByCatchment, elevRange: [lo, hi] };
+        }
+
+        document.getElementById("mwb-fake-flood").addEventListener("click", () => wb.setFlood(fakeFlood()));
+        document.getElementById("mwb-clear-flood").addEventListener("click", () => wb.setFlood(null));
+        document.getElementById("mwb-sample-reports").addEventListener("click", () => {
+          wb.setReports([
+            { id: "R-1", text: "Water up to the tires near Concord Plaza", lat: 30.0249, lon: 31.4827, severity: "tire", provenance: "sourced", source: "https://www.youm7.com/" },
+            { id: "R-2", text: "Knee-deep in front of AUC gate", lat: 30.0195, lon: 31.5005, severity: "knee", provenance: "calibrated", source: "https://www.youm7.com/" },
+            { id: "R-3", text: "Ankle water in El Banafseg", lat: 30.0397, lon: 31.4876, severity: "ankle", provenance: "derived" },
+          ]);
+        });
+        document.getElementById("mwb-sample-hazards").addEventListener("click", () => {
+          wb.setHazards([
+            { id: "HZ-RAIN-1", lat: 30.03, lon: 31.478, radius_m: 900, label: "Rain cell 45 mm/h" },
+            { id: "HZ-FAULT-1", lat: 30.033, lon: 31.46, radius_m: 500, label: "Station fault" },
+          ]);
+        });
+        document.getElementById("mwb-pulse").addEventListener("click", () => {
+          wb.pulse({ catchments: catchmentIds.slice(0, 3), stations: ["LS-CITY-CENTER"] }, 2400);
+        });
+
+        // Auto-load the fake result when asked (screenshots): ?flood=1.
+        if (params.get("flood") === "1") wb.setFlood(fakeFlood());
+      } catch (err) {
+        fail("Could not boot the workbench: " + (err && err.message ? err.message : err));
+      }
+    }
+  </script>
+</body>
+</html>
