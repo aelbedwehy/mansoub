@@ -4,13 +4,13 @@ Three work packages run in parallel on separate branches. Contracts between them
 
 ## A. Backend: engine + council + API (branch `feat/lab-backend`)
 
-- [ ] A1 `backend/mansoub/scenario.py`: input models + validation (1.1), `simulate()`, `sensitivity()`, presets (1.4).
-- [ ] A2 `backend/tests/test_scenario.py`: every scenario in `specs/scenario-lab/spec.md` (engine parts), determinism, monotonicity, validation errors. Run against the fixture network and against `MANSOUB_DATA_DIR=data/new_cairo`.
-- [ ] A3 `backend/mansoub/llm.py`: add `chat_with(...)` (2.4). `chat()` and its cache keys unchanged; prove it with a test that the key of a fixed call is unchanged.
-- [ ] A4 `backend/mansoub/council.py`: agents, protocol, tools, number guard, scripted turns, llm turns with per-turn fallback; a generator that yields events.
-- [ ] A5 `backend/tests/test_council.py`: scripted session reaches consensus on `dec2-replay`; consensus equals engine; bounds; number guard; llm mode with a mocked `chat_with` (success, one HTTP 500, invalid JSON).
-- [ ] A6 `backend/mansoub/lab_api.py`: `/api/v1/lab/presets`, `/api/v1/lab/simulate`, `/api/v1/lab/council` (NDJSON `StreamingResponse`), shared `main.limiter`; register in `backend/main.py`. API tests.
-- [ ] A7 `.env.example`: `COUNCIL_API_KEY`, `COUNCIL_BASE_URL`, `COUNCIL_MODELS`, `COUNCIL_PACE_MS`, `COUNCIL_TIMEOUT_S` with comments; no values.
+- [x] A1 `backend/mansoub/scenario.py`: input models + validation (1.1), `simulate()`, `sensitivity()`, presets (1.4).
+- [x] A2 `backend/tests/test_scenario.py`: every scenario in `specs/scenario-lab/spec.md` (engine parts), determinism, monotonicity, validation errors. Run against the fixture network and against `MANSOUB_DATA_DIR=data/new_cairo`.
+- [x] A3 `backend/mansoub/llm.py`: add `chat_with(...)` (2.4). `chat()` and its cache keys unchanged; prove it with a test that the key of a fixed call is unchanged.
+- [x] A4 `backend/mansoub/council.py`: agents, protocol, tools, number guard, scripted turns, llm turns with per-turn fallback; a generator that yields events.
+- [x] A5 `backend/tests/test_council.py`: scripted session reaches consensus on `dec2-replay`; consensus equals engine; bounds; number guard; llm mode with a mocked `chat_with` (success, one HTTP 500, invalid JSON).
+- [x] A6 `backend/mansoub/lab_api.py`: `/api/v1/lab/presets`, `/api/v1/lab/simulate`, `/api/v1/lab/council` (NDJSON `StreamingResponse`), shared `main.limiter`; register in `backend/main.py`. API tests.
+- [x] A7 `.env.example`: `COUNCIL_API_KEY`, `COUNCIL_BASE_URL`, `COUNCIL_MODELS`, `COUNCIL_PACE_MS`, `COUNCIL_TIMEOUT_S` with comments; no values.
 
 ## B. Frontend: Scenario Lab (branch `feat/lab-frontend`)
 

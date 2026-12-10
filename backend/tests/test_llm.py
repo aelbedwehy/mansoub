@@ -5,7 +5,7 @@ import os
 import httpx
 import pytest
 from mansoub import llm
-from mansoub.llm import LLMUnavailable, chat
+from mansoub.llm import LLMUnavailable, chat, chat_with
 
 FIXTURE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "new_cairo")
 
@@ -139,3 +139,84 @@ def test_replay_mode_counts_as_configured_without_key(monkeypatch):
     assert llm.llm_configured()
     monkeypatch.delenv("LLM_MODEL")
     assert not llm.llm_configured()
+
+
+def test_pinned_cache_keys_unchanged():
+    """Cache keys computed prior to adding chat_with must stay byte-identical."""
+    fixed_msgs = [{"role": "user", "content": "hello world"}]
+    fixed_tools = [{"type": "function", "function": {"name": "foo"}}]
+    assert llm._cache_key("gpt-test", fixed_msgs, None, False) == (
+        "5e7ba56632b7bf8b2bc4962aca573fc9378c3c8c963a45bd3392ee3ce7d16b63"
+    )
+    assert llm._cache_key("gpt-test", fixed_msgs, fixed_tools, True) == (
+        "96ca4070d2d6d0d3e9a7b5120bf8b9a7afad34e01791f9928621eb02a2ff22bc"
+    )
+
+
+def test_chat_with_sends_custom_headers_and_never_logs_key(monkeypatch, capsys):
+    seen = {}
+
+    def _check(request):
+        seen["url"] = str(request.url)
+        seen["auth"] = request.headers["authorization"]
+        seen["session"] = request.headers.get("x-opencode-session")
+        seen["body"] = request.content.decode("utf-8")
+        return httpx.Response(200, json=RESPONSE)
+
+    _install(monkeypatch, _check)
+    result = chat_with(
+        base_url="https://opencode.ai/inference/go/openai/v1",
+        api_key="  secret-council-key  ",
+        model="qwen3.8-flash",
+        messages=MESSAGES,
+        json_mode=True,
+        headers={"x-opencode-session": "mansoub-council-c-1234567890ab"},
+    )
+    assert result == RESPONSE
+    assert seen["url"] == "https://opencode.ai/inference/go/openai/v1/chat/completions"
+    assert seen["auth"] == "Bearer secret-council-key"
+    assert seen["session"] == "mansoub-council-c-1234567890ab"
+    assert '"response_format":{"type":"json_object"}' in seen["body"].replace(" ", "")
+    assert "secret-council-key" not in capsys.readouterr().out
+
+
+def test_chat_with_headers_do_not_enter_cache_key(monkeypatch, tmp_path):
+    monkeypatch.setattr(llm, "CACHE_DIR", str(tmp_path))
+    monkeypatch.setenv("LLM_CACHE_MODE", "record")
+    _install(monkeypatch, _ok)
+    assert (
+        chat_with(
+            base_url="https://example.test/v1",
+            api_key="k-secret",
+            model="kimi-k3",
+            messages=MESSAGES,
+            json_mode=True,
+            headers={"x-opencode-session": "mansoub-council-c-aaaaaaaaaaaa"},
+        )
+        == RESPONSE
+    )
+
+    monkeypatch.setenv("LLM_CACHE_MODE", "replay")
+
+    def _boom(request):
+        raise AssertionError("network used in replay mode")
+
+    _install(monkeypatch, _boom)
+    assert (
+        chat_with(
+            base_url="https://example.test/v1",
+            api_key="",
+            model="kimi-k3",
+            messages=MESSAGES,
+            json_mode=True,
+            headers={"x-opencode-session": "mansoub-council-c-bbbbbbbbbbbb"},
+        )
+        == RESPONSE
+    )
+
+
+def test_chat_with_missing_key_raises_without_network(monkeypatch):
+    _install(monkeypatch, lambda request: (_ for _ in ()).throw(AssertionError("network used")))
+    with pytest.raises(LLMUnavailable):
+        chat_with(base_url="https://example.test/v1", api_key="", model="kimi-k3", messages=MESSAGES)
+
