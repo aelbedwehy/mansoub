@@ -1,0 +1,199 @@
+/* Mansoub cover sheet: the Survey Sheet "title page" for `/`.
+ * Layout, title block, legend, margin, buttons and chips come from
+ * shared/shell.css; this file only holds the baked catchment figure and the
+ * cover's margin entries. Scoped to body[data-page="home"].
+ */
+
+/* ── Figure plate ──────────────────────────────────────────────────────── */
+
+body[data-page="home"] .cover-figure-wrap {
+  display: flex;
+}
+
+body[data-page="home"] .cover-figure {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+}
+
+body[data-page="home"] .fig-grid {
+  stroke: rgba(195, 48, 42, 0.28);
+  stroke-width: 1;
+}
+
+/* SVG user units: the 640-wide figure renders at ~1.4x (1440) to ~1.9x (1920). */
+body[data-page="home"] .fig-coord {
+  font-family: var(--font-cond);
+  font-size: 8.5px;
+  font-weight: var(--weight-medium);
+  fill: var(--color-fault-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+body[data-page="home"] .fig-catchment {
+  fill: none;
+  stroke: var(--color-contour-ink);
+  stroke-width: 1;
+}
+
+body[data-page="home"] .fig-catchment.is-city {
+  fill: rgba(156, 195, 230, 0.55);
+  stroke: var(--color-water-deep);
+  stroke-width: 1.5;
+}
+
+body[data-page="home"] .fig-station {
+  fill: var(--color-ink);
+}
+
+body[data-page="home"] .fig-fault rect {
+  fill: var(--color-fault);
+}
+
+body[data-page="home"] .fig-fault circle {
+  fill: none;
+  stroke: var(--color-fault);
+  stroke-width: 1.5;
+}
+
+body[data-page="home"] .fig-fault-label {
+  font-family: var(--font-semi);
+  font-size: 10px;
+  font-weight: var(--weight-semibold);
+  fill: var(--color-fault-ink);
+  paint-order: stroke;
+  stroke: var(--color-paper);
+  stroke-width: 3px;
+}
+
+body[data-page="home"] .fig-plant-off path {
+  fill: var(--color-ink);
+}
+
+body[data-page="home"] .fig-plant-off text {
+  font-family: var(--font-ui);
+  font-size: 9px;
+  font-weight: var(--weight-medium);
+  fill: var(--color-ink-muted);
+}
+
+/* ── Plate legend keys ─────────────────────────────────────────────────── */
+
+body[data-page="home"] .cover-scale,
+body[data-page="home"] .cover-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+body[data-page="home"] .cover-scale-bar {
+  display: inline-block;
+  width: 122px;
+  height: 6px;
+  border: var(--rule-base) solid var(--color-ink);
+  border-top: 0;
+}
+
+body[data-page="home"] .cover-key {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+}
+
+body[data-page="home"] .cover-key-catchment {
+  border: var(--rule-base) solid var(--color-contour-ink);
+}
+
+body[data-page="home"] .cover-key-city {
+  background: rgba(156, 195, 230, 0.55);
+  border: var(--rule-base) solid var(--color-water-deep);
+}
+
+body[data-page="home"] .cover-key-fault {
+  background: var(--color-fault);
+}
+
+body[data-page="home"] .cover-legend-source {
+  flex-basis: 100%;
+}
+
+/* ── Margin: entries and provenance ────────────────────────────────────── */
+
+body[data-page="home"] .cover-entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+body[data-page="home"] .cover-entry {
+  padding: var(--space-4) 0;
+  border-top: var(--rule-thin) solid var(--color-rule-soft);
+}
+
+body[data-page="home"] .cover-entry:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+body[data-page="home"] .cover-entry-title {
+  margin: 0;
+  font-family: var(--font-semi);
+  font-size: 1.375rem;
+  font-weight: var(--weight-semibold);
+  line-height: 1.2;
+}
+
+body[data-page="home"] .cover-entry-title .cross-link {
+  font: inherit;
+}
+
+body[data-page="home"] .cover-entry-promise {
+  margin: var(--space-1) 0 0;
+  max-width: var(--measure-prose);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
+
+body[data-page="home"] .cover-number {
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+body[data-page="home"] .cover-honesty-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+body[data-page="home"] .cover-honesty-list li {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-3);
+  font-size: var(--text-caption);
+  line-height: var(--leading-compact);
+}
+
+body[data-page="home"] .cover-honesty-list .chip {
+  justify-self: start;
+}
+
+/* Cross-page link: one style on every sheet (Ops, Lab, RESILYX use the same values). */
+body[data-page="home"] .cross-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
+}
+
+body[data-page="home"] .cross-link:hover {
+  color: var(--color-water-deep);
+}

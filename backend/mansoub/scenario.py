@@ -4,7 +4,7 @@ Pure and deterministic: reads only the cached network bundle and manifest from
 ``data.data_dir()``, precomputes projected catchment geometries and topological
 station order once per data directory, and returns identical JSON for identical
 inputs. Every model coefficient is reported in ``assumptions`` with provenance
-``assumed``.
+(``assumed``, ``calibrated`` to 2 Dec, or ``sourced``).
 """
 
 from __future__ import annotations
@@ -39,6 +39,7 @@ DEFAULT_STATION_CAPACITY_LPS = 400.0
 DEPTH_CAP_CM = 120.0
 FLOOD_THRESHOLD_CM = 3.0
 TRUCK_CAPACITY_M3 = 30.0
+SOURCED_TRUCKS = 25  # Youm7, 2 Dec 2026 (same rule as dispatch.plan)
 DEFAULT_FAULT_ONLY_DURATION_MIN = 60.0
 
 DEPTH_CLASSES = ("dry", "ankle", "tire", "knee", "car_seat")
@@ -126,6 +127,8 @@ class ScenarioInput(BaseModel):
     name: str | None = Field(default=None, max_length=80)
     hazards: list[Hazard] = Field(min_length=1, max_length=12)
     params: ScenarioParams = Field(default_factory=ScenarioParams)
+    # None keeps the TRUCKS_AVAILABLE env default (dispatch.trucks_available_default).
+    trucks_available: int | None = Field(default=None, ge=0, le=200)
 
     @field_validator("params", mode="before")
     @classmethod
@@ -477,9 +480,14 @@ def _depth_class(depth_cm: float) -> str:
     return "car_seat"
 
 
+def scenario_json(scenario: ScenarioInput) -> dict[str, Any]:
+    """JSON dump that omits an unset ``trucks_available`` so older hashes and LLM caches stay valid."""
+    return scenario.model_dump(mode="json", exclude={"trucks_available"} if scenario.trucks_available is None else None)
+
+
 def _canonical_hash(scenario: ScenarioInput) -> str:
     canonical = json.dumps(
-        scenario.model_dump(mode="json"),
+        scenario_json(scenario),
         sort_keys=True,
         separators=(",", ":"),
         ensure_ascii=False,
@@ -511,6 +519,79 @@ def _select_root_cause(
 def _format_duration(duration_min: float) -> int | float:
     rounded = round(duration_min, 1)
     return int(rounded) if rounded == int(rounded) else rounded
+
+
+def _assumptions(params: ScenarioParams, trucks_cap: int, idx: _NetworkIndex) -> list[dict[str, Any]]:
+    """Every model coefficient with provenance; shared by ``simulate`` and ``model_description``."""
+    assumptions: list[dict[str, Any]] = [
+        {
+            "name": "runoff_c",
+            "value": params.runoff_c,
+            "provenance": "assumed",
+            "note": "Rational-method urban runoff coefficient C",
+        },
+        {
+            "name": "base_flow_fraction",
+            "value": params.base_flow_fraction,
+            "provenance": "assumed",
+            "note": "Dry-weather sanitary flow as a fraction of local station capacity (combined system)",
+        },
+        {
+            "name": "ponding_fraction",
+            "value": params.ponding_fraction,
+            "provenance": "calibrated",
+            "note": "Fraction of catchment area (street low points/intersections) where sewer surcharge ponds; calibrated with inlet_capture to the 2 Dec replay",
+        },
+        {
+            "name": "inlet_capture",
+            "value": params.inlet_capture,
+            "provenance": "calibrated",
+            "note": INLET_CAPTURE_NOTE,
+        },
+        {
+            "name": "depth_cap_cm",
+            "value": DEPTH_CAP_CM,
+            "provenance": "assumed",
+            "note": "Upper cap on predicted street ponding depth (cm)",
+        },
+        {
+            "name": "flood_threshold_cm",
+            "value": FLOOD_THRESHOLD_CM,
+            "provenance": "assumed",
+            "note": "Minimum ponding depth (cm) counted as ankle-deep flooding",
+        },
+        {
+            "name": "truck_capacity_m3",
+            "value": TRUCK_CAPACITY_M3,
+            "provenance": "assumed",
+            "note": "Assumed suction-truck removal capacity per shift (m3)",
+        },
+        {
+            "name": "trucks_available",
+            "value": trucks_cap,
+            "provenance": "sourced" if trucks_cap == SOURCED_TRUCKS else "assumed",
+            "note": "Suction-truck fleet cap; 25 is the Youm7-reported fleet (TRUCKS_AVAILABLE or scenario input)",
+        },
+    ]
+    if idx.has_cascading_stations:
+        assumptions.append(
+            {
+                "name": "cascading_station_capacity",
+                "value": "cumulative_upstream_plus_local",
+                "provenance": "assumed",
+                "note": "Cascading stations sum upstream + local manifest station_capacity_lps to match force-main sizing",
+            }
+        )
+    if idx.used_default_capacities:
+        assumptions.append(
+            {
+                "name": "default_pump_capacity_lps",
+                "value": DEFAULT_PUMP_CAPACITY_LPS,
+                "provenance": "assumed",
+                "note": "Fallback capacity per pump (L/s) when manifest.json omits station_capacity_lps",
+            }
+        )
+    return assumptions
 
 
 # ─── Public API (design sections 1.2–1.4) ────────────────────────────────
@@ -748,7 +829,7 @@ def simulate(
         )
 
     # 7. Suction truck allocation (depth class desc, then overflow desc, then id).
-    trucks_cap = trucks_available_default()
+    trucks_cap = model.trucks_available if model.trucks_available is not None else trucks_available_default()
     flooded_for_trucks = [
         (c["id"], c["depth_class"], catchment_overflow_raw[c["id"]])
         for c in catchments_out
@@ -771,74 +852,7 @@ def simulate(
     flooded_count = sum(1 for c in catchments_out if c["depth_class"] != "dry")
     root_cause = _select_root_cause(stations_raw_out, impaired_ids, idx)
 
-    assumptions: list[dict[str, Any]] = [
-        {
-            "name": "runoff_c",
-            "value": params.runoff_c,
-            "provenance": "assumed",
-            "note": "Rational-method urban runoff coefficient C",
-        },
-        {
-            "name": "base_flow_fraction",
-            "value": params.base_flow_fraction,
-            "provenance": "assumed",
-            "note": "Dry-weather sanitary flow as a fraction of local station capacity (combined system)",
-        },
-        {
-            "name": "ponding_fraction",
-            "value": params.ponding_fraction,
-            "provenance": "assumed",
-            "note": "Fraction of catchment area (street low points/intersections) where sewer surcharge ponds",
-        },
-        {
-            "name": "inlet_capture",
-            "value": params.inlet_capture,
-            "provenance": "assumed",
-            "note": INLET_CAPTURE_NOTE,
-        },
-        {
-            "name": "depth_cap_cm",
-            "value": DEPTH_CAP_CM,
-            "provenance": "assumed",
-            "note": "Upper cap on predicted street ponding depth (cm)",
-        },
-        {
-            "name": "flood_threshold_cm",
-            "value": FLOOD_THRESHOLD_CM,
-            "provenance": "assumed",
-            "note": "Minimum ponding depth (cm) counted as ankle-deep flooding",
-        },
-        {
-            "name": "truck_capacity_m3",
-            "value": TRUCK_CAPACITY_M3,
-            "provenance": "assumed",
-            "note": "Assumed suction-truck removal capacity per shift (m3)",
-        },
-        {
-            "name": "trucks_available",
-            "value": trucks_cap,
-            "provenance": "assumed",
-            "note": "Fleet cap from TRUCKS_AVAILABLE (default 25)",
-        },
-    ]
-    if idx.has_cascading_stations:
-        assumptions.append(
-            {
-                "name": "cascading_station_capacity",
-                "value": "cumulative_upstream_plus_local",
-                "provenance": "assumed",
-                "note": "Cascading stations sum upstream + local manifest station_capacity_lps to match force-main sizing",
-            }
-        )
-    if idx.used_default_capacities:
-        assumptions.append(
-            {
-                "name": "default_pump_capacity_lps",
-                "value": DEFAULT_PUMP_CAPACITY_LPS,
-                "provenance": "assumed",
-                "note": "Fallback capacity per pump (L/s) when manifest.json omits station_capacity_lps",
-            }
-        )
+    assumptions = _assumptions(params, trucks_cap, idx)
 
     stations_list = [stations_raw_out[sid] for sid in sorted(stations_raw_out)]
 
@@ -868,14 +882,7 @@ def sensitivity(scenario: ScenarioInput | dict[str, Any], param: str, value: flo
     model = scenario if isinstance(scenario, ScenarioInput) else ScenarioInput.model_validate(scenario)
     updated_params = model.params.model_dump()
     updated_params[param] = value
-    override = ScenarioInput.model_validate(
-        {
-            "name": model.name,
-            "hazards": [h.model_dump(mode="json") for h in model.hazards],
-            "params": updated_params,
-        }
-    )
-    return simulate(override)
+    return simulate(ScenarioInput.model_validate({**scenario_json(model), "params": updated_params}))
 
 
 def min_fix(scenario: ScenarioInput | dict[str, Any]) -> dict[str, Any]:
@@ -963,6 +970,71 @@ def min_fix(scenario: ScenarioInput | dict[str, Any]) -> dict[str, Any]:
         "fixes": fixes,
         "blocking_stations": [],
         "verified": verified,
+    }
+
+
+# Labels and slider scale for the Lab's parameter panel; bounds, defaults and
+# provenance come from ScenarioParams and _assumptions.
+PARAM_UI: dict[str, tuple[str, str]] = {
+    "runoff_c": ("Share of rain that becomes runoff", "linear"),
+    "base_flow_fraction": ("Dry-weather sewage, share of station capacity", "linear"),
+    "ponding_fraction": ("Share of district area where water ponds", "log"),
+    "inlet_capture": ("Share of runoff entering the sewer", "log"),
+}
+MODEL_CONSTANTS = ("flood_threshold_cm", "truck_capacity_m3")
+
+
+def _field_bounds(field: Any) -> tuple[float | None, float | None]:
+    lo = hi = None
+    for meta in field.metadata:
+        lo = getattr(meta, "ge", lo)
+        hi = getattr(meta, "le", hi)
+    return lo, hi
+
+
+def model_description() -> dict[str, Any]:
+    """Defaults, bounds and provenance for the Lab panel (ui-polish design section 6)."""
+    idx = _network_index()
+    trucks_default = trucks_available_default()
+    by_name = {a["name"]: a for a in _assumptions(ScenarioParams(), trucks_default, idx)}
+    params = []
+    for name, field in ScenarioParams.model_fields.items():
+        lo, hi = _field_bounds(field)
+        label, scale = PARAM_UI[name]
+        params.append(
+            {
+                "name": name,
+                "label": label,
+                "default": field.default,
+                "min": lo,
+                "max": hi,
+                "scale": scale,
+                "provenance": by_name[name]["provenance"],
+                "note": by_name[name]["note"],
+            }
+        )
+    lo, hi = _field_bounds(ScenarioInput.model_fields["trucks_available"])
+    return {
+        "params": params,
+        "stations": [
+            {
+                "id": st.id,
+                "name_en": st.name_en,
+                "capacity_lps": st.local_capacity_lps,
+                "provenance": "assumed" if idx.used_default_capacities else "derived",
+            }
+            for st in sorted(idx.stations_topo, key=lambda st: st.id)
+        ],
+        "trucks_available": {
+            "default": trucks_default,
+            "min": lo,
+            "max": hi,
+            "provenance": by_name["trucks_available"]["provenance"],
+            "note": by_name["trucks_available"]["note"],
+        },
+        "constants": [
+            {k: by_name[name][k] for k in ("name", "value", "provenance", "note")} for name in MODEL_CONSTANTS
+        ],
     }
 
 

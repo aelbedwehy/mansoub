@@ -1,4 +1,4 @@
-"""Scenario Lab & Agent Council router: presets, simulate, council stream (design sections 1–2).
+"""Scenario Lab & Agent Council router: presets, model, simulate, council stream (design sections 1–2).
 
 Reuses the shared ``main.limiter`` (no second Limiter instance). ``main.py``
 imports ``lab_router`` after its ``limiter`` definition so the import resolves
@@ -23,10 +23,10 @@ except ImportError:  # top-level ``main`` module (uvicorn main:app from backend/
 
 try:
     from .council import run_council
-    from .scenario import ScenarioInput, get_presets, simulate
+    from .scenario import ScenarioInput, get_presets, model_description, simulate
 except ImportError:  # running with backend/mansoub/ itself on sys.path
     from council import run_council
-    from scenario import ScenarioInput, get_presets, simulate
+    from scenario import ScenarioInput, get_presets, model_description, simulate
 
 lab_router = APIRouter()
 
@@ -40,8 +40,15 @@ async def lab_presets(request: Request) -> dict[str, Any]:
     return {"presets": await asyncio.to_thread(get_presets)}
 
 
+@lab_router.get("/api/v1/lab/model")
+@limiter.limit("60/minute")
+async def lab_model(request: Request) -> dict[str, Any]:
+    """Parameter defaults, bounds and provenance for the Lab panel (ui-polish design section 6)."""
+    return await asyncio.to_thread(model_description)
+
+
 @lab_router.post("/api/v1/lab/simulate")
-@limiter.limit("30/minute")
+@limiter.limit("120/minute")  # the Lab auto-simulates 300 ms after each edit; the engine runs in ms
 async def lab_simulate(request: Request, payload: ScenarioInput) -> dict[str, Any]:
     """Run the deterministic multi-hazard flood engine only (design section 1)."""
     return await asyncio.to_thread(simulate, payload)

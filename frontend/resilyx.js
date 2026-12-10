@@ -54,9 +54,9 @@ const PLAN_REASONS = {
 
 const form = document.getElementById("scenario-form");
 const inputs = document.getElementById("scenario-fields");
+const runButton = document.getElementById("run-button");
 const selector = document.getElementById("scenario-select");
 const statusLine = document.getElementById("run-status");
-const marginStatus = document.getElementById("margin-run-status");
 const errorLine = document.getElementById("run-error");
 const retry = document.getElementById("reload-scenarios");
 const gridSvg = document.getElementById("plate-grid");
@@ -95,6 +95,12 @@ function number(value) {
   return typeof value === "number" && Number.isFinite(value) ? numberFormat.format(value) : MISSING;
 }
 
+/* Plain integers (seed, minutes, counts): never group with separators (F41). */
+function count(value) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return MISSING;
+  return Number.isInteger(value) ? String(value) : numberFormat.format(value);
+}
+
 function label(value, labels) {
   return labels[value] ?? labels[String(value).toLowerCase()] ?? value ?? MISSING;
 }
@@ -123,7 +129,12 @@ function showError(message) {
 
 function setStatus(message) {
   statusLine.textContent = message;
-  marginStatus.textContent = message;
+}
+
+function setBusy(busy) {
+  inputs.disabled = busy;
+  runButton.disabled = busy;
+  runButton.setAttribute("aria-busy", String(busy));
 }
 
 async function api(path, options) {
@@ -235,7 +246,7 @@ function renderScenario() {
   ]);
   metadata(document.getElementById("scenario-title-meta"), [
     ["Region", scenario.region], ["Dataset", scenario.dataset_version],
-    ["Facilities", number(scenario.assets?.length)],
+    ["Facilities", count(scenario.assets?.length)],
   ]);
   markerButtons = new Map(scenario.assets.map((asset) => {
     const button = node("button", undefined, "plate-marker");
@@ -244,11 +255,15 @@ function renderScenario() {
     button.dataset.sector = asset.sector;
     button.style.setProperty("--x", `${asset.position.x}%`);
     button.style.setProperty("--y", `${asset.position.y}%`);
-    const band = node("span", undefined, "plate-marker-band");
-    band.setAttribute("aria-hidden", "true");
-    const body = node("span", undefined, "plate-marker-body");
-    body.append(node("span", assetName(asset.id), "plate-marker-name"), node("span", label(asset.sector, SECTORS), "plate-marker-state"));
-    button.append(band, body);
+    const sectorLabel = label(asset.sector, SECTORS);
+    const parts = [
+      node("span", assetName(asset.id), "plate-marker-name"),
+      node("span", sectorLabel, "plate-marker-state"),
+    ];
+    if (assetName(asset.id).toLowerCase() !== sectorLabel.toLowerCase()) {
+      parts.push(node("span", sectorLabel, "plate-marker-tag"));
+    }
+    button.append(...parts);
     button.setAttribute("aria-label", `${assetName(asset.id)}, ${label(asset.sector, SECTORS)}`);
     button.addEventListener("click", () => {
       assetId = asset.id;
@@ -264,7 +279,7 @@ function renderScenario() {
 }
 
 async function loadScenarios() {
-  inputs.disabled = true;
+  setBusy(true);
   retry.hidden = true;
   showError();
   setStatus("Loading scenario…");
@@ -273,8 +288,11 @@ async function loadScenarios() {
     if (!scenarios.length) throw new Error("No scenarios are currently available.");
     selector.replaceChildren(...scenarios.map((entry) => new Option(scenarioName(entry), entry.scenario_id)));
     renderScenario();
-    inputs.disabled = false;
+    setBusy(false);
   } catch {
+    setBusy(false);
+    inputs.disabled = true;
+    runButton.disabled = true;
     setStatus("");
     showError("Could not load scenario data. Please try again.");
     retry.hidden = false;
@@ -291,16 +309,18 @@ function refreshMap() {
     if (!event.dependency_id && !event.cause_event_id && event.state === "OFFLINE") direct.add(event.asset_id);
   }
   for (const [id, button] of markerButtons) {
+    const asset = selectedAsset(id);
     const state = run ? states.get(id) ?? "ONLINE" : "";
     button.dataset.state = state;
     button.dataset.direct = String(direct.has(id));
-    const stateLabel = state ? label(state, STATES) : label(selectedAsset(id).sector, SECTORS);
-    button.lastElementChild.lastElementChild.textContent = stateLabel;
+    const stateLabel = state ? label(state, STATES) : label(asset.sector, SECTORS);
+    button.querySelector(".plate-marker-state").textContent = stateLabel;
+    button.setAttribute("aria-label", `${assetName(id)}, ${stateLabel}`);
     button.setAttribute("aria-pressed", String(id === assetId));
   }
-  document.getElementById("minute-label").textContent = number(minute);
-  document.getElementById("map-time").textContent = run ? `Minute ${number(minute)}` : "Before run";
-  slider.setAttribute("aria-valuetext", `Minute ${number(minute)}`);
+  document.getElementById("minute-label").textContent = count(minute);
+  document.getElementById("map-time").textContent = run ? `Minute ${count(minute)}` : "Before run";
+  slider.setAttribute("aria-valuetext", `Minute ${count(minute)}`);
   renderInspector(states.get(assetId));
   drawEdges();
 }
@@ -318,7 +338,7 @@ function renderInspector(state) {
   const pairs = [
     ["Sector", label(asset.sector, SECTORS)],
     ["State", run ? label(state ?? "ONLINE", STATES) : "Before run"],
-    ["Reference backup (min)", number(asset.backup_minutes)],
+    ["Reference backup (min)", count(asset.backup_minutes)],
     ["Modeled impact weight", number(asset.impact_weight)],
     ["Data source", sourceText(asset.source)],
   ];
@@ -327,7 +347,9 @@ function renderInspector(state) {
     dt.textContent = title;
     const dd = document.createElement("dd");
     dd.textContent = value ?? MISSING;
-    details.append(dt, dd);
+    const pair = document.createElement("div");
+    pair.append(dt, dd);
+    details.append(pair);
   }
   const incoming = scenario.dependencies.filter((edge) => edge.consumer_id === asset.id);
   const outgoing = scenario.dependencies.filter((edge) => edge.supplier_id === asset.id);
@@ -378,17 +400,20 @@ function renderTrace() {
   const eventsById = new Map(events.map((event) => [event.id, event]));
   timelineList.replaceChildren(...events.map((event) => {
     const row = node("li");
+    row.className = "margin-entry rx-event";
     row.dataset.eventId = event.id;
-    const time = node("button", `Min ${number(event.minute)}`, "rx-entry-minute");
+    const time = node("button", `Min ${count(event.minute)}`, "rx-entry-minute");
     time.type = "button";
     time.setAttribute("aria-label", `${time.textContent} · ${assetName(event.asset_id)} · ${eventTitle(event)}`);
     time.addEventListener("click", () => setMoment(event));
-    const body = node("div", undefined, "rx-entry-body");
-    const head = node("p");
-    head.append(node("strong", assetName(event.asset_id)), ` · ${label(event.previous_state, STATES)} → ${label(event.state, STATES)}`);
+    const content = node("div", undefined, "margin-content");
+    const head = node("div", undefined, "margin-head");
+    const name = node("strong", assetName(event.asset_id));
+    const transition = node("span", `${label(event.previous_state, STATES)} → ${label(event.state, STATES)}`, "margin-meta");
+    head.append(name, transition);
     const facts = node("p", `${eventTitle(event)} · ${label(event.data_class, DATA_CLASSES)}`, "rx-entry-detail");
     if (event.backup_minutes !== null && event.backup_minutes !== undefined) {
-      facts.append(` · ${number(event.backup_minutes)} min backup`);
+      facts.append(` · ${count(event.backup_minutes)} min backup`);
     }
     const dependency = scenario.dependencies.find((edge) => edge.id === event.dependency_id);
     if (dependency) facts.append(` · ${label(dependency.service, SECTORS)} from ${assetName(dependency.supplier_id)}`);
@@ -399,8 +424,8 @@ function renderTrace() {
       link.addEventListener("click", () => revealEvent(cause));
       facts.append(link);
     }
-    body.append(head, facts);
-    row.append(time, body);
+    content.append(head, facts);
+    row.append(time, content);
     return row;
   }));
   document.getElementById("map-controls").hidden = !run;
@@ -418,16 +443,26 @@ function renderAgents() {
   empty.hidden = agents.length > 0;
   empty.textContent = run ? "No agent review entries were recorded for this run." : "Run the simulation to view the review log.";
   agentList.replaceChildren(...agents.map((event) => {
-    const row = node("li");
-    const head = node("p");
-    head.append(node("strong", label(event.role, ROLE_NAMES), "rx-agent-role"), ` · ${label(event.phase, PHASE_NAMES)}`);
-    const summary = node("p", event.summary ?? "");
-    const attribution = [label(event.source, SOURCE_MODES), event.strategy_id].filter(Boolean).join(" · ");
-    const source = node("p", attribution, "rx-entry-detail");
-    if (event.evidence_ids?.length) {
-      source.append(" · Evidence ", ...event.evidence_ids.map(evidenceControl));
+    const row = node("li", undefined, "margin-entry");
+    const monogram = node("span", label(event.role, ROLE_NAMES).charAt(0), "margin-monogram");
+    monogram.setAttribute("aria-hidden", "true");
+    const content = node("div", undefined, "margin-content");
+    const head = node("div", undefined, "margin-head");
+    head.append(
+      node("span", label(event.role, ROLE_NAMES), "margin-role"),
+      node("span", `${label(event.phase, PHASE_NAMES)} · ${label(event.source, SOURCE_MODES)}`, "margin-meta"),
+    );
+    const summary = node("p", event.summary ?? "", "margin-body");
+    if (event.strategy_id) {
+      summary.append(node("span", ` · ${event.strategy_id}`, "margin-meta"));
     }
-    row.append(head, summary, source);
+    content.append(head, summary);
+    if (event.evidence_ids?.length) {
+      const source = node("p", undefined, "margin-meta");
+      source.append("Evidence ", ...event.evidence_ids.map(evidenceControl));
+      content.append(source);
+    }
+    row.append(monogram, content);
     return row;
   }));
 }
@@ -457,6 +492,48 @@ function evidenceControl(id) {
   return button;
 }
 
+/* Strategy rows shown in the comparison. Scripted-mode rows (LLM calls,
+ * tokens, planning time) are intentionally absent: the page states
+ * "Scripted policies · no LLM calls in this exercise" instead (F42). */
+function planRows() {
+  const metric = (key) => (plan) => number(plan.metrics?.[key]);
+  const heldOut = (key) => (plan) => number(plan.held_out_metrics?.[key]);
+  const status = (plan) => (plan.status === "FEASIBLE" ? "Feasible" : "No feasible plan");
+  const rows = [
+    ["Feasibility", status],
+    ["Impact-weighted outage minutes (objective)", metric("weighted_downtime")],
+    ["Mean sample outage", metric("mean_downtime")],
+    ["Worst-decile sample outage", metric("worst_decile_downtime")],
+    ["Held-out mean outage", heldOut("mean_downtime")],
+    ["Held-out worst-decile outage", heldOut("worst_decile_downtime")],
+    ["Services restored", (plan) => count(plan.metrics?.restored_count)],
+    ["Services offline at end", (plan) => count(plan.metrics?.offline_count)],
+    ["Cost (model credits)", (plan) => count(plan.metrics?.cost)],
+    ["Crew utilization (min)", (plan) => count(plan.metrics?.crew_minutes)],
+    ["Constraint violations", (plan) => (Array.isArray(plan.violations) ? count(plan.violations.length) : MISSING)],
+  ];
+  return rows;
+}
+
+/* B2–B4 collapse: when they tie on every displayed outcome, show one column (F42). */
+function tieColumns(plans) {
+  const rows = planRows();
+  const byStrategy = new Map(plans.map((plan) => [plan.strategy, plan]));
+  const group = ["B2", "B3", "B4"].map((key) => byStrategy.get(key));
+  const comparable = (plan) => rows.map(([, read]) => read(plan)).join(" ‖ ");
+  if (group.every(Boolean) && group.map(comparable).every((text) => text === comparable(group[0]))) {
+    const merged = { key: "B2–B4", header: "B2–B4 · tie on every outcome", members: group };
+    return plans.flatMap((plan) => {
+      if (plan.strategy === "B2") return [merged];
+      if (plan.strategy === "B3" || plan.strategy === "B4") return [];
+      return [{ key: plan.strategy, header: `${plan.strategy} · ${label(plan.strategy, PLAN_NAMES)}`, members: [plan] }];
+    });
+  }
+  return plans.map((plan) => ({
+    key: plan.strategy, header: `${plan.strategy} · ${label(plan.strategy, PLAN_NAMES)}`, members: [plan],
+  }));
+}
+
 function renderPlans() {
   const plans = run?.strategies ?? [];
   const chosen = run?.selection;
@@ -472,61 +549,52 @@ function renderPlans() {
   table.replaceChildren();
   if (!chosen) return;
   const feasible = chosen.status === "FEASIBLE" && selected?.status === "FEASIBLE" && chosen.feasibility?.feasible === true;
-  panel.dataset.feasible = String(feasible);
-  const stamp = node("div", undefined, "rx-stamp");
+  const stamp = node("div", undefined, feasible ? "stamp stamp--ok" : "stamp stamp--fault");
   stamp.dataset.feasible = String(feasible);
+  stamp.dataset.stamped = "true";
   stamp.append(
-    node("p", feasible ? `Selected schedule · stamped` : "No feasible schedule", "rx-stamp-title"),
-    node("p", feasible ? `${selected.strategy} · ${label(selected.strategy, PLAN_NAMES)}` : chosen.reason ?? chosen.status, "rx-stamp-key"),
-    node("p", feasible ? chosen.reason ?? chosen.status : `Status ${chosen.status}`),
-    node("p", `Weighted downtime without recovery: ${number(run.baseline_metrics.weighted_downtime)}; services offline at horizon end: ${number(run.baseline_metrics.offline_count)}.`),
+    node("p", feasible ? "Selected schedule" : "No feasible schedule", "section-label"),
+    node("p", feasible ? `${selected.strategy} · ${label(selected.strategy, PLAN_NAMES)}` : chosen.reason ?? chosen.status, "stamp__headline"),
+    node("p", feasible ? chosen.reason ?? chosen.status : `Status ${chosen.status}`, "stamp__detail"),
+    node("p", `Weighted downtime without recovery: ${number(run.baseline_metrics.weighted_downtime)} · services offline at horizon end: ${count(run.baseline_metrics.offline_count)}`, "stamp__foot"),
   );
   panel.replaceChildren(stamp);
+  const columns = tieColumns(plans);
+  const isSelected = (column) => column.members.includes(selected);
   const head = node("thead");
   const headRow = node("tr");
   const measure = node("th", "Metric");
   measure.scope = "col";
   headRow.append(measure);
-  for (const plan of plans) {
+  for (const column of columns) {
     const header = node("th");
     header.scope = "col";
-    header.dataset.selected = String(plan === selected);
-    header.append(node("span", `${plan.strategy} · ${label(plan.strategy, PLAN_NAMES)}`));
+    header.dataset.selected = String(isSelected(column));
+    header.append(node("span", column.header));
     headRow.append(header);
   }
   head.append(headRow);
   const body = node("tbody");
-  const metric = (key) => (plan) => number(plan.metrics?.[key]);
-  const status = (plan) => (plan.status === "FEASIBLE" ? "Feasible" : "No feasible plan");
-  const rows = [
-    ["Feasibility", status],
-    ["Impact-weighted outage minutes (objective)", metric("weighted_downtime")],
-    ["Mean sample outage", metric("mean_downtime")],
-    ["Worst-decile sample outage", metric("worst_decile_downtime")],
-    ["Held-out mean outage", (plan) => number(plan.held_out_metrics?.mean_downtime)],
-    ["Held-out worst-decile outage", (plan) => number(plan.held_out_metrics?.worst_decile_downtime)],
-    ["Services restored", metric("restored_count")],
-    ["Services offline at end", metric("offline_count")],
-    ["Cost (model credits)", metric("cost")],
-    ["Crew utilization (min)", metric("crew_minutes")],
-    ["Constraint violations", (plan) => (Array.isArray(plan.violations) ? number(plan.violations.length) : MISSING)],
-    ["Planning time (ms)", (plan) => number(plan.planning_ms)],
-    ["LLM calls", (plan) => number(plan.llm_calls)],
-    ["LLM tokens", (plan) => number(plan.llm_tokens)],
-  ];
-  if (plans.some((plan) => Number.isFinite(plan.estimated_api_cost))) {
-    rows.push(["Estimated LLM cost", (plan) => number(plan.estimated_api_cost)]);
-  }
-  if (plans.some((plan) => plan.reasons?.length)) {
-    rows.push(["Infeasibility reason", (plan) => plan.reasons?.map((reason) => label(reason, PLAN_REASONS)).join(", ") || "—"]);
-  }
-  for (const [heading, read] of rows) {
+  for (const [heading, read] of planRows()) {
     const row = node("tr");
     const titleCell = node("th", heading);
     titleCell.scope = "row";
-    row.append(titleCell, ...plans.map((plan) => {
-      const cell = node("td", read(plan));
-      cell.dataset.selected = String(plan === selected);
+    row.append(titleCell, ...columns.map((column) => {
+      const cell = node("td", read(column.members[0]));
+      cell.dataset.selected = String(isSelected(column));
+      return cell;
+    }));
+    body.append(row);
+  }
+  if (plans.some((plan) => plan.reasons?.length)) {
+    const row = node("tr");
+    const titleCell = node("th", "Infeasibility reason");
+    titleCell.scope = "row";
+    row.append(titleCell, ...columns.map((column) => {
+      const reasons = column.members.flatMap((plan) => plan.reasons ?? []).map((reason) => label(reason, PLAN_REASONS));
+      const unique = [...new Set(reasons)];
+      const cell = node("td", unique.join(", ") || "—");
+      cell.dataset.selected = String(isSelected(column));
       return cell;
     }));
     body.append(row);
@@ -537,7 +605,7 @@ function renderPlans() {
     actions.append(...selected.plan.assignments.map((assignment) => {
       const from = assignment.repair_starts_minute ?? assignment.start_minute;
       const crews = assignment.crew_ids.map((id) => node("span", id));
-      const action = node("li", `${assetName(assignment.asset_id ?? assignment.action_id)} · repair from minute ${number(from)} to ${number(assignment.finish_minute)} · crews `);
+      const action = node("li", `${assetName(assignment.asset_id ?? assignment.action_id)} · repair from minute ${count(from)} to ${count(assignment.finish_minute)} · crews `);
       crews.forEach((crew, index) => action.append(index ? ", " : "", crew));
       return action;
     }));
@@ -555,7 +623,7 @@ function renderProvenance() {
     ["Dataset checksum", run?.dataset_sha256 ?? scenario.dataset_sha256],
   ];
   if (manifest) {
-    rows.push(["Seed", number(run.seed)], ["Code revision", manifest.code_commit ?? manifest.git_commit],
+    rows.push(["Seed", count(run.seed)], ["Code revision", manifest.code_commit ?? manifest.git_commit],
       ["Run timestamp", manifest.generated_at ?? manifest.timestamp ?? manifest.created_at],
       ["Engine version", manifest.engine_version], ["Simulation version", manifest.simulation_version],
       ["Review mode", label(manifest.llm_mode, SOURCE_MODES)]);
@@ -595,21 +663,21 @@ async function submit(event) {
     crews: Number(values.get("crews")),
     backup_profile: values.get("backup_profile"),
   };
-  inputs.disabled = true;
+  setBusy(true);
   showError();
-  setStatus("Running service simulation and comparing plans…");
+  setStatus("Simulating service disruption and comparing schedules…");
   try {
     run = await api("/runs", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request),
     });
     renderRun();
-    setStatus(`Run completed · ${number(run.timeline.length)} events without recovery plan.`);
+    setStatus(`Run completed · ${count(run.timeline.length)} events without recovery plan.`);
   } catch (error) {
     setStatus(run ? "Displayed results are from the last completed run." : "");
     showError(error instanceof TypeError ? "Could not reach the server. Please try again." : error.message);
   } finally {
-    inputs.disabled = false;
-    document.getElementById("run-button").focus();
+    setBusy(false);
+    runButton.focus();
   }
 }
 
@@ -632,7 +700,8 @@ function exportRun(kind) {
   else if (kind === "agents") {
     const lines = run.agent_events.map((event) => JSON.stringify({ run_id, ...event })).join("\n");
     download(`agent_events-${run_id}.jsonl`, `${lines}\n`, "application/x-ndjson");
-  } else if (kind === "plans") artifact("plan_comparison", { input: run.input, strategies: run.strategies, selection: run.selection });
+  }
+  else if (kind === "plans") artifact("plan_comparison", { input: run.input, strategies: run.strategies, selection: run.selection });
   else if (kind === "provenance") artifact("provenance_report", { manifest: run.manifest, scenario });
   else if (kind === "report") {
     const lines = run.strategies.map((plan) => `- ${plan.strategy} — ${plan.status}`);
@@ -648,7 +717,6 @@ function exportRun(kind) {
 selector.addEventListener("change", renderScenario);
 retry.addEventListener("click", loadScenarios);
 form.addEventListener("submit", submit);
-document.getElementById("margin-run-button").addEventListener("click", () => form.requestSubmit());
 form.addEventListener("change", () => {
   if (run) setStatus("Displayed results are from the last completed run. Run simulation to apply changes.");
 });
@@ -666,6 +734,6 @@ new ResizeObserver(() => drawEdges()).observe(markers);
 loadScenarios();
 if (new URLSearchParams(window.location.search).get("autorun") === "1") {
   const _poll = window.setInterval(() => {
-    if (selector.options.length && !run) { window.clearInterval(_poll); form.requestSubmit(); }
+    if (selector.options.length && !run && !runButton.disabled) { window.clearInterval(_poll); runButton.click(); }
   }, 100);
 }

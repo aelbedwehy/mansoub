@@ -33,7 +33,7 @@ def test_presets_validate_and_simulate(network_dir):
         assert result["stations"]
         assert result["catchments"]
         assert result["landmarks"]
-        assert all(a["provenance"] == "assumed" for a in result["assumptions"])
+        assert {a["provenance"] for a in result["assumptions"]} <= {"assumed", "calibrated", "sourced"}
         if network_dir == "fixture":
             assert any(a["name"] == "default_pump_capacity_lps" for a in result["assumptions"])
         else:

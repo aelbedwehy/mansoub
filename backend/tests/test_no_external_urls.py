@@ -29,9 +29,6 @@ URL_RE = re.compile(r"https?://[^\s\"'<>)\]]+")
 # full hit so query strings and tile templates stay readable.
 ALLOWLIST: list[tuple[str, str, str]] = [
     # --- Page asset loads, Parts 4-6 switch these to frontend/vendor. ---
-    ("frontend/ops.html", "fonts.googleapis.com", "TODO(part4-6): page still loads Google Fonts; switch to vendor fonts"),
-    ("frontend/ops.html", "fonts.gstatic.com", "TODO(part4-6): page still loads Google Fonts; switch to vendor fonts"),
-    ("frontend/ops.html", "unpkg.com/leaflet", "TODO(part4-6): page still loads Leaflet from CDN; switch to frontend/vendor"),
     ("frontend/index.html", "fonts.googleapis.com", "TODO(part4-6): legacy cascade page still loads Google Fonts"),
     ("frontend/index.html", "fonts.gstatic.com", "TODO(part4-6): legacy cascade page still loads Google Fonts"),
     ("frontend/index.html", "unpkg.com/leaflet", "TODO(part4-6): legacy cascade page still loads Leaflet from CDN"),
@@ -42,7 +39,6 @@ ALLOWLIST: list[tuple[str, str, str]] = [
     ("frontend/login.html", "fonts.googleapis.com", "TODO(part4-6): login page still loads Google Fonts"),
     ("frontend/login.html", "fonts.gstatic.com", "TODO(part4-6): login page still loads Google Fonts"),
     # --- Page tile layers, Parts 4-6 rebuild pages on shared/map.js. ---
-    ("frontend/ops.js", "tile.openstreetmap.org", "TODO(part4-6): ops page tile layer; Part 3/4 moves basemaps into shared/map.js"),
     # --- Legacy Miami cascade prototype (not a demo page; Part 3 owns basemaps). ---
     ("frontend/app.js", "basemaps.cartocdn.com", "legacy cascade page basemap; out of demo scope, Part 3 owns basemaps"),
     ("frontend/app.js", "server.arcgisonline.com", "legacy cascade page basemap; out of demo scope, Part 3 owns basemaps"),
@@ -52,14 +48,19 @@ ALLOWLIST: list[tuple[str, str, str]] = [
     ("frontend/admin.js", "server.arcgisonline.com", "admin console basemap; not a demo page"),
     ("frontend/admin.js", "carto.com/attributions", "admin console attribution link, not a fetched asset"),
     ("frontend/admin.js", "overpass-api.de", "admin console OSM import fallback; admin-only, requires network by design"),
+    # --- Unlinked dev page for the map workbench (not served to judges). ---
+    ("frontend/map-workbench.html", "unpkg.com/leaflet", "dev-only fallback when vendor Leaflet is missing; never hit when vendor exists"),
+    ("frontend/map-workbench.html", "www.youm7.com", "source attribution href in sample data, not a fetched asset"),
+    # --- XML namespaces are identifiers, never fetched. ---
+    ("frontend/resilyx.js", "www.w3.org/2000/svg", "SVG namespace URI for createElementNS, not a request"),
     # --- Attribution / project links: href text, never fetched as assets. ---
     ("frontend/ops.html", "github.com/roberto3554/WeatherFall", "attribution href, not a fetched asset"),
-    ("frontend/resilyx.html", "github.com/roberto3554/WeatherFall", "attribution href, not a fetched asset"),
-    ("frontend/ops.js", "www.openstreetmap.org/copyright", "tile attribution link text, not a fetched asset"),
     ("frontend/app.js", "www.openstreetmap.org/copyright", "tile attribution link text, not a fetched asset"),
     ("frontend/admin.js", "www.openstreetmap.org/copyright", "tile attribution link text, not a fetched asset"),
     # --- Inline-SVG namespace identifiers: XML names, never fetched. ---
     ("frontend/app.js", "www.w3.org/2000/svg", "SVG namespace identifier in inline markup, never fetched"),
+    ("frontend/shared/shell.js", "www.w3.org/2000/svg", "SVG namespace for createElementNS, never fetched"),
+    ("frontend/shared/shell.css", "www.w3.org/2000/svg", "xmlns inside inline data: URI chevrons, never fetched"),
     ("frontend/vendor/leaflet/leaflet.js", "www.w3.org/2000/svg", "SVG namespace identifier, never fetched"),
     ("frontend/vendor/leaflet-draw/images/spritesheet.svg", "www.w3.org/2000/svg", "SVG namespace identifier, never fetched"),
     ("frontend/vendor/leaflet-draw/images/spritesheet.svg", "www.w3.org/1999/xlink", "SVG namespace identifier, never fetched"),

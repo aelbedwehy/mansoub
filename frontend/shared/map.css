@@ -16,13 +16,18 @@
   --mwb-blue-4: var(--depth-car-seat, #1D4E85);
   --mwb-fault: var(--fault, #C3302A);
   --mwb-fault-dark: var(--fault-dark, #8E1F1B);
+  --mwb-flood-outline: var(--flood-outline, #163A63);
   --mwb-ok: var(--ok, #6E9B4F);
   --mwb-amber: var(--warn, #C9822B);
   --mwb-rule: 1.5px;
   --mwb-motion: var(--duration-fast, 180ms);
   --mwb-ease: var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
-  --mwb-font: var(--font-sans, "Archivo", "Helvetica Neue", Arial, sans-serif);
-  --mwb-font-condensed: var(--font-condensed, "Archivo Narrow", "Archivo", "Helvetica Neue", Arial, sans-serif);
+  --mwb-font: var(--font-sans, "Barlow", "Helvetica Neue", Arial, sans-serif);
+  --mwb-font-condensed: var(--font-condensed, "Barlow Condensed", "Barlow", "Helvetica Neue", Arial, sans-serif);
+  --mwb-font-semi: var(--font-semi, "Barlow Semi Condensed", "Archivo Narrow", "Archivo", "Helvetica Neue", Arial, sans-serif);
+  --mwb-font-ar: var(--font-ar, "Noto Naskh Arabic", "Amiri", serif);
+  --mwb-text-grid: var(--text-grid, 0.75rem);
+  --mwb-tap: var(--tap, 44px);
 
   position: relative;
   display: flex;
@@ -39,6 +44,12 @@
   box-sizing: border-box;
   overflow: hidden;
   user-select: none;
+}
+
+/* Mounted straight on a .sheet-plate (which has side gutters), width:100% would
+   overflow by the gutter; let the block fill its margin box instead. */
+.sheet-plate.mwb-root {
+  width: auto;
 }
 
 .mwb-root *,
@@ -104,7 +115,8 @@
   overflow: hidden;
   background: var(--mwb-ground);
   font-family: var(--mwb-font-condensed);
-  font-size: 10px;
+  /* Grid coordinates: --text-grid, 12 px minimum at every width (B7). */
+  font-size: max(var(--mwb-text-grid), 12px);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--mwb-fault-dark);
@@ -656,7 +668,7 @@
 
 .mwb-layer-hint {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--mwb-ink-muted);
 }
@@ -837,7 +849,7 @@
 
 .mwb-view-mini {
   padding: 3px 6px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 /* ---------- Bottom Sheet Margin (scale bar, north arrow, legend, attribution) ---------- */
@@ -899,7 +911,7 @@
   display: flex;
   justify-content: space-between;
   font-family: var(--mwb-font-condensed);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--mwb-ink);
   line-height: 1;
@@ -916,7 +928,7 @@
 
 .mwb-margin-attr {
   margin-left: auto;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--mwb-ink-muted);
   white-space: nowrap;
 }
@@ -967,6 +979,22 @@
   outline: 3px solid var(--mwb-fault);
   outline-offset: 2px;
   animation: mwb-pulse-ring 600ms var(--mwb-ease) infinite alternate;
+}
+
+.mwb-station-sq.is-highlighted,
+.mwb-station-plant.is-highlighted {
+  outline: 3px solid var(--mwb-fault);
+  outline-offset: 3px;
+}
+
+/* Fault station: a 28 px red square with a ring (F9). */
+.mwb-station-sq.is-fault,
+.mwb-station-plant.is-fault {
+  width: 28px;
+  height: 28px;
+  background: var(--mwb-fault);
+  border: 2px solid var(--mwb-surface);
+  box-shadow: 0 0 0 2px var(--mwb-fault), 0 0 0 5px var(--mwb-surface), 0 0 0 7px var(--mwb-fault-dark);
 }
 
 @keyframes mwb-pulse-ring {
@@ -1023,6 +1051,14 @@
   background: var(--mwb-amber);
 }
 
+/* Suction-truck staging dot (Ops paints the badges; the map holds the slot). */
+.mwb-truck-dot {
+  width: 14px;
+  height: 14px;
+  background: var(--mwb-surface);
+  border: 2.5px solid var(--mwb-ink);
+}
+
 .mwb-hazard-fault {
   width: 22px;
   height: 22px;
@@ -1045,21 +1081,77 @@
   border: 1px solid var(--mwb-contour);
   color: var(--mwb-ink);
   font-family: var(--mwb-font-condensed);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
 }
 
+/* Station labels: --font-semi 600 at 14 px on a paper halo, no box. */
 .mwb-label-station {
-  border-color: var(--mwb-ink);
-  background: var(--mwb-surface);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mwb-ink);
+  font-family: var(--mwb-font-semi);
+  font-size: 14px;
+  font-weight: 600;
+  text-shadow:
+    -1px -1px 0 var(--mwb-surface),
+    1px -1px 0 var(--mwb-surface),
+    -1px 1px 0 var(--mwb-surface),
+    1px 1px 0 var(--mwb-surface),
+    0 -2px 0 var(--mwb-surface),
+    0 2px 0 var(--mwb-surface),
+    -2px 0 0 var(--mwb-surface),
+    2px 0 0 var(--mwb-surface);
+}
+
+.mwb-label-ar {
+  font-family: var(--mwb-font-ar);
+}
+
+/* Landmark labels: 13 px muted ink, never red (F9). */
+.mwb-label-landmark {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mwb-ink-muted);
+  font-family: var(--mwb-font);
+  font-size: 13px;
+  font-weight: 500;
+  text-shadow:
+    -1px -1px 0 var(--mwb-surface),
+    1px -1px 0 var(--mwb-surface),
+    -1px 1px 0 var(--mwb-surface),
+    1px 1px 0 var(--mwb-surface);
 }
 
 .mwb-label-fault {
   background: var(--mwb-fault);
   border-color: var(--mwb-fault);
   color: var(--mwb-surface);
+}
+
+/* The fault-station label: fault red, 14 px semibold on the halo scale. */
+.mwb-label-fault-station {
+  font-family: var(--mwb-font-semi);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.mwb-label-report {
+  background: rgba(251, 249, 243, 0.92);
+  border-color: var(--mwb-contour);
+  color: var(--mwb-ink);
+  font-size: 12px;
+}
+
+.mwb-label-truck {
+  background: var(--mwb-surface);
+  border-color: var(--mwb-ink);
+  color: var(--mwb-ink);
+  font-size: 12px;
 }
 
 .mwb-label-catchment {
@@ -1080,6 +1172,24 @@
 .mwb-root .leaflet-container {
   background: var(--mwb-ground);
   font-family: var(--mwb-font);
+}
+
+/* Tooltips at 14 px (B7). */
+.mwb-root .leaflet-tooltip {
+  font-size: 14px;
+}
+
+.mwb-root .leaflet-tooltip.mwb-label-station,
+.mwb-root .leaflet-tooltip.mwb-label-landmark {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+
+.mwb-root .leaflet-tooltip.mwb-label-station::before,
+.mwb-root .leaflet-tooltip.mwb-label-landmark::before {
+  display: none;
 }
 
 .mwb-root .leaflet-control-zoom {
@@ -1175,7 +1285,7 @@
   padding: 1px 6px;
   border: 1px solid var(--mwb-ink);
   font-family: var(--mwb-font-condensed);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -1220,6 +1330,111 @@
   color: var(--mwb-surface);
 }
 
+/* ---------- Verdict strip + stale tag (frame furniture) ---------- */
+
+.mwb-verdict {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  z-index: 620;
+  max-width: calc(100% - 24px);
+  padding: 6px 12px;
+  background: var(--mwb-surface);
+  border: var(--mwb-rule) solid var(--mwb-ink);
+  color: var(--mwb-ink);
+  font-family: var(--mwb-font);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.mwb-verdict[hidden] {
+  display: none;
+}
+
+.mwb-stale-tag {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 620;
+  padding: 3px 10px;
+  background: var(--mwb-amber);
+  border: var(--mwb-rule) solid var(--mwb-ink);
+  color: var(--mwb-ink);
+  font-family: var(--mwb-font-condensed);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  pointer-events: none;
+}
+
+.mwb-stale-tag[hidden] {
+  display: none;
+}
+
+.mwb-chevron {
+  width: 12px;
+  height: 8px;
+  flex: 0 0 auto;
+  transition: transform var(--mwb-motion) var(--mwb-ease);
+}
+
+.mwb-chevron.is-collapsed {
+  transform: rotate(-90deg);
+}
+
+/* Workbench colour options: a 3+2 grid (F29). */
+.mwb-seg-colour {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.mwb-seg-colour .mwb-seg-btn {
+  border-bottom: 1px solid var(--mwb-contour);
+}
+
+.mwb-seg-colour .mwb-seg-btn:nth-child(3n) {
+  border-right: 0;
+}
+
+/* ---------- 44 px touch targets on coarse pointers (B6) ---------- */
+
+@media (pointer: coarse) {
+  .mwb-root .leaflet-control-zoom a {
+    width: var(--mwb-tap);
+    height: var(--mwb-tap);
+    line-height: calc(var(--mwb-tap) - 2px);
+    font-size: 20px;
+  }
+
+  .mwb-tool-btn,
+  .mwb-drawer-toggle {
+    min-height: var(--mwb-tap);
+  }
+
+  .mwb-seg-btn,
+  .mwb-basemap-btn,
+  .mwb-tab {
+    min-height: var(--mwb-tap);
+  }
+
+  .mwb-checkbox {
+    width: var(--mwb-tap);
+    height: var(--mwb-tap);
+  }
+
+  .mwb-range {
+    height: var(--mwb-tap);
+  }
+}
+
 /* ---------- Reduced motion ---------- */
 
 [data-motion="reduced"] .mwb-root *,
@@ -1240,6 +1455,76 @@
   }
 }
 
+/* ---------- Narrow screens (below 900 px) ---------- */
+
+@media (max-width: 899px) {
+  /* The plate is ~48svh on mobile: drop the desktop min-height so the bottom
+   * margin never clips out of the frame. */
+  .mwb-root {
+    min-height: 0;
+  }
+
+  /* Landmark labels are culled in JS below 900 px; this is the CSS backstop
+   * so a late tooltip can never pile onto station labels. */
+  .mwb-root .leaflet-tooltip.mwb-label-landmark,
+  .mwb-label-landmark {
+    display: none !important;
+  }
+
+  /* Zoom lives bottom-right on mobile so it never covers labels (JS moves
+   * the control; the margin keeps it clear of the frame edge). */
+  .mwb-root .leaflet-control-zoom {
+    margin: 0 10px 12px 0;
+  }
+
+  /* Compact single-row margin: short chip text (JS) plus tight gaps, so the
+   * scale bar and swatches fit at 390 px with nothing clipped. */
+  .mwb-margin {
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: 4px;
+    column-gap: 8px;
+    padding: 6px 8px;
+    overflow: hidden;
+  }
+
+  .mwb-scale-wrap {
+    gap: 8px;
+  }
+
+  .mwb-margin-legend {
+    min-width: 0;
+    gap: 4px;
+  }
+
+  .mwb-legend-title {
+    font-size: 12px;
+  }
+
+  .mwb-legend-chip {
+    padding: 1px 5px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .mwb-margin-attr {
+    flex: 1 1 100%;
+    margin-left: 0;
+    white-space: normal;
+    font-size: 10px;
+    line-height: 1.3;
+  }
+
+  /* The verdict strip is bottom-center while zoom sits bottom-right: pin the
+   * strip's right edge clear of the zoom column so the two never overlap. */
+  .mwb-verdict {
+    left: 8px;
+    right: 66px;
+    transform: none;
+    max-width: none;
+  }
+}
+
 /* ---------- Mobile (390 px) ---------- */
 
 @media (max-width: 640px) {
@@ -1248,8 +1533,9 @@
     grid-template-rows: 18px minmax(0, 1fr) 18px;
   }
 
+  /* Grid labels never shrink: 12 px minimum at every width (B7). */
   .mwb-ruler {
-    font-size: 8px;
+    font-size: max(var(--mwb-text-grid), 12px);
   }
 
   .mwb-toolbar {
@@ -1259,7 +1545,6 @@
 
   .mwb-tool-btn {
     padding: 5px 7px;
-    min-height: 30px;
     font-size: 12px;
   }
 
@@ -1269,7 +1554,6 @@
   }
 
   .mwb-drawer-toggle {
-    min-height: 30px;
     padding: 5px 8px;
     font-size: 12px;
   }

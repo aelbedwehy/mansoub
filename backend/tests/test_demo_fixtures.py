@@ -31,6 +31,8 @@ BUDGET_BYTES = 15 * 1024 * 1024
 # answers them 503 ("Not available in demo mode") by design.
 ALLOWLIST_ABSENT: dict[str, str] = {
     # Auth: the demo has no login flow; all demo pages are public.
+    # ui-polish P4: lab.js embeds a marked fallback copy; P6 records the fixture in build_fixtures.
+    "/api/v1/lab/model": "lab.js falls back to its embedded copy of the 11 Dec model description",
     "/api/v1/auth/login": "auth is out of demo scope; demo pages are public",
     "/api/v1/auth/logout": "auth is out of demo scope; demo pages are public",
     "/api/v1/auth/me": "auth is out of demo scope; demo pages are public",
