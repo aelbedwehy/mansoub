@@ -1319,6 +1319,17 @@ export function createWorkbench(container, opts) {
         continue;
       }
       const box = labelBoxFor(entry, point);
+      // Hide labels that would bleed off the sheet frame.
+      let size;
+      try {
+        size = map.getSize();
+      } catch {
+        size = null;
+      }
+      if (size && (box.x0 < -4 || box.x1 > size.x + 4 || box.y0 < -4 || box.y1 > size.y + 4)) {
+        node.style.display = "none";
+        continue;
+      }
       let overlaps = false;
       for (const other of kept) {
         if (box.x0 < other.x1 && box.x1 > other.x0 && box.y0 < other.y1 && box.y1 > other.y0) {
