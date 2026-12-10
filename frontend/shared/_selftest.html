@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mansoub Settings Store Self-Test</title>
+  <link rel="stylesheet" href="/static/shared/tokens.css">
+  <style>
+    body { padding: 2rem; max-width: 72ch; }
+    h1 { font-size: var(--text-section); margin-bottom: 1rem; }
+    #summary { font-weight: 700; padding: 0.75rem 1rem; border: 1.5px solid var(--color-rule-ink); margin-bottom: 1rem; }
+    #summary[data-status="pass"] { background: var(--color-ok-bg); color: var(--color-ok-ink); border-color: var(--color-ok-ink); }
+    #summary[data-status="fail"] { background: var(--color-fault-bg); color: var(--color-fault-ink); border-color: var(--color-fault); }
+    ol { padding-left: 1.5rem; margin: 0; }
+    li { padding: 0.35rem 0; border-bottom: 1px solid var(--color-rule-soft); font-variant-numeric: tabular-nums; }
+    li[data-ok="false"] { color: var(--color-fault-ink); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Settings store self-test</h1>
+  <div id="summary" role="status">Running…</div>
+  <ol id="results"></ol>
+
+  <script type="module">
+    const results = [];
+
+    function check(name, fn) {
+      try {
+        fn();
+        results.push({ name, ok: true });
+      } catch (err) {
+        results.push({ name, ok: false, error: err instanceof Error ? err.message : String(err) });
+      }
+    }
+
+    function assertEqual(actual, expected, label) {
+      const a = JSON.stringify(actual);
+      const e = JSON.stringify(expected);
+      if (a !== e) {
+        throw new Error(`${label}: expected ${e}, got ${a}`);
+      }
+    }
+
+    const STORAGE_KEY = "mansoub.settings.v1";
+    const originalStorage = window.localStorage.getItem(STORAGE_KEY);
+    const params = new URLSearchParams(window.location.search);
+    const demoParam = params.get("demo");
+
+    if (demoParam === null) {
+      window.localStorage.removeItem(STORAGE_KEY);
+    }
+
+    const { settings, SETTINGS_STORAGE_KEY, SETTINGS_EVENT } = await import("/static/shared/settings.js");
+
+    check("exports storage key contract", () => {
+      assertEqual(SETTINGS_STORAGE_KEY, "mansoub.settings.v1", "storage key");
+    });
+
+    if (demoParam === "1") {
+      check("URL ?demo=1 enables demoMode on init and persists", () => {
+        assertEqual(settings.get("demoMode"), true, "demoMode from ?demo=1");
+        const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "{}");
+        assertEqual(stored.demoMode, true, "persisted demoMode");
+      });
+    } else if (demoParam === "0") {
+      check("URL ?demo=0 disables demoMode on init and persists", () => {
+        assertEqual(settings.get("demoMode"), false, "demoMode from ?demo=0");
+        const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "{}");
+        assertEqual(stored.demoMode, false, "persisted demoMode");
+      });
+    } else {
+      check("default scalar values match design section 2", () => {
+        assertEqual(settings.get("demoMode"), false, "demoMode");
+        assertEqual(settings.get("motion"), "system", "motion");
+        assertEqual(settings.get("councilPace"), "normal", "councilPace");
+        assertEqual(settings.get("map.basemap"), "auto", "map.basemap");
+        assertEqual(settings.get("map.labels"), "some", "map.labels");
+        assertEqual(settings.get("map.colorBy"), "depth", "map.colorBy");
+        assertEqual(settings.get("map.views"), [], "map.views");
+      });
+
+      check("default map.layers matches design section 4", () => {
+        const layers = settings.get("map.layers");
+        assertEqual(layers.catchments, { visible: true, opacity: 0.55 }, "catchments");
+        assertEqual(layers.detail, { visible: true, opacity: 0.6 }, "detail");
+        assertEqual(layers.manholes, { visible: false, opacity: 1 }, "manholes");
+        assertEqual(layers.stations, { visible: true, opacity: 1 }, "stations");
+        assertEqual(layers.flood, { visible: true, opacity: 1 }, "flood");
+        assertEqual(Object.keys(layers).length, 9, "9 default layers");
+      });
+
+      check("initial data-motion attribute applied to <html>", () => {
+        assertEqual(document.documentElement.dataset.motion, "system", "html data-motion");
+      });
+
+      check("set persists to localStorage and updates data-motion", () => {
+        settings.set("motion", "reduced");
+        assertEqual(settings.get("motion"), "reduced", "motion after set");
+        assertEqual(document.documentElement.dataset.motion, "reduced", "html data-motion after set");
+        const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "{}");
+        assertEqual(stored.motion, "reduced", "stored motion");
+      });
+
+      check("subscribe fires on matching key and unsubscribe stops delivery", () => {
+        const seen = [];
+        const unsub = settings.subscribe("councilPace", (val) => seen.push(val));
+        settings.set("councilPace", "cinematic");
+        settings.set("map.labels", "all");
+        unsub();
+        settings.set("councilPace", "fast");
+        assertEqual(seen, ["cinematic"], "subscriber deliveries");
+      });
+
+      check("set dispatches window CustomEvent with key and value", () => {
+        let received = null;
+        const onEvent = (ev) => {
+          received = ev.detail;
+        };
+        window.addEventListener(SETTINGS_EVENT, onEvent, { once: true });
+        settings.set("map.colorBy", "provenance");
+        assertEqual(received.key, "map.colorBy", "event key");
+        assertEqual(received.value, "provenance", "event value");
+      });
+
+      check("all() returns a defensive shallow/nested copy", () => {
+        const snapshot = settings.all();
+        snapshot.councilPace = "mutated";
+        snapshot["map.layers"].catchments.opacity = 0;
+        snapshot["map.views"].push({ id: "fake" });
+        assertEqual(settings.get("councilPace"), "fast", "scalar unaffected");
+        assertEqual(settings.get("map.layers").catchments.opacity, 0.55, "layers unaffected");
+        assertEqual(settings.get("map.views"), [], "views unaffected");
+      });
+
+      check("invalid enum values fall back to default safely", () => {
+        settings.set("motion", "bounce");
+        assertEqual(settings.get("motion"), "system", "invalid motion fallback");
+        settings.set("map.basemap", "neon-cyber");
+        assertEqual(settings.get("map.basemap"), "auto", "invalid basemap fallback");
+      });
+    }
+
+    if (demoParam === null) {
+      if (originalStorage === null) {
+        window.localStorage.removeItem(STORAGE_KEY);
+      } else {
+        window.localStorage.setItem(STORAGE_KEY, originalStorage);
+      }
+    }
+
+    const passed = results.filter((r) => r.ok).length;
+    const total = results.length;
+    const allOk = passed === total;
+
+    const summaryEl = document.getElementById("summary");
+    summaryEl.dataset.status = allOk ? "pass" : "fail";
+    summaryEl.textContent = `${allOk ? "PASS" : "FAIL"}: ${passed}/${total} assertions`;
+
+    const listEl = document.getElementById("results");
+    for (const r of results) {
+      const li = document.createElement("li");
+      li.dataset.ok = String(r.ok);
+      li.textContent = r.ok ? `PASS — ${r.name}` : `FAIL — ${r.name}: ${r.error}`;
+      listEl.append(li);
+    }
+
+    window.__SELFTEST_RESULT__ = { ok: allOk, passed, total, results };
+  </script>
+</body>
+</html>
