@@ -26,6 +26,20 @@
     </section>
 
     <aside class="sheet-margin" id="margin" tabindex="-1" aria-label="Scenario controls and council">
+      <div class="margin-action lab-run">
+        <div class="lab-actions">
+          <button type="button" id="council-btn" class="btn btn--ink btn--lg" disabled>
+            <span class="btn-label">Convene council</span><span class="btn__sub">5 agents debate · about 30 s</span>
+          </button>
+          <button type="button" id="simulate-btn" class="btn btn--ghost btn--lg" disabled>
+            <span class="btn-label">Simulate now</span><span class="btn__sub">Engine only · instant</span>
+          </button>
+        </div>
+        <p class="caption lab-run-status">Engine results: <span id="run-status" role="status">not run yet</span></p>
+        <div id="lab-error" class="notice notice-fault" hidden><svg class="notice-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v1"/></svg><p id="lab-error-text" class="notice-body" role="alert"></p></div>
+        <div id="demo-note" class="notice notice-info" hidden><svg class="notice-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></svg><p id="demo-note-text" class="notice-body"></p></div>
+      </div>
+
       <!-- 1. Scenario bar -->
       <section class="margin-section lab-scenario" aria-labelledby="scenario-heading">
         <h2 id="scenario-heading" class="section-label">Scenario</h2>
@@ -41,6 +55,7 @@
           <button type="button" id="reset-btn" class="btn btn--ghost">Reset</button>
         </div>
         <p class="lab-baseline"><span class="chip chip-calibrated">Baseline</span> 2 Dec (calibrated): light rain 6 mm/h for 90 min, City Center at 40%. Every Δ below compares with it.</p>
+        <div id="delta-strip" class="lab-delta" aria-label="Change against the 2 Dec baseline" hidden></div>
       </section>
 
       <!-- 2. Hazards -->
@@ -86,25 +101,9 @@
         <p id="model-source" class="lab-note" hidden></p>
       </section>
 
-      <!-- 4. Run -->
-      <section class="margin-section lab-run" aria-labelledby="run-heading">
-        <h2 id="run-heading" class="section-label">Run <span id="run-status" class="lab-count" role="status">Idle</span></h2>
-        <div id="delta-strip" class="lab-delta" aria-label="Change against the 2 Dec baseline" hidden></div>
-        <div id="lab-error" class="notice notice-fault" hidden><svg class="notice-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v1"/></svg><p id="lab-error-text" class="notice-body" role="alert"></p></div>
-        <div id="demo-note" class="notice notice-info" hidden><svg class="notice-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></svg><p id="demo-note-text" class="notice-body"></p></div>
-        <div class="lab-actions">
-          <button type="button" id="council-btn" class="btn btn--ink" disabled>
-            <span class="btn-label">Convene council</span><span class="btn__sub">5 agents debate · ~30 s</span>
-          </button>
-          <button type="button" id="simulate-btn" class="btn btn--ghost" disabled>
-            <span class="btn-label">Simulate now</span><span class="btn__sub">engine only · instant</span>
-          </button>
-        </div>
-      </section>
-
       <!-- 5. Council -->
       <section class="margin-section" aria-labelledby="council-heading">
-        <h2 id="council-heading" class="section-label">Council <span id="council-mode" class="lab-count">Idle</span></h2>
+        <h2 id="council-heading" class="section-label">Council <span id="council-mode" class="lab-count">Not convened</span></h2>
         <ol id="phase-stepper" class="lab-stepper" aria-label="Council phases">
           <li data-phase="brief"><span class="lab-stepper__mark" aria-hidden="true"></span>Brief</li>
           <li data-phase="propose"><span class="lab-stepper__mark" aria-hidden="true"></span>Propose</li>

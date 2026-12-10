@@ -13,14 +13,13 @@
   <script type="module" src="/static/resilyx.js"></script>
 </head>
 <body data-page="resilyx">
-  <main class="sheet" id="main" tabindex="-1">
+  <a class="skip-link" href="#margin">Skip to controls</a>
+  <main class="sheet" id="main">
     <section class="sheet-map" aria-label="Schematic service network plate">
       <header class="sheet-titleblock">
-        <p class="section-label">Sheet R-7 · Greater Cairo heat-stress exercise</p>
-        <h1 class="sheet-title" id="page-title">RESILYX recovery exercise</h1>
-        <p class="sheet-subtitle"><span class="rx-subtitle-text">A teammate-run research exercise: a heatwave disrupts synthetic essential
-          services, and four recovery schedules compete on the same sampled assumptions.</span>
-          <span class="chip chip-fault rx-fiction-chip" role="note">Fictional network · synthetic</span></p>
+        <h1 class="sheet-title" id="page-title">RESILYX · Greater Cairo heat stress</h1>
+        <p class="sheet-subtitle"><span class="chip chip-assumed rx-fiction-chip" role="note">Fictional network</span>
+          <span class="rx-subtitle-text">A heatwave knocks out synthetic services; four recovery schedules compete on the same sampled assumptions.</span></p>
       </header>
       <div class="sheet-plate">
         <div class="plate-frame">
@@ -49,21 +48,16 @@
       </footer>
     </section>
 
-    <aside class="sheet-margin" id="margin" tabindex="-1">
-      <section class="margin-section" aria-labelledby="run-title">
-        <h2 class="section-label" id="run-title">Run</h2>
-        <button class="btn btn-ink btn--ink btn-block" id="run-button" type="submit" form="scenario-form">
+    <aside class="sheet-margin" id="margin" tabindex="-1" aria-label="Exercise controls and results">
+      <div class="margin-action">
+        <button class="btn btn--ink btn--lg btn--block" id="run-button" type="submit" form="scenario-form">
           <span class="btn__label">Run simulation</span>
-          <span class="btn__sub">Same scenario, same sampled assumptions for every schedule</span>
+          <span class="btn__sub">4 recovery schedules · same sampled assumptions</span>
         </button>
-        <p class="rx-margin-status" id="run-status" role="status" aria-live="polite">Loading scenario…</p>
-        <p class="rx-form-error" id="run-error" role="alert" hidden></p>
-        <button class="btn btn-ghost" id="reload-scenarios" type="button" hidden>Reload scenario</button>
-        <div class="rx-run-summary" id="run-summary" hidden>
-          <p class="rx-run-summary-label">Run ID</p>
-          <p class="rx-run-summary-id" id="run-id"></p>
-        </div>
-      </section>
+        <p class="caption rx-margin-status" id="run-status" role="status" aria-live="polite">Loading scenario…</p>
+        <p class="field-error" id="run-error" role="alert" hidden></p>
+        <button class="btn btn--ghost" id="reload-scenarios" type="button" hidden>Reload scenario</button>
+      </div>
 
       <section class="margin-section" aria-labelledby="scenario-title">
         <h2 class="section-label" id="scenario-title">Scenario setup</h2>
@@ -89,17 +83,29 @@
                 <svg class="select-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" aria-hidden="true"><polyline points="5,7.5 10,12.5 15,7.5"></polyline></svg>
               </div>
             </div>
-            <div class="field param-row">
-              <label class="field-label" for="horizon-input">Horizon <span class="field-unit">minutes</span></label>
-              <input class="input" id="horizon-input" type="number" name="horizon_minutes" min="60" max="1440" step="1" inputmode="numeric" required>
-            </div>
-            <div class="field param-row">
-              <label class="field-label" for="crews-input">Repair crews</label>
-              <input class="input" id="crews-input" type="number" name="crews" min="0" max="3" step="1" inputmode="numeric" required>
-            </div>
-            <div class="field param-row">
-              <label class="field-label" for="budget-input">Budget <span class="field-unit">model credits</span></label>
-              <input class="input" id="budget-input" type="number" name="budget" min="0" max="1000" step="1" inputmode="numeric" required>
+            <div class="rx-field-grid">
+              <div class="field">
+                <label class="field-label" for="horizon-input">Horizon</label>
+                <div class="input-unit">
+                  <input class="input" id="horizon-input" type="number" name="horizon_minutes" min="60" max="1440" step="1" inputmode="numeric" required>
+                  <span class="input-unit__suffix">min</span>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label" for="crews-input">Repair crews</label>
+                <input class="input" id="crews-input" type="number" name="crews" min="0" max="3" step="1" inputmode="numeric" required>
+              </div>
+              <div class="field">
+                <label class="field-label" for="budget-input">Budget</label>
+                <div class="input-unit">
+                  <input class="input" id="budget-input" type="number" name="budget" min="0" max="1000" step="1" inputmode="numeric" required>
+                  <span class="input-unit__suffix">credits</span>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label" for="seed-input">Simulation seed</label>
+                <input class="input" id="seed-input" type="number" name="seed" min="0" max="4294967295" step="1" inputmode="numeric" required>
+              </div>
             </div>
             <div class="field">
               <label class="field-label" for="backup-select">Backup power</label>
@@ -111,10 +117,6 @@
                 <svg class="select-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" aria-hidden="true"><polyline points="5,7.5 10,12.5 15,7.5"></polyline></svg>
               </div>
             </div>
-            <div class="field param-row">
-              <label class="field-label" for="seed-input">Simulation seed</label>
-              <input class="input" id="seed-input" type="number" name="seed" min="0" max="4294967295" step="1" inputmode="numeric" required>
-            </div>
           </fieldset>
         </form>
         <dl class="rx-meta-list" id="scenario-metadata"></dl>
@@ -122,7 +124,7 @@
 
       <section class="margin-section" aria-labelledby="timeline-title">
         <h2 class="section-label" id="timeline-title">Cascading events</h2>
-        <p class="rx-margin-sub">Select an event to inspect the plate at that minute.</p>
+        <p class="caption rx-margin-sub">Select an event to inspect the plate at that minute.</p>
         <div class="field" id="trace-mode-field" hidden>
           <label class="field-label" for="trace-mode">Simulation trace</label>
           <div class="select-wrap">
@@ -133,15 +135,15 @@
             <svg class="select-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" aria-hidden="true"><polyline points="5,7.5 10,12.5 15,7.5"></polyline></svg>
           </div>
         </div>
-        <p class="rx-empty" id="timeline-empty">Run the simulation to view events.</p>
+        <p class="caption rx-empty" id="timeline-empty">Run the simulation to view events.</p>
         <ol class="margin-list" id="timeline-list"></ol>
       </section>
 
       <section class="margin-section" aria-labelledby="recovery-title">
-        <h2 class="section-label" id="recovery-title">Strategy comparison · B1–B4</h2>
-        <p class="rx-margin-sub">Ranked by worst-decile outage, then modelled objective and cost.</p>
-        <p class="rx-scripted-note">Scripted policies · no LLM calls in this exercise</p>
-        <p class="rx-empty" id="recovery-empty">Run the simulation to compare plans.</p>
+        <h2 class="section-label" id="recovery-title">Strategy comparison</h2>
+        <p class="caption rx-margin-sub">Ranked by worst-decile outage, then modelled objective and cost.</p>
+        <div class="notice notice-info"><svg class="notice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></svg><p class="notice-body">Scripted policies: this exercise makes no LLM calls.</p></div>
+        <p class="caption rx-empty" id="recovery-empty">Run the simulation to compare plans.</p>
         <div class="rx-stamp-wrap" id="plan-selection" hidden></div>
         <div class="rx-table-wrap" id="plan-table-wrap" role="region" aria-label="Strategy comparison table" tabindex="0" hidden>
           <table class="rx-table tabular-nums" id="plan-table"></table>
@@ -151,26 +153,31 @@
 
       <section class="margin-section" aria-labelledby="agents-title">
         <h2 class="section-label" id="agents-title">Six-role review</h2>
-        <p class="rx-margin-sub">Scripted review policies read the same sampled evidence a council would.</p>
-        <p class="rx-empty" id="agents-empty">Run the simulation to view the review log.</p>
+        <p class="caption rx-margin-sub">Scripted review policies read the same sampled evidence a council would.</p>
+        <p class="caption rx-empty" id="agents-empty">Run the simulation to view the review log.</p>
         <ol class="margin-list" id="agent-list"></ol>
-        <p class="rx-margin-note">Same council method, different hazard — draw your own storm in the <a href="/lab">Scenario Lab</a>.</p>
+        <p class="caption rx-margin-note">Same council method, different hazard.</p>
+        <a class="cross-link" href="/lab">Draw your own storm in the Scenario Lab →</a>
       </section>
 
       <section class="margin-section" aria-labelledby="evidence-title">
         <h2 class="section-label" id="evidence-title">Export</h2>
+        <div class="rx-run-summary" id="run-summary" hidden>
+          <p class="rx-run-summary-label">Run ID</p>
+          <p class="rx-run-summary-id" id="run-id"></p>
+        </div>
         <dl class="rx-meta-list" id="scenario-title-meta"></dl>
         <dl class="rx-meta-list" id="provenance-metadata"></dl>
         <div id="provenance-body"></div>
         <div class="rx-export-row">
-          <button class="btn btn-ghost" type="button" id="download-run">Download run JSON</button>
+          <button class="btn btn--ghost" type="button" id="download-run">Download run JSON</button>
         </div>
         <div class="rx-export-row" id="exports" hidden>
-          <button class="btn btn-ghost" type="button" data-export="timeline">Event timeline</button>
-          <button class="btn btn-ghost" type="button" data-export="agents">Agent log</button>
-          <button class="btn btn-ghost" type="button" data-export="plans">Plan comparison</button>
-          <button class="btn btn-ghost" type="button" data-export="provenance">Provenance report</button>
-          <button class="btn btn-ghost" type="button" data-export="report">Run summary</button>
+          <button class="btn btn--ghost" type="button" data-export="timeline">Event timeline</button>
+          <button class="btn btn--ghost" type="button" data-export="agents">Agent log</button>
+          <button class="btn btn--ghost" type="button" data-export="plans">Plan comparison</button>
+          <button class="btn btn--ghost" type="button" data-export="provenance">Provenance report</button>
+          <button class="btn btn--ghost" type="button" data-export="report">Run summary</button>
         </div>
       </section>
     </aside>

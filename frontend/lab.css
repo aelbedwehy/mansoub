@@ -348,12 +348,36 @@
   gap: var(--space-3);
 }
 
-/* ── 4. Run ────────────────────────────────────────────────────────────── */
+/* ── Primary actions (sticky margin-action, same place as Ops and RESILYX) ── */
 
 .lab-actions {
   display: grid;
   grid-template-columns: 3fr 2fr;
   gap: var(--space-3);
+}
+
+.lab-run-status {
+  margin: 0;
+}
+
+/* Revealed council entries land below the sticky actions, not under them. */
+.sheet-margin .margin-section,
+.lab-feed > *,
+#consensus-block {
+  scroll-margin-top: 9rem;
+}
+
+@media (max-width: 899.98px) {
+  /* The map's own legend can outgrow the 48svh strip; never let it cover the actions. */
+  .sheet-map {
+    overflow: hidden;
+  }
+
+  .sheet-margin .margin-section,
+  .lab-feed > *,
+  #consensus-block {
+    scroll-margin-top: calc(48svh + var(--space-4));
+  }
 }
 
 .lab-delta {
@@ -598,13 +622,20 @@
   border-top: var(--rule-thin) solid var(--color-rule-soft);
 }
 
-.lab-link {
+/* Cross-page link: one style on every sheet (cover, Ops, RESILYX use the same values). */
+.cross-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: var(--tap);
   font-weight: var(--weight-semibold);
   color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
   text-underline-offset: 0.2em;
 }
 
-.lab-link:hover {
+.cross-link:hover {
   color: var(--color-water-deep);
 }
 
@@ -736,10 +767,6 @@
 /* ── Responsive and motion ─────────────────────────────────────────────── */
 
 @media (max-width: 520px) {
-  .lab-tools {
-    grid-template-columns: 1fr;
-  }
-
   .lab-delta__grid,
   .lab-keys {
     grid-template-columns: repeat(2, minmax(0, 1fr));
