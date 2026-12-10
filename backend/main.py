@@ -552,6 +552,11 @@ async def serve_lab() -> FileResponse:
     return FileResponse(os.path.join(FRONTEND_DIR, "lab.html"))
 
 
+@app.get("/styleguide")
+async def serve_styleguide() -> FileResponse:
+    return FileResponse(os.path.join(FRONTEND_DIR, "styleguide.html"))
+
+
 @app.get("/cascade")
 async def serve_cascade() -> FileResponse:
     return FileResponse(os.path.join(FRONTEND_DIR, "index.html"))
