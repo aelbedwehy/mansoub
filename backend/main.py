@@ -530,6 +530,19 @@ async def rebuild_topology_cache(db: AsyncSession) -> nx.DiGraph:
 # ─── Static pages ────────────────────────────────────────────────────────
 
 @app.get("/")
+async def serve_home(autoplay: str | None = None) -> FileResponse:
+    # Keep the original rehearsed replay URL working for the Mansoub demo video.
+    if autoplay == "1":
+        return await serve_ops_room()
+    return await serve_resilyx()
+
+
+@app.get("/resilyx")
+async def serve_resilyx() -> FileResponse:
+    return FileResponse(os.path.join(FRONTEND_DIR, "resilyx.html"))
+
+
+@app.get("/flood-ops")
 async def serve_ops_room() -> FileResponse:
     return FileResponse(os.path.join(FRONTEND_DIR, "ops.html"))
 
@@ -672,10 +685,13 @@ async def me(
 
 try:
     from .mansoub.api import mansoub_router
+    from .resilyx.api import router as resilyx_router
 except ImportError:
     from mansoub.api import mansoub_router
+    from resilyx.api import router as resilyx_router
 
 app.include_router(mansoub_router)
+app.include_router(resilyx_router)
 
 
 # ─── Topology ────────────────────────────────────────────────────────────
