@@ -22,11 +22,11 @@ Three work packages run in parallel on separate branches. Contracts between them
 
 ## C. English UI (branch `feat/english-ui`)
 
-- [ ] C1 `frontend/ops.*` → English LTR (4); severity and provenance labels; Arabic report spans; collapsed Arabic summary.
-- [ ] C2 `frontend/resilyx.*` → English LTR.
-- [ ] C3 Shared top nav on `/flood-ops`, `/resilyx` (and the lab uses the same markup and classes).
-- [ ] C4 `dispatch.explain_en`, diagnosis `summary_en`, `explanation_en` in replay/diagnose responses; tests. No prompt changes; the demo replay test must still hit the cache.
-- [ ] C5 Update `openspec/specs/ops-room` scenarios' wording where needed and `docs/14-demo-video-script.md` UI labels.
+- [x] C1 `frontend/ops.*` → English LTR (4); severity and provenance labels; Arabic report spans; collapsed Arabic summary.
+- [x] C2 `frontend/resilyx.*` → English LTR.
+- [x] C3 Shared top nav on `/flood-ops`, `/resilyx` (and the lab uses the same markup and classes).
+- [x] C4 `dispatch.explain_en`, diagnosis `summary_en`, `explanation_en` in replay/diagnose responses; tests. No prompt changes; the demo replay test must still hit the cache.
+- [x] C5 Update `openspec/specs/ops-room` scenarios' wording where needed and `docs/14-demo-video-script.md` UI labels.
 
 ## D. Integration (Claude)
 
