@@ -347,7 +347,9 @@ function renderInspector(state) {
     dt.textContent = title;
     const dd = document.createElement("dd");
     dd.textContent = value ?? MISSING;
-    details.append(dt, dd);
+    const pair = document.createElement("div");
+    pair.append(dt, dd);
+    details.append(pair);
   }
   const incoming = scenario.dependencies.filter((edge) => edge.consumer_id === asset.id);
   const outgoing = scenario.dependencies.filter((edge) => edge.supplier_id === asset.id);
@@ -547,13 +549,14 @@ function renderPlans() {
   table.replaceChildren();
   if (!chosen) return;
   const feasible = chosen.status === "FEASIBLE" && selected?.status === "FEASIBLE" && chosen.feasibility?.feasible === true;
-  const stamp = node("div", undefined, "stamp");
+  const stamp = node("div", undefined, feasible ? "stamp stamp--ok" : "stamp stamp--fault");
   stamp.dataset.feasible = String(feasible);
+  stamp.dataset.stamped = "true";
   stamp.append(
-    node("p", feasible ? "Selected schedule · stamped" : "No feasible schedule", "rx-stamp-title"),
-    node("p", feasible ? `${selected.strategy} · ${label(selected.strategy, PLAN_NAMES)}` : chosen.reason ?? chosen.status, "rx-stamp-key key-number"),
-    node("p", feasible ? chosen.reason ?? chosen.status : `Status ${chosen.status}`),
-    node("p", `Weighted downtime without recovery: ${number(run.baseline_metrics.weighted_downtime)}; services offline at horizon end: ${count(run.baseline_metrics.offline_count)}.`),
+    node("p", feasible ? "Selected schedule" : "No feasible schedule", "section-label"),
+    node("p", feasible ? `${selected.strategy} · ${label(selected.strategy, PLAN_NAMES)}` : chosen.reason ?? chosen.status, "stamp__headline"),
+    node("p", feasible ? chosen.reason ?? chosen.status : `Status ${chosen.status}`, "stamp__detail"),
+    node("p", `Weighted downtime without recovery: ${number(run.baseline_metrics.weighted_downtime)} · services offline at horizon end: ${count(run.baseline_metrics.offline_count)}`, "stamp__foot"),
   );
   panel.replaceChildren(stamp);
   const columns = tieColumns(plans);

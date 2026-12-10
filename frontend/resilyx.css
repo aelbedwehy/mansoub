@@ -1,274 +1,53 @@
-/* RESILYX in the Survey Sheet shell (design.md §1).
- * Depends on shared/tokens.css + shell.css for .btn, .chip, .field,
- * .margin-entry, .notice and the header/drawer.
- *
- * FALLBACK (remove at P1 integration): .sheet, .sheet-map, .sheet-titleblock,
- * .sheet-title, .sheet-subtitle, .sheet-plate, .sheet-legend, .sheet-margin,
- * .margin-section, .section-label, .param-row, .stamp, .btn--ink, .btn__sub,
- * .key-number and the global [hidden] rule below are the design §1–§2
- * contract. P1 (polish/shell) owns them in shell.css/tokens.css; these local
- * definitions keep RESILYX working until that branch lands.
- */
+/* RESILYX on the Survey Sheet shell (design.md §1).
+ * Layout, title block, margin, buttons, fields, chips, notices and the stamp
+ * come from shared/tokens.css + shell.css. This file only holds the
+ * schematic plate, the margin entries and the strategy table. */
 
-[hidden] {
-  display: none !important;
+/* ── Title block ───────────────────────────────────────────────────────── */
+
+.rx-fiction-chip {
+  margin-right: var(--space-2);
+  vertical-align: 0.1em;
 }
 
-/* ── Sheet shell fallback (design §1) ─────────────────────────────────── */
+/* ── Primary action and status ─────────────────────────────────────────── */
 
-.sheet {
-  background: var(--color-ground);
-  color: var(--color-ink);
-  font-size: var(--text-body);
-  line-height: var(--leading-body);
-}
-
-.sheet-map {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  background: var(--color-ground);
-}
-
-.sheet-titleblock {
-  padding: var(--space-5) var(--space-6) var(--space-4);
-  border-bottom: var(--rule-base) solid var(--color-rule);
-}
-
-.section-label {
-  margin: 0 0 var(--space-2);
-  font-family: var(--font-cond);
-  font-size: var(--text-section);
-  font-weight: var(--weight-bold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-contour-ink);
-}
-
-.sheet-title {
+.rx-margin-status,
+.sheet-margin .field-error {
   margin: 0;
-  font-family: var(--font-semi);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-tight);
-  line-height: var(--leading-tight);
-  font-size: var(--text-title);
-}
-
-.sheet-subtitle {
-  margin: var(--space-2) 0 0;
-  max-width: var(--measure-prose);
-  color: var(--color-ink-muted);
-}
-
-.sheet-plate {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  padding: var(--space-4) var(--space-6) 0;
-}
-
-.sheet-legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-3) var(--space-6);
-  font-family: var(--font-condensed);
-  font-size: var(--text-caption);
-}
-
-.sheet-margin {
-  min-width: 0;
-  padding: var(--space-6);
-  background: var(--color-ground);
-}
-
-.margin-section {
-  padding: 0 0 var(--space-6);
-  margin-bottom: var(--space-6);
-  border-bottom: var(--rule-base) solid var(--color-rule);
-}
-
-.margin-section:last-child {
-  border-bottom: 0;
-  margin-bottom: 0;
-  padding-bottom: 0;
-}
-
-@media (min-width: 56.25rem) {
-  .sheet {
-    height: calc(100dvh - var(--header-height));
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--margin-width);
-  }
-
-  .sheet-map {
-    overflow: hidden;
-  }
-
-  .sheet-plate {
-    flex: 1;
-  }
-
-  .sheet-margin {
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    border-left: var(--rule-base) solid var(--color-rule);
-    background: var(--color-paper);
-  }
-}
-
-@media (max-width: 56.1875rem) {
-  .sheet {
-    display: block;
-  }
-
-  .sheet-map {
-    position: sticky;
-    /* Two-row header on small screens: 4rem bar + wrapped nav. */
-    top: calc(var(--header-height) + 2.75rem);
-    z-index: 2;
-    /* Keep a usable strip of margin reachable: the map never takes more. */
-    max-height: 62svh;
-    overflow: hidden;
-    border-bottom: var(--rule-strong) solid var(--color-rule);
-    background: var(--color-ground);
-  }
-
-  .sheet-plate {
-    flex: 1 1 auto;
-    min-height: 0;
-    /* Capped sticky map on small screens: the plate column scrolls
-       internally so inspector and legend stay reachable. */
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-
-  .plate-frame {
-    flex: 0 0 auto;
-    height: 26svh;
-    min-height: 0;
-  }
-
-  .sheet-legend {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-  }
-
-  .sheet-titleblock {
-    padding: var(--space-3) var(--space-4) var(--space-2);
-  }
-
-  .sheet-title {
-    font-size: 1.75rem;
-  }
-
-  .sheet-subtitle {
-    font-size: var(--text-margin);
-  }
-
-  .sheet-plate {
-    padding: var(--space-3) var(--space-4) 0;
-  }
-
-  .sheet-legend {
-    padding: var(--space-2) var(--space-4);
-  }
-
-  .sheet-margin {
-    padding: var(--space-4);
-  }
-}
-
-/* ── Run button with sublabel (design §2: .btn--ink + .btn__sub) ───────── */
-
-.btn--ink {
-  background: var(--color-ink);
-  border-color: var(--color-ink);
-  color: var(--color-ink-inverse);
-}
-
-#run-button {
-  flex-direction: column;
-  gap: 2px;
-  align-items: center;
-  white-space: normal;
-  text-align: center;
-  line-height: 1.25;
-}
-
-#run-button .btn__label {
-  font-weight: var(--weight-semibold);
-}
-
-#run-button .btn__sub {
-  display: block;
-  font-size: var(--text-caption);
-  font-weight: var(--weight-medium);
-  color: inherit;
-  opacity: 0.82;
-  white-space: normal;
-  line-height: 1.45;
-}
-
-.rx-margin-status {
-  margin: var(--space-3) 0 0;
-  font-size: var(--text-label);
-  color: var(--color-ink-muted);
-}
-
-.rx-form-error {
-  color: var(--color-fault-ink);
-  font-weight: var(--weight-semibold);
-  font-size: var(--text-label);
 }
 
 #reload-scenarios {
-  margin-top: var(--space-3);
+  align-self: flex-start;
 }
 
-.rx-run-summary {
-  margin-top: var(--space-3);
-  border-top: var(--rule-thin) solid var(--color-rule);
-  padding-top: var(--space-2);
-}
+/* ── Scenario form ─────────────────────────────────────────────────────── */
 
-.rx-run-summary-label {
+#scenario-fields {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
   margin: 0;
-  font-size: var(--text-caption);
-  font-weight: var(--weight-semibold);
-  color: var(--color-ink-subtle);
+  padding: 0;
+  border: 0;
 }
 
-.rx-run-summary-id {
-  margin: 0;
-  font-size: var(--text-label);
-  overflow-wrap: anywhere;
-  font-variant-numeric: tabular-nums;
-}
-
-/* ── Params (design §2: .field + .param-row) ───────────────────────────── */
-
-.param-row {
-  border-top: var(--rule-thin) solid var(--color-rule-soft);
-  padding-top: var(--space-3);
-}
-
-.field-unit {
-  font-weight: var(--weight-medium);
-  color: var(--color-ink-muted);
-}
-
-.rx-scenario-desc {
-  margin-bottom: 0;
+.rx-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5) var(--space-4);
 }
 
 .rx-meta-list {
   display: grid;
   gap: var(--space-2);
-  margin: var(--space-4) 0 0;
+  margin: 0;
   padding: var(--space-3) 0 0;
-  border-top: var(--rule-thin) solid var(--color-rule);
+  border-top: var(--rule-thin) solid var(--color-rule-soft);
+}
+
+.rx-meta-list:empty {
+  display: none;
 }
 
 .rx-meta-list > div {
@@ -280,25 +59,40 @@
 
 .rx-meta-list dt {
   font-size: var(--text-caption);
-  color: var(--color-ink-subtle);
-  font-weight: var(--weight-semibold);
+  color: var(--color-ink-muted);
 }
 
 .rx-meta-list dd {
   margin: 0;
-  font-size: var(--text-label);
+  font-size: var(--text-caption);
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.rx-run-summary-label {
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+}
+
+.rx-run-summary-id {
+  font-family: var(--font-semi);
+  font-size: var(--text-caption);
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
 
 /* ── Schematic plate ──────────────────────────────────────────────────── */
 
+body[data-page="resilyx"] .sheet-plate {
+  display: flex;
+  flex-direction: column;
+}
+
 .plate-frame {
   position: relative;
   flex: 1 1 auto;
-  min-height: 22rem;
-  border: var(--rule-strong) solid var(--color-ink);
-  background: var(--color-paper);
+  min-height: 16rem;
   overflow: hidden;
 }
 
@@ -314,10 +108,11 @@
   position: absolute;
   display: flex;
   justify-content: space-between;
-  font-family: var(--font-condensed);
-  font-size: var(--text-caption);
-  font-weight: var(--weight-bold);
-  color: var(--color-contour-ink);
+  font-family: var(--font-cond);
+  font-size: var(--text-grid);
+  font-weight: var(--weight-medium);
+  color: var(--color-fault-ink);
+  font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
 
@@ -352,7 +147,7 @@
   display: block;
   min-width: 0;
   max-width: 11rem;
-  padding: 0.3rem 0.45rem 0.35rem;
+  padding: 0.3rem 0.5rem 0.4rem;
   background: var(--color-paper);
   border: var(--rule-base) solid var(--color-ink);
   color: var(--color-ink);
@@ -364,7 +159,8 @@
 
 .plate-marker-name {
   display: block;
-  font-size: var(--text-margin);
+  font-family: var(--font-semi);
+  font-size: var(--text-map-station);
   font-weight: var(--weight-semibold);
   line-height: 1.2;
   overflow: hidden;
@@ -375,12 +171,9 @@
 .plate-marker-state {
   display: block;
   margin-top: 1px;
-  font-family: var(--font-condensed);
-  font-size: var(--text-caption);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-cond);
+  font-size: var(--text-chip);
+  font-weight: var(--weight-medium);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -389,15 +182,13 @@
 
 .plate-marker-tag {
   display: inline-block;
-  margin-top: 2px;
-  padding: 1px 6px;
-  border: var(--rule-thin) solid var(--color-ink);
-  background: var(--color-paper);
-  font-family: var(--font-condensed);
-  font-size: var(--text-caption);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
+  margin-top: 3px;
+  padding: 0 6px;
+  border: var(--rule-thin) solid var(--color-rule);
+  font-family: var(--font-cond);
+  font-size: var(--text-chip);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink-muted);
   white-space: nowrap;
 }
 
@@ -407,6 +198,7 @@
 
 .plate-marker[data-state="OFFLINE"] .plate-marker-state {
   color: var(--color-fault-ink);
+  font-weight: var(--weight-semibold);
 }
 
 .plate-marker[data-state="REPAIRING"] {
@@ -436,19 +228,85 @@
   background: var(--color-surface-subtle);
 }
 
+.plate-controls {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-1) var(--space-4);
+  border-top: var(--rule-thin) solid var(--color-rule);
+  font-size: var(--text-label);
+}
+
+.rx-slider-label {
+  font-weight: var(--weight-semibold);
+}
+
+.plate-controls output {
+  font-family: var(--font-semi);
+  font-size: var(--text-subhead);
+  font-weight: var(--weight-semibold);
+  min-width: 3ch;
+  text-align: right;
+}
+
+.plate-controls input[type="range"] {
+  width: 100%;
+  min-height: var(--tap);
+  accent-color: var(--color-ink);
+}
+
+/* Fixed height so selecting a facility never resizes the plate above it. */
+.rx-inspector {
+  flex: none;
+  height: 8.5rem;
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-4);
+  border-top: var(--rule-thin) solid var(--color-rule);
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.rx-inspector h3 {
+  color: var(--color-ink);
+  font-family: var(--font-semi);
+  font-size: var(--text-agent-name);
+  font-weight: var(--weight-semibold);
+  margin: 0 0 var(--space-1);
+}
+
+.rx-inspector dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-2) 0;
+}
+
+.rx-inspector dt {
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+}
+
+.rx-inspector dd {
+  margin: 0;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Plate legend (sentence case; caps are for section labels only) ───── */
+
 .legend-block {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 4px 10px;
-  border: var(--rule-thin) solid var(--color-ink);
-  background: var(--color-paper);
-  font-family: var(--font-condensed);
-  font-size: var(--text-caption);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
   white-space: nowrap;
+}
+
+#map-time {
+  font-family: var(--font-semi);
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink);
 }
 
 .legend-swatch {
@@ -466,6 +324,7 @@
 
 .legend-swatch-access {
   background: transparent;
+  border: 0;
   border-top: 3px dashed var(--color-contour-ink);
   height: 0;
   width: 1.4rem;
@@ -479,118 +338,49 @@
 }
 
 .legend-swatch-fiction {
-  background: var(--color-fault);
-}
-
-.rx-fiction-chip {
-  margin-left: var(--space-2);
-  vertical-align: middle;
-}
-
-.plate-controls {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-3) 0 0;
-  border-top: var(--rule-thin) solid var(--color-rule);
-  margin-top: var(--space-4);
-  font-size: var(--text-label);
-}
-
-.rx-slider-label {
-  font-weight: var(--weight-semibold);
-}
-
-.plate-controls output {
-  font-size: var(--text-subhead);
-  font-weight: var(--weight-bold);
-  min-width: 3ch;
-  text-align: right;
-}
-
-.plate-controls input[type="range"] {
-  width: 100%;
-  min-height: 44px;
-  accent-color: var(--color-ink);
-}
-
-.rx-inspector {
-  margin-top: var(--space-3);
-  border-top: var(--rule-thin) solid var(--color-rule);
-  padding-top: var(--space-3);
-  font-size: var(--text-label);
-  color: var(--color-ink-muted);
-  overflow-wrap: anywhere;
-}
-
-.rx-inspector h3 {
-  color: var(--color-ink);
-  font-size: var(--text-subhead);
-  margin: 0 0 var(--space-1);
-}
-
-.rx-inspector dl {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
-  gap: var(--space-2) var(--space-4);
-  margin: 0 0 var(--space-2);
-}
-
-.rx-inspector dt {
-  font-size: var(--text-caption);
-  font-weight: var(--weight-semibold);
-  color: var(--color-ink-subtle);
-}
-
-.rx-inspector dd {
-  margin: 0;
-  color: var(--color-ink);
-  font-variant-numeric: tabular-nums;
+  background: var(--color-prov-assumed-bg);
+  border: 1px dashed var(--color-prov-assumed-border);
 }
 
 .sheet-source-line {
-  color: var(--color-ink-muted);
-  font-family: var(--font-sans);
-  font-size: var(--text-caption);
-  font-weight: var(--weight-regular);
-  letter-spacing: normal;
-  text-transform: none;
+  flex-basis: 100%;
 }
 
-/* ── Margin entries (design §2: .margin-entry; margin is the only scroller) */
+/* ── Margin entries ────────────────────────────────────────────────────── */
 
-.rx-margin-sub {
-  margin: var(--space-1) 0 var(--space-3);
-  font-size: var(--text-caption);
-  color: var(--color-ink-muted);
-}
-
+.rx-margin-sub,
 .rx-empty {
-  color: var(--color-ink-muted);
-  font-size: var(--text-label);
+  margin: 0;
 }
 
 .rx-margin-note {
-  margin: var(--space-4) 0 0;
-  border-top: var(--rule-thin) solid var(--color-rule);
-  padding-top: var(--space-3);
-  font-size: var(--text-label);
-  color: var(--color-ink-muted);
+  margin: 0;
 }
 
-/* Timeline rows reuse .margin-entry with a minute button instead of a monogram. */
-.margin-entry.rx-event {
+.margin-entry.rx-event,
+#agent-list > .margin-entry {
+  display: grid;
   grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
+}
+
+.rx-event[data-active="true"] .rx-entry-minute {
+  background: var(--color-ink);
+  color: var(--color-ink-inverse);
 }
 
 .rx-entry-minute {
-  min-height: 44px;
-  padding: 0.2rem 0.5rem;
+  min-height: var(--tap);
+  min-width: 4.5rem;
+  padding: 0 var(--space-3);
   background: var(--color-paper);
   border: var(--rule-base) solid var(--color-ink);
   color: var(--color-ink);
-  font-weight: var(--weight-bold);
+  font-family: var(--font-semi);
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   white-space: nowrap;
@@ -600,156 +390,143 @@
   background: var(--color-surface-subtle);
 }
 
-.rx-entry-body {
-  font-size: var(--text-label);
+.margin-monogram {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  background: var(--color-ink);
+  color: var(--color-ink-inverse);
+  font-family: var(--font-semi);
+  font-size: var(--text-chip);
+  font-weight: var(--weight-semibold);
 }
 
-.rx-entry-body p {
-  margin: var(--space-1) 0 0;
+.margin-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
 }
 
-.rx-entry-body p:first-child {
-  margin-top: 0;
+.margin-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.margin-head strong,
+.margin-role {
+  font-size: var(--text-agent-name);
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink);
+}
+
+.margin-meta {
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.margin-body {
+  font-family: var(--font-serif);
+  font-size: var(--text-statement);
+  line-height: 1.45;
 }
 
 .rx-entry-detail {
+  font-size: var(--text-caption);
+  line-height: var(--leading-compact);
   color: var(--color-ink-muted);
-  font-size: var(--text-margin);
 }
 
-/* Cause chips never wrap mid-label (F43). */
+/* Cause and evidence jumps read as links on their own line (F43). */
 .rx-evidence-link {
-  min-height: 44px;
-  margin: 0.2rem 0.2rem 0 0;
-  padding: 0.1rem 0.45rem;
-  background: var(--color-info-bg);
-  border: var(--rule-thin) solid var(--color-info-border);
-  color: var(--color-info-ink);
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--color-water-deep);
   font: inherit;
-  font-size: var(--text-margin);
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
   white-space: nowrap;
   cursor: pointer;
 }
 
+.margin-meta .rx-evidence-link {
+  display: inline-flex;
+  margin-right: var(--space-3);
+}
+
+/* Mouse users get compact evidence rows; touch keeps the 44 px target. */
+@media (pointer: fine) {
+  .rx-evidence-link {
+    min-height: 2rem;
+  }
+}
+
 .rx-evidence-link:hover {
-  background: var(--color-water-light);
+  color: var(--color-ink);
 }
 
 /* ── Strategy comparison ─────────────────────────────────────────────── */
 
-.rx-scripted-note {
-  margin: 0 0 var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border: var(--rule-base) solid var(--color-info-border);
-  background: var(--color-info-bg);
-  color: var(--color-info-ink);
-  font-size: var(--text-label);
-  font-weight: var(--weight-semibold);
-}
-
-/* Selected schedule stamp (design §2: .stamp). */
-.stamp,
-.rx-stamp {
-  border: var(--rule-strong) solid var(--color-ok-ink);
-  background: var(--color-ok-bg);
-  color: var(--color-ok-ink);
-  padding: var(--space-3) var(--space-4);
-}
-
-.stamp[data-feasible="false"],
-.rx-stamp[data-feasible="false"] {
-  border-color: var(--color-fault-ink);
-  background: var(--color-fault-bg);
-  color: var(--color-fault-ink);
-}
-
-.rx-stamp-title {
-  margin: 0;
-  font-family: var(--font-condensed);
-  font-size: var(--text-margin);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-stamp);
-  text-transform: uppercase;
-}
-
-.stamp p,
-.rx-stamp p {
-  margin: var(--space-1) 0 0;
-  font-size: var(--text-label);
-}
-
-.key-number,
-.rx-stamp-key {
-  margin-top: var(--space-2);
-  font-size: var(--text-key);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-tight);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-}
-
-.rx-stamp-wrap {
-  margin-bottom: var(--space-4);
-}
-
 .rx-table-wrap {
   overflow-x: auto;
-  border: var(--rule-base) solid var(--color-ink);
 }
 
 .rx-table {
   border-collapse: collapse;
   width: 100%;
-  min-width: 30rem;
-  font-size: var(--text-label);
+  min-width: 26rem;
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
 }
 
 .rx-table th,
 .rx-table td {
   text-align: left;
-  padding: 0.55rem 0.7rem;
-  border-bottom: var(--rule-thin) solid var(--color-ink);
+  padding: var(--space-2) var(--space-2) var(--space-2) 0;
+  border-bottom: var(--rule-thin) solid var(--color-rule-soft);
   vertical-align: top;
 }
 
 .rx-table thead th {
-  background: var(--color-ink);
-  color: var(--color-ink-inverse);
-  font-family: var(--font-condensed);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  font-size: var(--text-caption);
-  border-bottom: var(--rule-strong) solid var(--color-ink);
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink-muted);
+  border-bottom: var(--rule-base) solid var(--color-ink);
 }
 
 .rx-table tbody th {
-  font-weight: var(--weight-semibold);
-}
-
-.rx-table tbody tr:last-child > * {
-  border-bottom: 0;
+  font-weight: var(--weight-medium);
 }
 
 .rx-table td {
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-semi);
 }
 
 .rx-table [data-selected="true"] {
   background: var(--color-ok-bg);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
+}
+
+.rx-table th[data-selected="true"],
+.rx-table td[data-selected="true"] {
+  padding-left: var(--space-2);
 }
 
 .rx-table thead [data-selected="true"] {
-  background: var(--color-ok-ink);
-  color: var(--color-ink-inverse);
-}
-
-.rx-plan-actions {
-  margin-top: var(--space-4);
+  color: var(--color-ok-ink);
 }
 
 .rx-plan-actions h3 {
-  font-size: var(--text-subhead);
+  font-size: var(--text-agent-name);
   margin: 0 0 var(--space-2);
 }
 
@@ -757,23 +534,21 @@
   margin: 0;
   padding-inline-start: 1.3rem;
   color: var(--color-ink-muted);
-  font-size: var(--text-label);
+  font-size: var(--text-caption);
   font-variant-numeric: tabular-nums;
 }
 
 /* ── Export ────────────────────────────────────────────────────────────── */
 
-#provenance-body p {
+#provenance-body p,
+#provenance-body ul {
+  margin: 0;
   color: var(--color-ink-muted);
-  font-size: var(--text-label);
-  margin: var(--space-3) 0 0;
+  font-size: var(--text-caption);
 }
 
 #provenance-body ul {
-  margin: var(--space-2) 0 0;
   padding-inline-start: 1.2rem;
-  color: var(--color-ink-muted);
-  font-size: var(--text-label);
 }
 
 #provenance-body li {
@@ -784,7 +559,23 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin-top: var(--space-4);
+}
+
+/* Cross-page link: one style on every sheet (cover, Ops, Lab use the same values). */
+.cross-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: var(--tap);
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
+}
+
+.cross-link:hover {
+  color: var(--color-water-deep);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -793,40 +584,49 @@
   }
 }
 
-@media (max-width: 56.1875rem) {
-  .plate-frame {
-    min-height: 0;
-    height: 30svh;
-  }
-
-  .rx-inspector {
-    max-height: 5.5rem;
-    overflow-y: auto;
-  }
-}
-
-/* Compact nodes without overlap at 390 px (F44, B10): name only, truncated. */
-@media (max-width: 43rem) {
-  .sheet-title {
-    font-size: 1.5rem;
+/* Small screens: the shell makes the plate a sticky 48svh strip. Keep the
+ * honesty chip visible and give the schematic most of that strip. */
+@media (max-width: 899.98px) {
+  body[data-page="resilyx"] .sheet-subtitle {
+    display: block;
   }
 
   .rx-subtitle-text {
     display: none;
   }
 
+  .plate-frame {
+    min-height: 0;
+  }
+
+  .plate-controls {
+    padding-block: 0;
+  }
+
+  .rx-inspector {
+    height: 4.25rem;
+    padding-block: var(--space-2);
+  }
+}
+
+/* Compact nodes without overlap at 390 px (F44, B10): name only, truncated. */
+@media (max-width: 43rem) {
   .plate-marker {
-    max-width: 6.5rem;
-    padding: 0.2rem 0.3rem;
+    max-width: 5.75rem;
+    padding: 0.15rem 0.3rem;
   }
 
   .plate-marker-name {
-    font-size: var(--text-caption);
+    font-size: var(--text-grid);
     white-space: nowrap;
   }
 
   .plate-marker-state,
   .plate-marker-tag {
     display: none;
+  }
+
+  .rx-field-grid {
+    gap: var(--space-4) var(--space-3);
   }
 }
