@@ -197,13 +197,12 @@ function catchmentStation(catchmentId) {
 }
 
 function upstreamOf(stationId) {
-  return [...state.stations.keys()]
-    .filter((id) => id !== stationId && chainFrom(id).includes(stationId))
-    .sort();
+  return [...state.stations.keys()].filter((id) => id !== stationId && chainFrom(id).includes(stationId));
 }
 
 function sameSet(a, b) {
-  return a.length === b.length && [...a].sort().join() === [...b].sort().join();
+  const set = new Set(a);
+  return a.length === b.length && b.every((x) => set.has(x));
 }
 
 /* Reports whose drainage chain passes the diagnosed station, and the places they name. */
@@ -523,7 +522,7 @@ function renderStamp(diagnosis) {
   if (fault) {
     const stats = throughStats(diagnosis);
     row.appendChild(keyNumber(stats.n + "/" + stats.located, T.stampThrough));
-    row.appendChild(keyNumber(String(stats.places.length), T.stampPlaces + ": " + stats.places.map(placeName).join(", ")));
+    row.appendChild(keyNumber(String(stats.places.length), T.stampPlaces));
   }
   stamp.appendChild(row);
   if (diagnosis.summary_en) stamp.appendChild(el("p", "ops-stamp__summary", diagnosis.summary_en));
@@ -543,6 +542,22 @@ function chip(provenance, label) {
   const known = ["sourced", "derived", "assumed", "calibrated", "reconstructed"];
   const key = known.includes(provenance) ? provenance : "assumed";
   return el("span", "chip chip-" + key, label || key[0].toUpperCase() + key.slice(1));
+}
+
+/* One chip for the place column; a mixed column says so ("Sourced, 1 assumed")
+ * and takes the colour of its weakest member. */
+function placeColumnChip(rows) {
+  const counts = new Map();
+  for (const a of rows) {
+    const p = (state.landmarks.get(a.location_id) || {}).provenance || "assumed";
+    counts.set(p, (counts.get(p) || 0) + 1);
+  }
+  const ranked = [...counts].sort((x, y) => y[1] - x[1]);
+  const label = ranked
+    .map(([p, n], i) => (i === 0 ? p[0].toUpperCase() + p.slice(1) : n + " " + p))
+    .join(", ");
+  const weakest = ["assumed", "reconstructed", "calibrated", "derived", "sourced"].find((p) => counts.has(p));
+  return chip(weakest || ranked[0][0], label);
 }
 
 function assumption(plan, name) {
@@ -565,8 +580,7 @@ function renderPlan(diagnosis, plan) {
   } else {
     const table = el("table", "ops-table");
     const head = el("tr");
-    const lmProv = (state.landmarks.get(rows[0].location_id) || {}).provenance;
-    const headChips = [chip(lmProv || "sourced"), chip("derived"), chip("derived")];
+    const headChips = [placeColumnChip(rows), chip("derived"), chip("derived")];
     T.planHead.forEach((h, i) => {
       const th = el("th", null, h + " ");
       th.scope = "col";
@@ -941,7 +955,7 @@ async function loadNetwork() {
 }
 
 async function main() {
-  mountShell({ page: "ops", mainId: "margin" });
+  mountShell({ page: "ops" });
   /* fallback: the pre-P1 shell inserts its own skip link; keep only the first. */
   document.querySelectorAll(".skip-link").forEach((a, i) => {
     if (i > 0) a.remove();

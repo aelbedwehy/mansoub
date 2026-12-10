@@ -173,6 +173,7 @@
 /* Ink trace from a report pin to the stations it drains through (F7). */
 .ops-trace-line {
   stroke: var(--color-ink);
+  stroke-opacity: 1;
   stroke-linecap: square;
   stroke-linejoin: miter;
 }
