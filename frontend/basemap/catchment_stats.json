@@ -1,0 +1,182 @@
+{
+  "C-CITY-CENTER": {
+    "elev_max_m": 322.8,
+    "elev_mean_m": 256.8,
+    "elev_min_m": 210.5
+  },
+  "C-CITY-CENTER-2": {
+    "elev_max_m": 220.3,
+    "elev_mean_m": 216.5,
+    "elev_min_m": 210.6
+  },
+  "C-CITY-CENTER-3": {
+    "elev_max_m": 249.9,
+    "elev_mean_m": 249.9,
+    "elev_min_m": 249.9
+  },
+  "C-CITY-CENTER-4": {
+    "elev_max_m": 311.5,
+    "elev_mean_m": 296.6,
+    "elev_min_m": 287.6
+  },
+  "C-D01": {
+    "elev_max_m": 339.4,
+    "elev_mean_m": 285.0,
+    "elev_min_m": 241.0
+  },
+  "C-D01-2": {
+    "elev_max_m": 248.6,
+    "elev_mean_m": 247.0,
+    "elev_min_m": 246.4
+  },
+  "C-D02": {
+    "elev_max_m": 327.5,
+    "elev_mean_m": 274.1,
+    "elev_min_m": 229.1
+  },
+  "C-D02-2": {
+    "elev_max_m": 235.7,
+    "elev_mean_m": 235.7,
+    "elev_min_m": 235.7
+  },
+  "C-D02-3": {
+    "elev_max_m": 235.6,
+    "elev_mean_m": 235.6,
+    "elev_min_m": 235.6
+  },
+  "C-D02-4": {
+    "elev_max_m": 249.0,
+    "elev_mean_m": 249.0,
+    "elev_min_m": 249.0
+  },
+  "C-D02-5": {
+    "elev_max_m": 262.5,
+    "elev_mean_m": 261.7,
+    "elev_min_m": 260.9
+  },
+  "C-D02-6": {
+    "elev_max_m": 267.1,
+    "elev_mean_m": 263.8,
+    "elev_min_m": 261.8
+  },
+  "C-D03": {
+    "elev_max_m": 343.0,
+    "elev_mean_m": 292.2,
+    "elev_min_m": 255.3
+  },
+  "C-D03-2": {
+    "elev_max_m": 281.2,
+    "elev_mean_m": 280.9,
+    "elev_min_m": 280.6
+  },
+  "C-D03-3": {
+    "elev_max_m": 281.3,
+    "elev_mean_m": 281.3,
+    "elev_min_m": 281.3
+  },
+  "C-D03-4": {
+    "elev_max_m": 280.3,
+    "elev_mean_m": 280.0,
+    "elev_min_m": 279.8
+  },
+  "C-D03-5": {
+    "elev_max_m": 331.0,
+    "elev_mean_m": 331.0,
+    "elev_min_m": 331.0
+  },
+  "C-D03-6": {
+    "elev_max_m": 340.9,
+    "elev_mean_m": 337.7,
+    "elev_min_m": 334.2
+  },
+  "C-D03-7": {
+    "elev_max_m": 319.0,
+    "elev_mean_m": 311.9,
+    "elev_min_m": 308.0
+  },
+  "C-D04": {
+    "elev_max_m": 334.5,
+    "elev_mean_m": 266.6,
+    "elev_min_m": 222.2
+  },
+  "C-D04-2": {
+    "elev_max_m": 284.6,
+    "elev_mean_m": 284.1,
+    "elev_min_m": 283.4
+  },
+  "C-D04-3": {
+    "elev_max_m": 292.4,
+    "elev_mean_m": 292.4,
+    "elev_min_m": 292.4
+  },
+  "C-D04-4": {
+    "elev_max_m": 336.3,
+    "elev_mean_m": 333.1,
+    "elev_min_m": 327.9
+  },
+  "C-D05": {
+    "elev_max_m": 324.7,
+    "elev_mean_m": 323.9,
+    "elev_min_m": 322.0
+  },
+  "C-D05-2": {
+    "elev_max_m": 363.4,
+    "elev_mean_m": 322.2,
+    "elev_min_m": 275.4
+  },
+  "C-D05-3": {
+    "elev_max_m": 299.2,
+    "elev_mean_m": 296.5,
+    "elev_min_m": 292.9
+  },
+  "C-D05-4": {
+    "elev_max_m": 304.6,
+    "elev_mean_m": 302.2,
+    "elev_min_m": 300.5
+  },
+  "C-D06": {
+    "elev_max_m": 262.8,
+    "elev_mean_m": 229.0,
+    "elev_min_m": 200.6
+  },
+  "C-D06-2": {
+    "elev_max_m": 219.8,
+    "elev_mean_m": 189.0,
+    "elev_min_m": 171.1
+  },
+  "C-D06-3": {
+    "elev_max_m": 172.6,
+    "elev_mean_m": 172.6,
+    "elev_min_m": 172.6
+  },
+  "C-D06-4": {
+    "elev_max_m": 250.8,
+    "elev_mean_m": 250.7,
+    "elev_min_m": 250.5
+  },
+  "C-D07": {
+    "elev_max_m": 293.5,
+    "elev_mean_m": 226.9,
+    "elev_min_m": 182.3
+  },
+  "C-D07-2": {
+    "elev_max_m": 192.9,
+    "elev_mean_m": 190.4,
+    "elev_min_m": 187.5
+  },
+  "C-D07-3": {
+    "elev_max_m": 242.4,
+    "elev_mean_m": 232.5,
+    "elev_min_m": 227.1
+  },
+  "C-D07-4": {
+    "elev_max_m": 226.1,
+    "elev_mean_m": 226.1,
+    "elev_min_m": 226.1
+  },
+  "C-D07-5": {
+    "elev_max_m": 277.5,
+    "elev_mean_m": 277.5,
+    "elev_min_m": 277.5
+  }
+}
