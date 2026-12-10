@@ -1,9 +1,9 @@
 # RESILYX repository baseline
 
-**Audit date:** 10 December 2026  
-**Target:** [`mansoub-team/mansoub` at `0344c925`](https://github.com/mansoub-team/mansoub/commit/0344c925bf710b0b7c4b9705717af1778f5d6916)  
-**Default branch:** `main`  
-**Upstream:** [WeatherFall at `c9c27b9c`](https://github.com/roberto3554/WeatherFall/commit/c9c27b9c4ab2306c60d593bd624b76d5a5a6af91)
+- **Audit date** 10 December 2026
+- **Target** [`mansoub-team/mansoub` at `0344c925`](https://github.com/mansoub-team/mansoub/commit/0344c925bf710b0b7c4b9705717af1778f5d6916)
+- **Default branch** `main`
+- **Upstream** [WeatherFall at `c9c27b9c`](https://github.com/roberto3554/WeatherFall/commit/c9c27b9c4ab2306c60d593bd624b76d5a5a6af91)
 
 The upstream commit is the direct parent of Mansoub's first fork commit, `712e2eb136b0966695fe2b6267f450ad14c70199`. It was also the upstream default-branch head when checked. The repository preserves the [WeatherFall MIT license](../../LICENSE) and [original README](../upstream-weatherfall-README.md). The audited checkout was clean before running the existing app and tests.
 
