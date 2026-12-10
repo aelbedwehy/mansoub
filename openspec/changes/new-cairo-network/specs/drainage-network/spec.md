@@ -54,7 +54,12 @@ The generator SHALL then check that each of these landmarks is **hydraulically u
 
 A landmark is hydraulically upstream when its catchment's station is `LS-CITY-CENTER`, or reaches it through the `downstream_id` chain. The result SHALL be recorded in `manifest.json` under `footprint_check`, together with each landmark's chain. "Upstream" means *drains through*, not *flooded by backflow*.
 
-The generator SHALL NOT move a landmark or hand-edit a `downstream_id` to make the check pass. If the check fails, the generator SHALL still write its outputs with the uncalibrated result kept verbatim, set `footprint_check.pass: false`, and print the chains, so that a human decides.
+The generator SHALL NOT move a landmark or hand-edit a `downstream_id` to make the check pass. The terrain-only result SHALL be kept verbatim under `footprint_check_uncalibrated`; the only change allowed afterwards is the rule-based calibration in the next requirement.
+
+#### Scenario: Uncalibrated result is kept
+- **WHEN** the terrain-only network routes a footprint landmark's station straight to `TP-MAIN`
+- **THEN** `manifest.footprint_check_uncalibrated.pass` is `false` and lists every landmark's chain
+- **AND** no landmark coordinate differs from its source
 
 ### Requirement: Assimilated calibration is disclosed, never drawn
 When the terrain-only model does not reproduce the official account (Youm7 +

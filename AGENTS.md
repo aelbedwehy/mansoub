@@ -2,7 +2,7 @@
 
 This is an agentic flood operations room for New Cairo, built for the AOU AI Summit 2026 hackathon. It is a fork of WeatherFall (MIT, remote `upstream`).
 
-- **Before any work, read:** [README.md](README.md), then [docs/10-transformation-plan.md](docs/10-transformation-plan.md).
+- **Before any work, read:** [README.md](README.md), [docs/17-team-handoff.md](docs/17-team-handoff.md) (status, run, open tasks) and [docs/16-decision-log.md](docs/16-decision-log.md) (why things are the way they are). Do not reverse a logged decision silently; add a new entry instead.
 - **Stack:** FastAPI (Python 3.12, `.venv` via `uv`) and a static vanilla-JS/Leaflet frontend in `frontend/`.
 - **Node:** used only for dev tooling (OpenSpec, Oxlint).
 
@@ -15,9 +15,9 @@ The full skill workflow is in [docs/engineering/skill-workflow.md](docs/engineer
 - **No completion without evidence.** Run `verify-mansoub` and save proofs to `verification/evidence/<date>-<topic>/`. Never claim a check you did not run. If something is blocked, report it as partially verified.
 - **Honesty labels.** Every New Cairo fact in the seed or UI is marked *sourced* (with a source) or *assumed*. Never present assumed data as real.
 - **Secrets:** never commit `.env` files or API keys, and never print them in logs or chat.
-- **Stay in scope.** Do not commit, push, create the GitHub fork, or deploy to the VPS unless Abdullah asks. VPS work follows the global `vps-access` gate.
+- **Stay in scope.** Do not commit, push, merge, or deploy unless the human you work for asks. Work on a branch and open a PR; do not push to `main` directly. VPS work follows the global `vps-access` gate.
 - **Ask first:** before major architectural changes, destructive operations, or ambiguous product decisions.
-- **Language:** reply to Abdullah in Egyptian Arabic. Code, specs and commits are in English. UI copy is Arabic (RTL).
+- **Language:** reply to the human in their language (the team writes Egyptian Arabic). Code, specs and commits are in English. UI copy is Arabic (RTL).
 
 ## Skill routing (default order; skip skills that don't apply)
 

@@ -1,38 +1,54 @@
-# tagamoa-flood-ops (working name)
+# Mansoub (منسوب)
 
-AI operations room for urban flooding in New Cairo (التجمع الخامس), built for the AOU **AI Summit 2026 Hackathon** (track: Agentic AI & Autonomous Intelligent Systems).
+An agentic flood operations room for New Cairo (التجمع الخامس), built for the AOU **AI Summit 2026 Hackathon** (track: Agentic AI & Autonomous Intelligent Systems).
 
-The project was inspired by the 2 December 2026 flood in the Fifth Settlement, when water reached car seats, and by [WeatherFall](https://github.com/roberto3554/WeatherFall) (a Miami infrastructure cascade simulator).
+On 2 Dec 2026, light rain flooded the Fifth Settlement because one lift station (City Center) was partially blocked. Residents reported flooding from three or four different places, and the reports looked like separate problems. Mansoub works out what the reports have in common:
 
-**Built on [WeatherFall](https://github.com/roberto3554/WeatherFall) (MIT; see `LICENSE`).** Upstream history is kept, and the remote is named `upstream`. The original README is in [docs/upstream-weatherfall-README.md](docs/upstream-weatherfall-README.md).
+1. It reads Arabic reports and extracts the place and the water depth.
+2. A tool-using agent traces each report through a drainage network to the station it drains through.
+3. It names the shared fault and plans where to send the suction trucks.
 
-## Run locally
+The agent proposes and deterministic rules decide: an answer that contradicts the tool evidence is rejected. Every element on the map is labelled as sourced, derived, assumed, calibrated or reconstructed.
 
-```
-uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r backend/requirements.txt
+**Start here:**
+- [docs/17-team-handoff.md](docs/17-team-handoff.md): status, how to run, how we work, open tasks.
+- [docs/16-decision-log.md](docs/16-decision-log.md): every decision and why.
+
+## Quick start
+
+```bash
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -r backend/requirements.txt -r backend/requirements-dev.txt
 cd backend && ../.venv/bin/uvicorn main:app --port 8010
+# open http://127.0.0.1:8010/?autoplay=1
 ```
 
-No database, Redis, or LLM key needed: data goes to `data/mansoub.db`, simulations run in-process, and a missing `GROQ_API_KEY` takes the deterministic fallback.
+Without an LLM key, everything runs on the rules. To show the recorded agent run offline, set `LLM_CACHE_MODE=replay` and `LLM_MODEL='!!cliproxy:claude-sonnet-5-5'`. For a live LLM, see the handoff doc.
 
 ## Read in this order
 
 | File | What |
 | --- | --- |
+| [docs/17-team-handoff.md](docs/17-team-handoff.md) | **Status, run, workflow, open tasks** |
+| [docs/16-decision-log.md](docs/16-decision-log.md) | **Decisions with reasons and evidence** |
+| [openspec/specs/](openspec/specs/) | The specs the code implements; `openspec/changes/` holds active and archived changes |
 | [docs/01-flood-research.md](docs/01-flood-research.md) | What happened on 2 Dec 2026, its causes, history and sources |
-| [docs/02-hackathon.md](docs/02-hackathon.md) | Rules, deadline, deliverables, judging, prizes |
-| [docs/03-weatherfall-reference.md](docs/03-weatherfall-reference.md) | What the reference repo does and what we take or avoid |
-| [docs/04-rubric.md](docs/04-rubric.md) | The 100-point rubric used to score our strategy |
-| [docs/05-strategy.md](docs/05-strategy.md) | **The focus plan: what exactly we build and why** (output of the agent research loop) |
-| [docs/06-research-loop-log.md](docs/06-research-loop-log.md) | Each loop round's score and gaps |
-| [docs/07-endorsement-letter-ar.pdf](docs/07-endorsement-letter-ar.pdf) | Draft faculty endorsement letter (Arabic) |
-| [docs/08-agent-research-raw.md](docs/08-agent-research-raw.md) | Raw agent research |
-| [docs/09-fork-plan.md](docs/09-fork-plan.md) | **PM decision: fork WeatherFall, what to keep/cut/add, stack, 2-day plan** |
-| [docs/10-transformation-plan.md](docs/10-transformation-plan.md) | **Concept mapping fork → flood ops room + step-by-step build** |
-| [docs/engineering/skill-workflow.md](docs/engineering/skill-workflow.md) | **Engineering workflow: skills, OpenSpec, quality gates, verification** (rules in [AGENTS.md](AGENTS.md)) |
+| [docs/02-hackathon.md](docs/02-hackathon.md) | Rules, deadline, deliverables, judging |
+| [docs/05-strategy.md](docs/05-strategy.md) | Why this idea (agent research loop output) |
+| [docs/09-fork-plan.md](docs/09-fork-plan.md), [docs/10-transformation-plan.md](docs/10-transformation-plan.md) | Fork decision and how WeatherFall became Mansoub |
+| [docs/11-drainage-network-research.md](docs/11-drainage-network-research.md) | Drainage engineering parameters, incl. the Hassan et al. 2022 addendum |
+| [docs/12-data-contract.md](docs/12-data-contract.md) | Shape and honesty rules of the network and incident data |
+| [docs/13-eval-method.md](docs/13-eval-method.md) | How we evaluate triage on real posts |
+| [docs/15-network-engineering-review.md](docs/15-network-engineering-review.md) | Independent engineering review of the network |
+| [docs/11-proposal-draft-ar.md](docs/11-proposal-draft-ar.md), [docs/14-demo-video-script.md](docs/14-demo-video-script.md) | Proposal and video script (Arabic) |
+| [docs/engineering/skill-workflow.md](docs/engineering/skill-workflow.md) | Engineering workflow for AI coding agents (rules in [AGENTS.md](AGENTS.md)) |
 
 ## Hard dates
 
-- **10 Dec 2026: application deadline** (demo video, demo link, proposal, dean-signed endorsement letter)
+- **10 Dec 2026:** application deadline (demo video, demo link, proposal, dean-signed endorsement letter)
 - 18 Dec: qualified teams announced
 - 28–29 Dec: final at the Triumph Luxury Hotel, Cairo
+
+## Credits
+
+Built on [WeatherFall](https://github.com/roberto3554/WeatherFall) (MIT, see `LICENSE`); its original README is in [docs/upstream-weatherfall-README.md](docs/upstream-weatherfall-README.md). The network uses © OpenStreetMap contributors (ODbL) and Copernicus GLO-30 terrain data.
