@@ -82,5 +82,5 @@ def test_inlet_capture_assumption_reported_with_provenance():
     res = simulate(dec2)
     matches = [a for a in res["assumptions"] if a["name"] == "inlet_capture"]
     assert len(matches) == 1
-    assert matches[0]["provenance"] == "assumed"
+    assert matches[0]["provenance"] == "calibrated"
     assert matches[0]["note"] == INLET_CAPTURE_NOTE

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mansoub — Scenario Lab</title>
+  <title>Mansoub · Scenario Lab</title>
   <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="/static/vendor/leaflet-draw/leaflet.draw.css">
   <link rel="stylesheet" href="/static/shared/tokens.css">
@@ -14,100 +14,133 @@
   <script src="/static/vendor/leaflet/leaflet.js"></script>
   <script src="/static/vendor/leaflet-draw/leaflet.draw.js"></script>
 </head>
-<body>
-  <main id="main" class="lab-sheet">
+<body data-page="lab">
+  <a class="skip-link" href="#margin">Skip to controls</a>
+  <main id="main" class="sheet">
     <section class="sheet-map" aria-labelledby="sheet-title">
-      <div class="sheet-heading">
-        <h1 id="sheet-title">Lab sheet · New Cairo drainage</h1>
-        <p class="sheet-sub"><span id="sheet-stats">Loading network…</span> · <span id="sheet-scenario">Custom scenario</span></p>
-      </div>
-      <div id="map-mount" class="sheet-map-mount"></div>
+      <header class="sheet-titleblock">
+        <h1 id="sheet-title" class="sheet-title">Scenario Lab · New Cairo drainage</h1>
+        <p class="sheet-subtitle"><span id="sheet-scenario">2 Dec replay</span> · <span id="sheet-stats">Loading network…</span></p>
+      </header>
+      <div id="map-mount" class="sheet-plate"></div>
     </section>
 
-    <div class="sheet-margin">
-      <section class="margin-block" aria-labelledby="hazards-heading">
-        <h2 id="hazards-heading" class="margin-title">Hazards <span id="hazard-count" class="margin-count">0 / 12</span></h2>
-
-        <div class="field">
-          <label class="field-label" for="preset-select">Preset scenario</label>
-          <div class="select-wrap">
-            <select id="preset-select" class="select">
-              <option value="">Load a preset…</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="tool-grid" role="group" aria-label="Draw hazard on map">
-          <button type="button" class="tool-btn" data-tool="rain-circle" aria-pressed="false">Rain cell</button>
-          <button type="button" class="tool-btn" data-tool="rain-polygon" aria-pressed="false">Rain area</button>
-          <button type="button" class="tool-btn" data-tool="outage-circle" aria-pressed="false">Outage zone</button>
-          <button type="button" class="tool-btn" data-tool="outage-polygon" aria-pressed="false">Outage area</button>
-          <button type="button" class="tool-btn tool-btn--wide" data-tool="station-fault" aria-pressed="false">Station fault (pick on map)</button>
-        </div>
-        <p id="draw-hint" class="draw-hint" role="status" hidden></p>
-
-        <ol id="hazard-list" class="hazard-list"></ol>
-        <p id="hazard-empty" class="margin-note">Draw rain, outage or station-fault hazards on the sheet, or load a preset.</p>
-
-        <details class="params">
-          <summary>Model parameters <span class="chip chip-assumed">Assumed</span></summary>
-          <div class="params-grid">
-            <div class="field">
-              <label class="field-label" for="param-runoff">Runoff coeff (C) <output id="param-runoff-val" for="param-runoff">0.50</output></label>
-              <input id="param-runoff" type="range" min="0.10" max="0.95" step="0.05" value="0.50">
-            </div>
-            <div class="field">
-              <label class="field-label" for="param-baseflow">Base flow fraction <output id="param-baseflow-val" for="param-baseflow">0.40</output></label>
-              <input id="param-baseflow" type="range" min="0" max="1" step="0.05" value="0.40">
-            </div>
-            <div class="field">
-              <label class="field-label" for="param-ponding">Ponding fraction <output id="param-ponding-val" for="param-ponding">0.030</output></label>
-              <input id="param-ponding" type="range" min="0.005" max="0.200" step="0.005" value="0.030">
+    <aside class="sheet-margin" id="margin" tabindex="-1" aria-label="Scenario controls and council">
+      <!-- 1. Scenario bar -->
+      <section class="margin-section lab-scenario" aria-labelledby="scenario-heading">
+        <h2 id="scenario-heading" class="section-label">Scenario</h2>
+        <div class="lab-scenario__row">
+          <div class="field lab-scenario__preset">
+            <label class="field-label" for="preset-select">Preset</label>
+            <div class="select-wrap">
+              <select id="preset-select" class="select">
+                <option value="">Custom scenario</option>
+              </select>
             </div>
           </div>
+          <button type="button" id="reset-btn" class="btn btn--ghost">Reset</button>
+        </div>
+        <p class="lab-baseline"><span class="chip chip-calibrated">Baseline</span> 2 Dec (calibrated): light rain 6 mm/h for 90 min, City Center at 40%. Every Δ below compares with it.</p>
+      </section>
+
+      <!-- 2. Hazards -->
+      <section class="margin-section" aria-labelledby="hazards-heading">
+        <h2 id="hazards-heading" class="section-label">Hazards <span id="hazard-count" class="lab-count">0 / 12</span></h2>
+        <div class="lab-tools" role="group" aria-label="Draw a hazard on the map">
+          <button type="button" class="btn btn--ghost lab-tool" data-tool="rain-circle" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9 9v2M12 11v2M15 9v2"/></svg>Rain cell
+          </button>
+          <button type="button" class="btn btn--ghost lab-tool" data-tool="rain-polygon" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l7-4 9 5-3 10-11 1z"/><path d="M9 10v2M12 12v2M15 10v2"/></svg>Rain area
+          </button>
+          <button type="button" class="btn btn--ghost lab-tool" data-tool="outage-circle" aria-pressed="false" aria-label="Power outage zone">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M13 7l-3 5h4l-3 5"/></svg>Outage
+          </button>
+        </div>
+        <p id="draw-hint" class="lab-hint" role="status" hidden></p>
+        <ol id="hazard-list" class="lab-hazards"></ol>
+        <p id="hazard-empty" class="lab-note">No rain or outage drawn. Draw one on the map, pick a preset, or lower a station's capacity below.</p>
+      </section>
+
+      <!-- 3. Simulation parameters -->
+      <section class="margin-section" aria-labelledby="params-heading">
+        <h2 id="params-heading" class="section-label">Simulation parameters</h2>
+
+        <h3 class="lab-sub">Lift station capacity <span id="stations-prov" class="chip chip-derived">Derived</span></h3>
+        <p class="lab-note">Below 100% a station is faulty: blocked, part-pumping or offline.</p>
+        <table class="lab-capacity">
+          <thead><tr><th scope="col">Station</th><th scope="col" class="num">Design L/s</th><th scope="col" class="num">Working capacity</th></tr></thead>
+          <tbody id="capacity-body"></tbody>
+        </table>
+
+        <div id="trucks-row"></div>
+
+        <details class="lab-advanced">
+          <summary>Advanced model parameters</summary>
+          <div class="notice notice-warn lab-warn" role="note"><svg class="notice-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v1"/></svg><p class="notice-body">Calibrated to 2 Dec · changing these breaks the calibration</p></div>
+          <div id="advanced-rows"></div>
         </details>
 
-        <p id="lab-error" class="form-error" role="alert" hidden></p>
-        <p id="demo-note" class="demo-note" hidden></p>
-        <div class="run-actions">
-          <button type="button" id="simulate-btn" class="btn btn-ghost" disabled>Simulate</button>
-          <button type="button" id="council-btn" class="btn btn-ink" disabled>Convene council</button>
+        <h3 class="lab-sub">Fixed constants</h3>
+        <dl id="constants-list" class="lab-constants"></dl>
+        <p id="model-source" class="lab-note" hidden></p>
+      </section>
+
+      <!-- 4. Run -->
+      <section class="margin-section lab-run" aria-labelledby="run-heading">
+        <h2 id="run-heading" class="section-label">Run <span id="run-status" class="lab-count" role="status">Idle</span></h2>
+        <div id="delta-strip" class="lab-delta" aria-label="Change against the 2 Dec baseline" hidden></div>
+        <div id="lab-error" class="notice notice-fault" hidden><svg class="notice-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v1"/></svg><p id="lab-error-text" class="notice-body" role="alert"></p></div>
+        <div id="demo-note" class="notice notice-info" hidden><svg class="notice-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></svg><p id="demo-note-text" class="notice-body"></p></div>
+        <div class="lab-actions">
+          <button type="button" id="council-btn" class="btn btn--ink" disabled>
+            <span class="btn-label">Convene council</span><span class="btn__sub">5 agents debate · ~30 s</span>
+          </button>
+          <button type="button" id="simulate-btn" class="btn btn--ghost" disabled>
+            <span class="btn-label">Simulate now</span><span class="btn__sub">engine only · instant</span>
+          </button>
         </div>
       </section>
 
-      <section class="margin-block" aria-labelledby="council-heading">
-        <h2 id="council-heading" class="margin-title">Council <span id="council-mode" class="margin-count">Idle</span></h2>
-        <ol id="phase-stepper" class="phase-stepper" aria-label="Council phases">
-          <li class="step" data-phase="brief"><span class="step-mark" aria-hidden="true"></span><span>Brief</span></li>
-          <li class="step" data-phase="propose"><span class="step-mark" aria-hidden="true"></span><span>Propose</span></li>
-          <li class="step" data-phase="challenge"><span class="step-mark" aria-hidden="true"></span><span>Challenge</span></li>
-          <li class="step" data-phase="vote"><span class="step-mark" aria-hidden="true"></span><span>Vote</span></li>
-          <li class="step" data-phase="consensus"><span class="step-mark" aria-hidden="true"></span><span>Consensus</span></li>
+      <!-- 5. Council -->
+      <section class="margin-section" aria-labelledby="council-heading">
+        <h2 id="council-heading" class="section-label">Council <span id="council-mode" class="lab-count">Idle</span></h2>
+        <ol id="phase-stepper" class="lab-stepper" aria-label="Council phases">
+          <li data-phase="brief"><span class="lab-stepper__mark" aria-hidden="true"></span>Brief</li>
+          <li data-phase="propose"><span class="lab-stepper__mark" aria-hidden="true"></span>Propose</li>
+          <li data-phase="challenge"><span class="lab-stepper__mark" aria-hidden="true"></span>Challenge</li>
+          <li data-phase="vote"><span class="lab-stepper__mark" aria-hidden="true"></span>Vote</li>
+          <li data-phase="consensus"><span class="lab-stepper__mark" aria-hidden="true"></span>Consensus</li>
         </ol>
-        <div id="council-feed" class="council-feed" role="log" aria-live="polite" aria-label="Council conversation" tabindex="0">
-          <p id="council-empty" class="margin-note">Five specialists review the scenario: Hydrologist, Network Engineer, Field Ops Lead, Risk Auditor and Incident Commander run engine tools, challenge assumptions and vote.</p>
-        </div>
-        <p id="typing-line" class="typing-line" aria-live="polite" hidden></p>
+        <p id="council-empty" class="lab-note">Hydrologist, Network Engineer, Field Ops Lead, Risk Auditor and Incident Commander run the engine, challenge each other's numbers and vote on one prediction.</p>
+        <div id="council-feed" class="lab-feed" role="log" aria-live="polite" aria-label="Council conversation"></div>
+        <p id="typing-line" class="lab-typing" aria-live="polite" hidden></p>
+        <section id="consensus-block" class="stamp" aria-label="Council consensus prediction" hidden></section>
       </section>
 
-      <section id="consensus-block" class="stamp" aria-label="Council consensus prediction" hidden></section>
-
-      <section id="results-block" class="margin-block" aria-labelledby="results-heading" hidden>
-        <h2 id="results-heading" class="margin-title">Results <span id="results-kpis" class="margin-count"></span></h2>
-        <h3 class="margin-sub">Lift stations</h3>
-        <div id="stations-table-wrap" class="table-wrap"></div>
-        <h3 class="margin-sub">Flooded catchments</h3>
-        <div id="catchments-table-wrap" class="table-wrap"></div>
+      <!-- 6. Results -->
+      <details id="results-block" class="margin-section lab-results">
+        <summary class="section-label">Engine results <span id="results-kpis" class="lab-count"></span></summary>
+        <h3 class="lab-sub">Station load</h3>
+        <div id="stations-load"></div>
+        <h3 class="lab-sub">Flooded districts</h3>
+        <div id="catchments-table-wrap"></div>
         <div id="critical-wrap" hidden>
-          <h3 class="margin-sub">Critical sites at risk</h3>
-          <ul id="critical-sites-list" class="plain-list"></ul>
+          <h3 class="lab-sub">Critical sites at risk</h3>
+          <ul id="critical-sites-list" class="lab-list"></ul>
         </div>
-        <h3 class="margin-sub">Model assumptions</h3>
-        <ul id="assumptions-list" class="plain-list"></ul>
-      </section>
-    </div>
+        <h3 class="lab-sub">Model assumptions</h3>
+        <ul id="assumptions-list" class="lab-list"></ul>
+      </details>
+    </aside>
   </main>
 
+  <template id="lab-icons">
+    <svg data-icon="minus" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>
+    <svg data-icon="plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg>
+    <svg data-icon="close" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>
+    <svg data-icon="reset" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.05-4.95M5 5v4h4"/></svg>
+  </template>
   <script type="module" src="/static/lab.js"></script>
 </body>
 </html>

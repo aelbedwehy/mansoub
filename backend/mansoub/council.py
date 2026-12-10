@@ -27,6 +27,7 @@ try:
         PARAM_BOUNDS,
         ScenarioInput,
         min_fix,
+        scenario_json,
         sensitivity,
         simulate,
     )
@@ -38,6 +39,7 @@ except ImportError:  # running with backend/mansoub/ itself on sys.path
         PARAM_BOUNDS,
         ScenarioInput,
         min_fix,
+        scenario_json,
         sensitivity,
         simulate,
     )
@@ -254,7 +256,7 @@ class _CouncilToolbox:
 
     def __init__(self, model: ScenarioInput, engine: dict[str, Any]) -> None:
         self.model = model
-        self.scenario_dict = model.model_dump(mode="json")
+        self.scenario_dict = scenario_json(model)
         self.engine = engine
         self.sensitivity_runs = 0
         self.tool_results: list[Any] = [self.scenario_dict, {"hazard_count": len(model.hazards)}]

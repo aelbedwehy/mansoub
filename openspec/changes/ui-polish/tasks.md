@@ -29,8 +29,8 @@ All six parts run in parallel against the contracts in `design.md`. Each part ow
 - [x] Owns F6–F8, F11 (ops), F17, F25, F37–F40, F46, F50, F51, and the ops side of F2.
 
 ## P4. Scenario Lab + model API (branch `polish/lab`; Claude Opus)
-- [ ] Backend: add `GET /api/v1/lab/model` and the `trucks_available` input per design §6, with tests.
-- [ ] Rebuild `frontend/lab.*` on the shell:
+- [x] Backend: add `GET /api/v1/lab/model` and the `trucks_available` input per design §6, with tests.
+- [x] Rebuild `frontend/lab.*` on the shell:
   - the "Simulation parameters" panel from the critique spec;
   - auto-simulate 300 ms after each change;
   - a "Δ vs baseline" strip;
@@ -44,7 +44,7 @@ All six parts run in parallel against the contracts in `design.md`. Each part ow
   - the stepper (F35) and model chips (F36);
   - load bars (F49);
   - the link back to Ops (F51).
-- [ ] Owns F1, F3, F4, F11 (lab), F18, F19, F32–F36, F49.
+- [x] Owns F1, F3, F4, F11 (lab), F18, F19, F32–F36, F49.
 
 ## P5. RESILYX (branch `polish/resilyx`; Muse Spark 1.3)
 - [ ] Move `frontend/resilyx.*` into the shell:
