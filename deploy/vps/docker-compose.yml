@@ -1,27 +1,36 @@
-# VPS variant: joins the existing edge network so the shared Caddy can reach it by name.
-# No host port, no secrets: the demo serves recorded LLM runs (LLM_CACHE_MODE=replay).
-name: mansoub-demo
+# VPS variant: joins the shared edge network so the edge Caddy can reach it by name.
+# Live at https://resilyx.elbedwehy.tech (code in /opt/abdullah/resilyx).
+# No host port and no secrets: the Ops agent serves recorded runs (LLM_CACHE_MODE=replay)
+# and the Lab council runs in scripted mode unless COUNCIL_API_KEY is set in .env.
+name: abdullah-resilyx
 
 services:
   mansoub:
-    image: mansoub:demo
-    container_name: mansoub_demo
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile
+    image: abdullah-resilyx:latest
+    container_name: abdullah-resilyx
     restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
     environment:
       DATABASE_URL: sqlite+aiosqlite:////app/state/mansoub.db
+      MANSOUB_DATA_DIR: /app/data/new_cairo
       LLM_CACHE_MODE: replay
       LLM_MODEL: "!!cliproxy:claude-sonnet-5-5"
       SIMULATE_RATE_LIMIT: 20/minute
     volumes:
-      - mansoub_state:/app/state
+      - resilyx_state:/app/state
     read_only: true
     tmpfs:
       - /tmp
-    mem_limit: 512m
+    mem_limit: 768m
     networks:
       edge:
         aliases:
-          - mansoub_demo
+          - abdullah-resilyx
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/v1/network',timeout=8)"]
       interval: 30s
@@ -30,7 +39,7 @@ services:
       start_period: 40s
 
 volumes:
-  mansoub_state:
+  resilyx_state:
 
 networks:
   edge:
