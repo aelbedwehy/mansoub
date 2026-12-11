@@ -111,27 +111,65 @@
           <span class="btn__label">Watch the 2 Dec replay</span>
           <span class="btn__sub">Ops Room · 8 resident reports · about 20 s</span>
         </a>
+        <div class="cover-actions">
+          <a class="btn btn--ghost" href="/lab?preset=dec2-replay">
+            <span class="btn__label">Open the Scenario Lab</span>
+          </a>
+          <a class="btn btn--ghost" href="/lab?autoplay=east-cell">
+            <span class="btn__label">Try a heavy storm</span>
+            <span class="btn__sub">45 mm/h cell · runs at once</span>
+          </a>
+        </div>
       </div>
 
       <section class="margin-section cover-lede" aria-labelledby="cover-lede-title">
         <h2 class="section-label" id="cover-lede-title">2 December 2026</h2>
         <p class="statement">Light rain fell on New Cairo, and flooding reports came in from four places that looked unrelated. Many reports, one cause: the City Center lift station, half-blocked and pumping at 40%.</p>
+        <p class="caption cover-demo"><span class="chip chip--derived">Demo mode</span> Every page also runs from recorded data with no network. Switch it on in Settings, or <a class="cross-link" href="/?demo=1">open the cover in demo mode</a>.</p>
+      </section>
+
+      <section class="margin-section cover-problems" aria-labelledby="cover-problems-title">
+        <h2 class="section-label" id="cover-problems-title">What goes wrong on 2 Dec</h2>
+        <ul class="cover-facts">
+          <li class="cover-fact cover-fact--fault"><strong class="cover-fact-num">40%</strong><span>City Center lift station capacity: the one fault behind everything below.</span></li>
+          <li class="cover-fact"><strong class="cover-fact-num">6 of 7</strong><span>placed reports drain through that station. The seventh does not.</span></li>
+          <li class="cover-fact"><strong class="cover-fact-num">4 places</strong><span>look unrelated: the American University, South of the Academy, the Public Prosecutor, El Mostathmerin.</span></li>
+          <li class="cover-fact"><strong class="cover-fact-num">25 trucks</strong><span>for 5 flooded places, all committed. The hospital is among them.</span></li>
+        </ul>
       </section>
 
       <section class="margin-section" aria-labelledby="cover-sheets-title">
         <h2 class="section-label" id="cover-sheets-title">Three sheets, in story order</h2>
         <ol class="cover-entries">
-          <li class="cover-entry">
-            <h3 class="cover-entry-title"><a class="cross-link" href="/flood-ops?autoplay=1">Ops Room: watch the agent find the cause →</a></h3>
-            <p class="cover-entry-promise">Eight Arabic resident reports go in; the blocked City Center station comes out, with the trace and the truck plan. <strong class="cover-number">8 reports, 1 cause.</strong></p>
+          <li>
+            <a class="cover-card" href="/flood-ops?autoplay=1">
+              <span class="cover-card-step" aria-hidden="true">1</span>
+              <span class="cover-card-body">
+                <span class="cover-entry-title">Ops Room: watch the agent find the cause</span>
+                <span class="cover-entry-promise">Eight Arabic resident reports go in; the blocked City Center station comes out, with the trace and the truck plan. <strong class="cover-number">8 reports, 1 cause.</strong></span>
+              </span>
+              <span class="cover-card-go" aria-hidden="true">→</span>
+            </a>
           </li>
-          <li class="cover-entry">
-            <h3 class="cover-entry-title"><a class="cross-link" href="/lab?preset=dec2-replay">Scenario Lab: draw a storm, convene the council →</a></h3>
-            <p class="cover-entry-promise">Draw rain cells and station faults over the catchments, then watch five agents argue with evidence and stamp one prediction. <strong class="cover-number">36 catchments, 5 agents.</strong></p>
+          <li>
+            <a class="cover-card" href="/lab?preset=dec2-replay">
+              <span class="cover-card-step" aria-hidden="true">2</span>
+              <span class="cover-card-body">
+                <span class="cover-entry-title">Scenario Lab: draw a storm, convene the council</span>
+                <span class="cover-entry-promise">Draw rain cells and station faults over the catchments, then watch five agents argue with evidence and stamp one prediction. <strong class="cover-number">36 catchments, 5 agents.</strong></span>
+              </span>
+              <span class="cover-card-go" aria-hidden="true">→</span>
+            </a>
           </li>
-          <li class="cover-entry">
-            <h3 class="cover-entry-title"><a class="cross-link" href="/resilyx">RESILYX: same method, second hazard →</a></h3>
-            <p class="cover-entry-promise">A teammate's heat-stress recovery exercise on a fictional Greater Cairo network, reviewed role by role. <strong class="cover-number">6 roles, fictional network.</strong></p>
+          <li>
+            <a class="cover-card" href="/resilyx">
+              <span class="cover-card-step" aria-hidden="true">3</span>
+              <span class="cover-card-body">
+                <span class="cover-entry-title">RESILYX: same method, second hazard</span>
+                <span class="cover-entry-promise">A teammate's heat-stress recovery exercise on a fictional Greater Cairo network, reviewed role by role. <strong class="cover-number">6 roles, fictional network.</strong></span>
+              </span>
+              <span class="cover-card-go" aria-hidden="true">→</span>
+            </a>
           </li>
         </ol>
       </section>

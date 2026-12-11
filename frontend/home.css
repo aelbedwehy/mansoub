@@ -126,29 +126,16 @@ body[data-page="home"] .cover-entries {
   padding: 0;
 }
 
-body[data-page="home"] .cover-entry {
-  padding: var(--space-4) 0;
-  border-top: var(--rule-thin) solid var(--color-rule-soft);
-}
-
-body[data-page="home"] .cover-entry:first-child {
-  border-top: 0;
-  padding-top: 0;
-}
-
 body[data-page="home"] .cover-entry-title {
-  margin: 0;
+  display: block;
   font-family: var(--font-semi);
   font-size: 1.375rem;
   font-weight: var(--weight-semibold);
   line-height: 1.2;
 }
 
-body[data-page="home"] .cover-entry-title .cross-link {
-  font: inherit;
-}
-
 body[data-page="home"] .cover-entry-promise {
+  display: block;
   margin: var(--space-1) 0 0;
   max-width: var(--measure-prose);
   font-size: var(--text-body);
@@ -196,4 +183,134 @@ body[data-page="home"] .cross-link {
 
 body[data-page="home"] .cross-link:hover {
   color: var(--color-water-deep);
+}
+
+/* ── Secondary actions ─────────────────────────────────────────────────── */
+
+body[data-page="home"] .cover-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+body[data-page="home"] .cover-demo {
+  margin-top: var(--space-3);
+}
+
+/* ── What goes wrong: four facts, the fault in red ─────────────────────── */
+
+body[data-page="home"] .cover-facts {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: var(--rule-base) solid var(--color-ink);
+}
+
+body[data-page="home"] .cover-fact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-top: var(--rule-thin) solid var(--color-ink);
+  border-inline-start: var(--rule-thin) solid var(--color-ink);
+  font-size: var(--text-caption);
+  line-height: var(--leading-compact);
+}
+
+body[data-page="home"] .cover-fact:nth-child(-n + 2) {
+  border-top: 0;
+}
+
+body[data-page="home"] .cover-fact:nth-child(odd) {
+  border-inline-start: 0;
+}
+
+body[data-page="home"] .cover-fact-num {
+  font-family: var(--font-cond);
+  font-size: var(--text-stamp);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-water-deep);
+}
+
+body[data-page="home"] .cover-fact--fault .cover-fact-num {
+  color: var(--color-fault);
+}
+
+/* ── Story cards: the whole entry is the link ──────────────────────────── */
+
+body[data-page="home"] .cover-entries {
+  display: grid;
+  gap: var(--space-3);
+}
+
+body[data-page="home"] .cover-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: var(--rule-base) solid var(--color-ink);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
+}
+
+body[data-page="home"] .cover-card-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  background: var(--color-ink);
+  color: var(--color-ink-inverse);
+  font-family: var(--font-cond);
+  font-size: 1.25rem;
+  font-weight: var(--weight-semibold);
+}
+
+body[data-page="home"] .cover-card-go {
+  align-self: center;
+  font-size: 1.5rem;
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+body[data-page="home"] .cover-card:hover {
+  background: var(--color-surface-subtle);
+  border-color: var(--color-water-deep);
+}
+
+body[data-page="home"] .cover-card:hover .cover-card-step {
+  background: var(--color-water-deep);
+}
+
+body[data-page="home"] .cover-card:hover .cover-card-go {
+  transform: translateX(4px);
+}
+
+body[data-page="home"] .cover-card:active {
+  background: var(--color-surface-pressed);
+}
+
+body[data-page="home"] .cover-card:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (max-width: 479.98px) {
+  body[data-page="home"] .cover-card {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  body[data-page="home"] .cover-card-go {
+    display: none;
+  }
+
+  body[data-page="home"] .cover-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

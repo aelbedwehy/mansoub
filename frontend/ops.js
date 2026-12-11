@@ -83,7 +83,42 @@ const T = {
   evalNone: "No evaluation has been run yet.",
   evalSmall: (n) => "Only " + n + " posts are scored so far, too few to report.",
   trucks: (n) => n + (n === 1 ? " truck" : " trucks"),
+  claimed: (claim, rules) => "agent claimed " + claim + " · rules allow " + rules,
+  problemsLede: (n) => n + (n === 1 ? " problem" : " problems") + " read from this replay, worst first. Select one to find it on the map.",
+  sevLabel: { critical: "Critical", high: "High", medium: "Medium", low: "Low" },
+  rank: { car_seat: "high", knee: "high", tire: "medium", ankle: "low", unknown: "low" },
+  faultTitle: (name) => name + " is failing",
+  faultDetail: (pct, ups, n) =>
+    (pct === null ? "" : "Pumping at " + pct + "% capacity in the 2 Dec scenario · ") +
+    ups + " · " + n + (n === 1 ? " catchment" : " catchments") + " affected",
+  upstream: (names) => names.length ? names.length + " upstream stations drain through it (" + names.join(", ") + ")" : "no upstream stations",
+  blockageTitle: "Local blockages, no shared station",
+  blockageDetail: (n) => n + " catchments affected, each on its own",
+  weakTitle: "Not enough evidence for a diagnosis",
+  weakDetail: "Add more residents' reports to narrow it down.",
+  placeDetail: (sev, n) => sev + " · " + n + (n === 1 ? " report" : " reports"),
+  offTitle: (n, of) => n + " of " + of + " placed reports " + (n === 1 ? "does" : "do") + " not drain through the fault",
+  offDetail: (places, st) => places + " drains through " + st + " instead, so this fault does not explain it. Check it separately.",
+  criticalTitle: (place) => place + " is a critical site",
+  criticalNear: (place) => place + ": a critical site is close",
+  criticalDetail: (km, trucks) => "Within " + km + " km of a critical site, so it gets a priority bonus · " + trucks + " planned",
+  unplacedTitle: (n, of) => n + " of " + of + " reports could not be placed",
+  unplacedDetail: (ids) => ids.join(", ") + (ids.length === 1 ? " names" : " name") + " no place we can find, so it is not used as evidence.",
+  trucksTitle: (used, avail) => used >= avail ? "All " + avail + " suction trucks are committed" : used + " of " + avail + " suction trucks committed",
+  trucksDetail: (n, top, t) => n + " places · most to " + top + " (" + t + ")",
+  telemetryTitle: (name) => "No live readings from " + name,
+  telemetryDetail: "The fault is inferred from residents' reports only. No pump telemetry confirms it.",
+  showMap: "Show on map",
+  showReport: "Show report",
+  copied: "Summary copied to the clipboard.",
+  copyFailed: "Could not copy. Select the text and copy it by hand.",
+  downloaded: (name) => "Saved " + name + ".",
 };
+
+const SEV_ORDER = ["critical", "high", "medium", "low"];
+const SEV_RANK = { car_seat: 4, knee: 3, tire: 2, ankle: 1, unknown: 0 };
+const FOCUS_ZOOM = 15;
+const TOAST_MS = 3200;
 
 const SEVERITIES = ["ankle", "tire", "knee", "car_seat"];
 /* Representative depth (m) per reported band, used only to colour the flood fill. */
@@ -106,6 +141,12 @@ const state = {
   timers: [],
   token: 0,
   liveSeq: 0,
+  catchGeo: new Map(),
+  capacity: new Map(),
+  problems: [],
+  selected: null,
+  last: null,
+  toastTimer: 0,
 };
 
 /* ---------- helpers ---------- */
@@ -242,6 +283,7 @@ function reportNumber(id) {
 
 function renderReport(item) {
   const li = el("li", "margin-entry ops-report");
+  li.id = "report-" + item.id;
   const head = el("p", "margin-entry__head");
   const place = item.landmark_id ? placeName(item.landmark_id) : "";
   const who = (item.live ? T.liveWho(reportNumber(item.id)) : T.reportWho(reportNumber(item.id))) + (place ? " · " + place : "");
@@ -364,7 +406,12 @@ function traceSubmit(step, diagnosis) {
   const a = step.args || {};
   const input = [document.createTextNode((T.hypothesis[a.hypothesis] || String(a.hypothesis || "")).toLowerCase())];
   if (a.station_id) input.push(document.createTextNode(", "), idSpan(a.station_id));
-  if (Number.isFinite(a.confidence)) input.push(document.createTextNode(", "), num(fmtPct(a.confidence)));
+  if (Number.isFinite(a.confidence)) {
+    /* The step records the agent's raw claim; the stamp is min(claim, rules). Say so when they differ. */
+    const claim = fmtPct(a.confidence);
+    const final = diagnosis && Number.isFinite(diagnosis.confidence) ? fmtPct(diagnosis.confidence) : claim;
+    input.push(document.createTextNode(", "), num(claim === final ? claim : T.claimed(claim, final)));
+  }
   const agreed = diagnosis && diagnosis.method === "agent";
   const stats = throughStats(diagnosis);
   const check = agreed && diagnosis.station_id
@@ -446,7 +493,8 @@ function drawTraceLine(line, animate) {
 
 function markFault(stationId) {
   if (!state.wb || !stationId) return;
-  if (typeof state.wb.setFault === "function") state.wb.setFault(stationId);
+  const pct = state.capacity.get(stationId);
+  if (typeof state.wb.setFault === "function") state.wb.setFault(stationId, pct === undefined ? undefined : { capacityPct: pct });
   /* fallback: pre-P2 workbench has no setFault, so pulse the station instead. */
   else state.wb.pulse({ stations: [stationId] }, 2400);
 }
@@ -614,6 +662,7 @@ function syncSections() {
   $("trace-section").hidden = $("trace-list").childElementCount === 0;
   $("stamp-section").hidden = $("stamp-slot").childElementCount === 0;
   $("plan-section").hidden = $("plan-body").childElementCount === 0;
+  $("problems-section").hidden = $("problems-list").childElementCount === 0;
   $("ops-empty").hidden = hasReports;
 }
 
@@ -646,9 +695,9 @@ function setRunning(running, sub, frac) {
   bar.style.setProperty("--progress", String(pct / 100));
 }
 
-function reveal(node, block) {
+function reveal(node, block, instant) {
   if (!node) return;
-  node.scrollIntoView({ block: block || "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
+  node.scrollIntoView({ block: block || "nearest", behavior: instant || reducedMotion() ? "auto" : "smooth" });
 }
 
 function resetMargin() {
@@ -660,6 +709,8 @@ function resetMargin() {
   $("trace-list").replaceChildren();
   $("stamp-slot").replaceChildren();
   $("plan-body").replaceChildren();
+  clearProblems();
+  state.last = null;
   $("replay-error").hidden = true;
   clearMap();
   syncSections();
@@ -758,9 +809,11 @@ async function runReplay() {
   later(planAt, () => {
     renderPlan(diagnosis, plan);
     showTrucks(plan && plan.truck_assignments);
+    state.last = { diagnosis, plan, payload };
+    renderProblems(diagnosis, plan);
     syncSections();
-    /* Plan is in now, so the margin can scroll far enough to put the stamp on top. */
-    reveal($("stamp-section"), "start");
+    /* Everything is in, so the margin can scroll the problems to the top. */
+    reveal($("problems-section"), "start", true);
     document.body.dataset.replayDone = "1";
     setRunning(false);
   }, token);
@@ -847,8 +900,397 @@ function applyDiagnosis(diagnosis, plan) {
   renderStamp(diagnosis);
   renderPlan(diagnosis, plan);
   showTrucks(plan && plan.truck_assignments);
+  state.last = { diagnosis, plan, payload: { incident: REPLAY_INCIDENT, diagnosis, plan } };
+  renderProblems(diagnosis, plan);
   syncSections();
-  reveal($("stamp-section"), "start");
+  reveal($("problems-section"), "start", true);
+}
+
+/* ---------- problems found: derived only from the replay response ---------- */
+
+/* Capacity of a faulted station in the 2 Dec scenario (same preset the Lab loads). Optional. */
+async function loadCapacity() {
+  try {
+    const res = await fetch("/api/v1/lab/presets");
+    if (!res.ok) return;
+    const body = await res.json();
+    const preset = (body.presets || []).find((p) => p.id === "dec2-replay");
+    for (const h of (preset && preset.hazards) || []) {
+      if (h.type === "station_fault" && h.station_id && Number.isFinite(h.capacity_pct)) {
+        state.capacity.set(h.station_id, Math.round(h.capacity_pct));
+      }
+    }
+  } catch {
+    /* The fault label simply omits the capacity. */
+  }
+}
+
+function plural(n, one, many) {
+  return n + " " + (n === 1 ? one : many);
+}
+
+function stationPoint(id) {
+  const s = state.stations.get(id);
+  return s && Number.isFinite(s.lat) ? [s.lat, s.lon] : null;
+}
+
+function groupPlaces(reports) {
+  const byPlace = new Map();
+  for (const r of reports) {
+    if (!r.landmark_id || r.lat === null) continue;
+    const g = byPlace.get(r.landmark_id) || { id: r.landmark_id, lat: r.lat, lon: r.lon, n: 0, sev: "unknown", catchments: new Set() };
+    g.n += 1;
+    if (SEV_RANK[r.severity] > SEV_RANK[g.sev]) g.sev = r.severity;
+    if (r.catchment_id) g.catchments.add(r.catchment_id);
+    byPlace.set(r.landmark_id, g);
+  }
+  return [...byPlace.values()].sort((a, b) => SEV_RANK[b.sev] - SEV_RANK[a.sev] || b.n - a.n);
+}
+
+function faultProblems(diagnosis) {
+  const sid = diagnosis.station_id;
+  const affected = diagnosis.affected_catchments || [];
+  if (diagnosis.hypothesis === "station_fault" && sid) {
+    const ups = upstreamOf(sid);
+    const pct = state.capacity.has(sid) ? state.capacity.get(sid) : null;
+    const point = stationPoint(sid);
+    return [{
+      id: "fault",
+      sev: "critical",
+      title: T.faultTitle(stationName(sid)),
+      detail: T.faultDetail(pct, T.upstream(ups.map((id) => stationName(id).replace(/ lift station/i, "").replace(/^Lift station /i, ""))), affected.length),
+      view: { points: point ? [point] : [], catchments: affected, stations: [sid, ...ups] },
+    }];
+  }
+  if (diagnosis.hypothesis === "local_blockage") {
+    return [{ id: "blockage", sev: "high", title: T.blockageTitle, detail: T.blockageDetail(affected.length), view: { catchments: affected } }];
+  }
+  return [{ id: "weak", sev: "medium", title: T.weakTitle, detail: T.weakDetail, view: {} }];
+}
+
+function placeProblems(reports) {
+  return groupPlaces(reports).map((g) => ({
+    id: "place-" + g.id,
+    sev: T.rank[g.sev],
+    title: placeName(g.id),
+    detail: T.placeDetail(T.severity[g.sev], g.n),
+    view: { points: [[g.lat, g.lon]], catchments: [...g.catchments] },
+  }));
+}
+
+/* Placed reports whose drainage chain misses the fault: the fault cannot explain them. */
+function offFaultProblem(diagnosis, reports) {
+  const sid = diagnosis.station_id;
+  if (diagnosis.hypothesis !== "station_fault" || !sid) return [];
+  const evidence = diagnosis.evidence || [];
+  const off = evidence.filter((ev) => !chainFrom(ev.station_id).includes(sid));
+  if (off.length === 0) return [];
+  const rows = off.map((ev) => reports.find((r) => r.id === ev.report_id)).filter(Boolean);
+  const places = [...new Set(rows.map((r) => (r.landmark_id ? placeName(r.landmark_id) : reportNumber(r.id))))];
+  const stations = [...new Set(off.map((ev) => ev.station_id))];
+  return [{
+    id: "off-fault",
+    sev: "medium",
+    title: T.offTitle(off.length, evidence.length),
+    detail: T.offDetail(places.join(", "), stations.map(stationName).join(", ")),
+    view: {
+      points: rows.filter((r) => r.lat !== null).map((r) => [r.lat, r.lon]),
+      catchments: off.map((ev) => ev.catchment_id).filter(Boolean),
+      stations,
+    },
+  }];
+}
+
+function criticalProblems(plan) {
+  const km = Number(assumption(plan, "critical_radius_m")) / 1000;
+  const rows = (plan.truck_assignments || []).filter((a) => (a.reason_codes || []).includes("critical_within_1km"));
+  return rows.map((a) => {
+    const own = (state.landmarks.get(a.location_id) || {}).critical === true;
+    const place = placeName(a.location_id);
+    return {
+      id: "critical-" + a.location_id,
+      sev: "high",
+      title: own ? T.criticalTitle(place) : T.criticalNear(place),
+      detail: T.criticalDetail(Number.isFinite(km) ? km : 1, T.trucks(a.trucks)),
+      view: { points: [[a.lat, a.lon]] },
+    };
+  });
+}
+
+function unplacedProblem(reports) {
+  const loose = reports.filter((r) => r.lat === null);
+  if (loose.length === 0) return [];
+  const ids = loose.map((r) => T.reportWho(reportNumber(r.id)));
+  return [{
+    id: "unplaced",
+    sev: "medium",
+    title: T.unplacedTitle(loose.length, reports.length),
+    detail: T.unplacedDetail(ids),
+    reportId: loose[0].id,
+    view: {},
+  }];
+}
+
+function trucksProblem(plan) {
+  const rows = plan.truck_assignments || [];
+  if (rows.length === 0) return [];
+  const used = rows.reduce((sum, a) => sum + (Number(a.trucks) || 0), 0);
+  const avail = Number(plan.trucks_available ?? assumption(plan, "TRUCKS_AVAILABLE"));
+  const top = rows.reduce((best, a) => (a.trucks > best.trucks ? a : best), rows[0]);
+  return [{
+    id: "trucks",
+    sev: "medium",
+    title: T.trucksTitle(used, Number.isFinite(avail) ? avail : used),
+    detail: T.trucksDetail(rows.length, placeName(top.location_id), T.trucks(top.trucks)),
+    view: { points: rows.filter((a) => Number.isFinite(a.lat)).map((a) => [a.lat, a.lon]) },
+  }];
+}
+
+function telemetryProblem(diagnosis) {
+  const sid = diagnosis.station_id;
+  const step = (diagnosis.trace || []).find((t) => t.tool === "station_status" && t.args && t.args.station_id === sid);
+  if (!sid || !step || !/no telemetry/i.test(String(step.result_summary || ""))) return [];
+  const point = stationPoint(sid);
+  return [{ id: "telemetry", sev: "low", title: T.telemetryTitle(stationName(sid)), detail: T.telemetryDetail, view: { points: point ? [point] : [], stations: [sid] } }];
+}
+
+function buildProblems(diagnosis, plan) {
+  if (!diagnosis) return [];
+  const all = [
+    ...faultProblems(diagnosis),
+    ...placeProblems(state.reports),
+    ...offFaultProblem(diagnosis, state.reports),
+    ...(plan ? criticalProblems(plan) : []),
+    ...unplacedProblem(state.reports),
+    ...(plan ? trucksProblem(plan) : []),
+    ...telemetryProblem(diagnosis),
+  ];
+  /* Stable sort: worst first, then the order above. */
+  return all.map((p, i) => ({ p, i })).sort((a, b) => SEV_ORDER.indexOf(a.p.sev) - SEV_ORDER.indexOf(b.p.sev) || a.i - b.i).map((x) => x.p);
+}
+
+function viewBounds(view) {
+  const L = window.L;
+  let bounds = null;
+  const include = (ll) => {
+    bounds = bounds ? bounds.extend(ll) : L.latLngBounds([ll, ll]);
+  };
+  for (const pt of (view && view.points) || []) include(pt);
+  for (const id of (view && view.catchments) || []) {
+    const feature = state.catchGeo.get(id);
+    const b = feature ? L.geoJSON(feature).getBounds() : null;
+    if (b && b.isValid()) {
+      include(b.getSouthWest());
+      include(b.getNorthEast());
+    }
+  }
+  for (const id of (view && view.stations) || []) {
+    const pt = stationPoint(id);
+    if (pt) include(pt);
+  }
+  return bounds;
+}
+
+function flyToView(view, maxZoom) {
+  const bounds = state.wb && viewBounds(view);
+  if (!bounds || !bounds.isValid()) return false;
+  const opts = { padding: [56, 56], maxZoom: maxZoom || FOCUS_ZOOM };
+  const map = state.wb.map;
+  if (reducedMotion()) map.fitBounds(bounds, opts);
+  else map.flyToBounds(bounds, { ...opts, duration: 0.8 });
+  return true;
+}
+
+function clearSelection() {
+  state.selected = null;
+  if (state.wb) state.wb.highlight({}, false);
+  for (const b of document.querySelectorAll(".ops-problem[aria-pressed='true']")) b.setAttribute("aria-pressed", "false");
+}
+
+function clearProblems() {
+  clearSelection();
+  state.problems = [];
+  $("problems-list").replaceChildren();
+}
+
+function targetsOf(problem) {
+  return { catchments: problem.view.catchments || [], stations: problem.view.stations || [] };
+}
+
+function selectProblem(problem, button) {
+  clearSelection();
+  state.selected = problem.id;
+  button.setAttribute("aria-pressed", "true");
+  if (problem.reportId) {
+    reveal($("report-" + problem.reportId), "center");
+    return;
+  }
+  if (!state.wb) return;
+  state.wb.highlight(targetsOf(problem), true);
+  flyToView(problem.view, problem.view.catchments && problem.view.catchments.length > 1 ? 14 : FOCUS_ZOOM);
+  if (typeof state.wb.pulse === "function") state.wb.pulse(targetsOf(problem), 1800);
+  const mapEl = $("ops-workbench");
+  if (window.matchMedia("(max-width: 899.98px)").matches && mapEl) mapEl.scrollIntoView({ block: "nearest" });
+}
+
+function renderProblem(problem) {
+  const li = el("li", "ops-problem-item");
+  const btn = el("button", "ops-problem ops-problem--" + problem.sev);
+  btn.type = "button";
+  btn.setAttribute("aria-pressed", "false");
+  const sev = el("span", "ops-problem__sev", T.sevLabel[problem.sev]);
+  const body = el("span", "ops-problem__body");
+  body.append(el("span", "ops-problem__title", problem.title), el("span", "ops-problem__detail", problem.detail));
+  const go = el("span", "ops-problem__go", problem.reportId ? T.showReport : T.showMap);
+  go.setAttribute("aria-hidden", "true");
+  btn.append(sev, body, go);
+  btn.addEventListener("click", () => selectProblem(problem, btn));
+  const hover = (on) => {
+    if (state.wb && state.selected !== problem.id && !problem.reportId) state.wb.highlight(targetsOf(problem), on);
+  };
+  btn.addEventListener("pointerenter", () => hover(true));
+  btn.addEventListener("pointerleave", () => hover(false));
+  btn.addEventListener("focus", () => hover(true));
+  btn.addEventListener("blur", () => hover(false));
+  li.appendChild(btn);
+  return li;
+}
+
+function renderProblems(diagnosis, plan) {
+  clearProblems();
+  state.problems = buildProblems(diagnosis, plan);
+  $("problems-list").replaceChildren(...state.problems.map(renderProblem));
+  $("problems-count").textContent = state.problems.length ? "· " + state.problems.length : "";
+  $("problems-lede").textContent = state.problems.length ? T.problemsLede(state.problems.length) : "";
+}
+
+/* ---------- action toolbar: zoom, copy, download, print ---------- */
+
+function showToast(message, ok) {
+  const box = $("ops-toast");
+  box.textContent = message;
+  box.classList.toggle("notice--ok", ok !== false);
+  box.classList.toggle("notice--fault", ok === false);
+  box.hidden = false;
+  window.clearTimeout(state.toastTimer);
+  state.toastTimer = window.setTimeout(() => {
+    box.hidden = true;
+  }, TOAST_MS);
+}
+
+function summaryParagraph() {
+  const last = state.last;
+  if (!last || !last.diagnosis) return "";
+  const { diagnosis, plan } = last;
+  const parts = ["Mansoub incident summary, New Cairo, " + REPLAY_INCIDENT + "."];
+  if (diagnosis.summary_en) parts.push(diagnosis.summary_en);
+  if (state.problems.length) {
+    parts.push("Problems found (" + state.problems.length + "): " + state.problems.map((p) => p.title + " (" + p.detail + ")").join("; ") + ".");
+  }
+  if (plan && plan.explanation_en) parts.push(plan.explanation_en);
+  const rows = (plan && plan.truck_assignments) || [];
+  if (rows.length) parts.push("Trucks: " + rows.map((a) => placeName(a.location_id) + " " + a.trucks).join(", ") + ".");
+  return parts.join(" ");
+}
+
+function traceLines() {
+  return [...$("trace-list").children].map((li, i) => {
+    const text = (sel) => (li.querySelector(sel) ? li.querySelector(sel).textContent : "");
+    return (i + 1) + ". " + text(".ops-step__call") + " " + text(".ops-step__result") + " [" + text(".ops-step__check") + "]";
+  });
+}
+
+function reportMarkdown() {
+  const { diagnosis, plan } = state.last;
+  const lines = ["# Mansoub incident report: New Cairo, " + REPLAY_INCIDENT, ""];
+  lines.push(
+    "## Diagnosis", "", (diagnosis.summary_en || "") + " Confidence " + fmtPct(diagnosis.confidence) + ", method: " + diagnosis.method + ".", "",
+    "## Problems found (" + state.problems.length + ")", "",
+  );
+  for (const p of state.problems) lines.push("- **" + T.sevLabel[p.sev] + ": " + p.title + "** " + p.detail);
+  lines.push("", "## Reports", "");
+  for (const r of state.reports) lines.push("- " + T.reportWho(reportNumber(r.id)) + " (" + T.severity[r.severity] + (r.landmark_id ? ", " + placeName(r.landmark_id) : ", not placed") + "): " + r.text);
+  lines.push("", "## Agent trace", "", ...traceLines(), "", "## Plan", "");
+  if (plan && plan.explanation_en) lines.push(plan.explanation_en, "");
+  for (const a of (plan && plan.truck_assignments) || []) lines.push("- " + placeName(a.location_id) + ": " + T.trucks(a.trucks) + ", priority " + a.priority_score);
+  lines.push("", "Network is synthetic (OpenStreetMap streets, Copernicus GLO-30 terrain), not the city's sewer map.");
+  return lines.join("\n") + "\n";
+}
+
+function download(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = el("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(T.downloaded(name), true);
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const area = el("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    let ok;
+    try {
+      ok = document.execCommand("copy");
+    } catch {
+      ok = false;
+    }
+    area.remove();
+    return ok;
+  }
+}
+
+function onToolClick(ev) {
+  const btn = ev.target.closest("[data-action]");
+  if (!btn || !state.last) return;
+  const fault = state.problems.find((p) => p.id === "fault");
+  switch (btn.dataset.action) {
+    case "zoom-fault": {
+      const sid = state.last.diagnosis && state.last.diagnosis.station_id;
+      const pt = sid && stationPoint(sid);
+      if (!pt) return showToast("No fault station to zoom to.", false);
+      clearSelection();
+      if (fault) state.wb.highlight(targetsOf(fault), true);
+      flyToView({ points: [pt] }, 14);
+      return;
+    }
+    case "show-all": {
+      clearSelection();
+      const view = { points: [], catchments: [], stations: [] };
+      for (const p of state.problems) {
+        view.points.push(...(p.view.points || []));
+        view.catchments.push(...(p.view.catchments || []));
+        view.stations.push(...(p.view.stations || []));
+      }
+      flyToView(view, 14);
+      return;
+    }
+    case "copy":
+      copyText(summaryParagraph()).then((ok) => showToast(ok ? T.copied : T.copyFailed, ok));
+      return;
+    case "download-md":
+      download("mansoub-incident-" + REPLAY_INCIDENT + ".md", reportMarkdown(), "text/markdown;charset=utf-8");
+      return;
+    case "download-json":
+      download("mansoub-incident-" + REPLAY_INCIDENT + ".json", JSON.stringify({ ...state.last.payload, problems: state.problems.map(({ id, sev, title, detail }) => ({ id, severity: sev, title, detail })) }, null, 2), "application/json");
+      return;
+    case "print":
+      window.print();
+      return;
+    default:
+  }
 }
 
 /* ---------- evidence drawer (F37) ---------- */
@@ -922,7 +1364,10 @@ function indexNetwork(network) {
   }
   for (const f of features(network.catchments)) {
     const p = f.properties || {};
-    if (p.id) state.catchments.set(p.id, p);
+    if (p.id) {
+      state.catchments.set(p.id, p);
+      state.catchGeo.set(p.id, f);
+    }
   }
   for (const f of features(network.landmarks)) {
     const p = f.properties || {};
@@ -966,7 +1411,9 @@ async function main() {
   $("live-input").addEventListener("input", () => {
     if (!$("live-error").hidden) showLiveError("");
   });
+  $("problems-section").addEventListener("click", onToolClick);
   loadEval();
+  loadCapacity();
   await loadNetwork();
   if (new URLSearchParams(window.location.search).get("autoplay") === "1") runReplay();
 }

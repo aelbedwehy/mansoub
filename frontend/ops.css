@@ -415,3 +415,251 @@
 .ops-list:empty {
   display: none;
 }
+
+/* ---------- problems found ---------- */
+
+.ops-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+}
+
+.ops-problem-list {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.ops-problem {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 var(--space-3) 0 0;
+  border: var(--rule-base) solid var(--color-ink);
+  border-radius: var(--radius-none);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
+}
+
+.ops-problem:hover {
+  background: var(--color-surface-subtle);
+}
+
+.ops-problem:active {
+  background: var(--color-surface-pressed);
+}
+
+.ops-problem:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.ops-problem[aria-pressed="true"] {
+  background: var(--color-info-bg);
+  border-color: var(--color-water-deep);
+  border-width: var(--rule-strong);
+}
+
+.ops-problem__sev {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2);
+  border-inline-end: var(--rule-base) solid var(--color-ink);
+  font-family: var(--font-cond);
+  font-size: var(--text-chip);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-section);
+  text-transform: uppercase;
+}
+
+/* Red is the fault alone; every other severity speaks in ink and the blue depth ramp. */
+.ops-problem--critical .ops-problem__sev { background: var(--color-fault); color: var(--color-fault-on-fill); border-color: var(--color-fault); }
+.ops-problem--critical { border-color: var(--color-fault); }
+.ops-problem--high .ops-problem__sev { background: var(--color-ink); color: var(--color-ink-inverse); }
+.ops-problem--medium .ops-problem__sev { background: var(--color-depth-ankle); color: var(--color-ink); }
+.ops-problem--low .ops-problem__sev { background: var(--color-surface-subtle); color: var(--color-ink-muted); border-inline-end-style: dashed; }
+
+.ops-problem__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--space-2) 0;
+}
+
+.ops-problem__title {
+  font-family: var(--font-semi);
+  font-size: var(--text-agent-name);
+  font-weight: var(--weight-semibold);
+  line-height: 1.2;
+}
+
+.ops-problem__detail {
+  font-family: var(--font-serif);
+  font-size: var(--text-caption);
+  line-height: var(--leading-compact);
+  color: var(--color-ink-muted);
+}
+
+.ops-problem__go {
+  align-self: center;
+  font-family: var(--font-cond);
+  font-size: var(--text-chip);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  color: var(--color-water-deep);
+}
+
+.ops-problem__go::after {
+  content: " →";
+  display: inline-block;
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.ops-problem:hover .ops-problem__go::after {
+  transform: translateX(3px);
+}
+
+@media (max-width: 479.98px) {
+  .ops-problem {
+    grid-template-columns: 4rem minmax(0, 1fr);
+  }
+
+  .ops-problem__go {
+    display: none;
+  }
+}
+
+/* ---------- action toolbar ---------- */
+
+.ops-tools {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.ops-tools__group {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  border: var(--rule-base) solid var(--color-ink);
+}
+
+.ops-tool {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--tap);
+  padding: var(--space-2) var(--space-2);
+  border: 0;
+  border-inline-start: var(--rule-thin) solid var(--color-ink);
+  border-radius: var(--radius-none);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-semi);
+  font-size: var(--text-chip);
+  font-weight: var(--weight-semibold);
+  line-height: 1.1;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+
+.ops-tool:first-child {
+  border-inline-start: 0;
+}
+
+.ops-tool:hover {
+  background: var(--color-ink);
+  color: var(--color-ink-inverse);
+}
+
+.ops-tool:active {
+  background: var(--color-ink-muted);
+  color: var(--color-ink-inverse);
+}
+
+.ops-tool:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: calc(-1 * var(--rule-strong) - 2px);
+}
+
+.ops-tool--fault .ops-tool__icon {
+  color: var(--color-fault);
+}
+
+.ops-tool--fault:hover .ops-tool__icon {
+  color: var(--color-fault-bg);
+}
+
+.ops-tool__label {
+  text-align: center;
+}
+
+/* ---------- toast ---------- */
+
+.ops-toast {
+  position: fixed;
+  inset-inline-start: var(--space-6);
+  inset-block-end: var(--space-6);
+  z-index: var(--z-toast);
+  display: block;
+  max-width: min(24rem, calc(100vw - 2 * var(--space-6)));
+  font-weight: var(--weight-semibold);
+}
+
+/* ---------- print: map and margin on paper ---------- */
+
+@media print {
+  .sheet-header,
+  .skip-link,
+  .margin-action,
+  .ops-tools,
+  .ops-live,
+  .ops-evidence,
+  .ops-toast,
+  .ops-problem__go,
+  .mwb-drawer-toggle,
+  .leaflet-control-container {
+    display: none !important;
+  }
+
+  body:has(> .sheet) {
+    height: auto;
+    overflow: visible;
+  }
+
+  .sheet {
+    display: block;
+    height: auto;
+  }
+
+  .sheet-map {
+    position: static;
+    height: 110mm;
+    break-after: avoid;
+  }
+
+  .sheet-margin {
+    overflow: visible;
+    height: auto;
+  }
+
+  .ops-problem {
+    break-inside: avoid;
+  }
+}
+
+@media (max-width: 899.98px) {
+  .sheet-margin .margin-section {
+    scroll-margin-top: calc(48svh + var(--space-4));
+  }
+}

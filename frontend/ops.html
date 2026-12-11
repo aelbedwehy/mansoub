@@ -43,6 +43,24 @@
       </div>
       <p id="ops-empty" class="statement ops-empty">Run the replay to watch the agent trace eight residents' reports to the one lift station they share, or type a report of your own below.</p>
 
+      <section id="problems-section" class="margin-section ops-problems" aria-labelledby="problems-heading" hidden>
+        <h2 id="problems-heading" class="section-label">Problems found <span id="problems-count" class="ops-count"></span></h2>
+        <p id="problems-lede" class="caption"></p>
+        <ol id="problems-list" class="ops-list ops-problem-list"></ol>
+        <div class="ops-tools" role="group" aria-label="Map and report actions">
+          <div class="ops-tools__group" role="group" aria-label="Map">
+          <button type="button" class="ops-tool ops-tool--fault" data-action="zoom-fault"><svg class="ops-tool__icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M10 2v4M10 14v4M2 10h4M14 10h4M10 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></svg><span class="ops-tool__label">Zoom to fault</span></button>
+          <button type="button" class="ops-tool" data-action="show-all"><svg class="ops-tool__icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3 3h5M3 3v5M17 3h-5M17 3v5M3 17h5M3 17v-5M17 17h-5M17 17v-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></svg><span class="ops-tool__label">Show all problems</span></button>
+          </div>
+          <div class="ops-tools__group" role="group" aria-label="Report">
+          <button type="button" class="ops-tool" data-action="copy"><svg class="ops-tool__icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M7 7V3h10v10h-4M3 7h10v10H3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></svg><span class="ops-tool__label">Copy summary</span></button>
+          <button type="button" class="ops-tool" data-action="download-md"><svg class="ops-tool__icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M10 3v10M6 9l4 4 4-4M3 17h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></svg><span class="ops-tool__label">Download report</span></button>
+          <button type="button" class="ops-tool" data-action="download-json"><svg class="ops-tool__icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M7 4C5 4 5 6 5 8s0 2-2 2c2 0 2 0 2 2s0 4 2 4M13 4c2 0 2 2 2 4s0 2 2 2c-2 0-2 0-2 2s0 4-2 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></svg><span class="ops-tool__label">Download JSON</span></button>
+          <button type="button" class="ops-tool" data-action="print"><svg class="ops-tool__icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 7V3h8v4M6 14H3V7h14v7h-3M6 11h8v6H6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></svg><span class="ops-tool__label">Print</span></button>
+          </div>
+        </div>
+      </section>
+
       <section class="margin-section" aria-labelledby="reports-heading">
         <h2 id="reports-heading" class="section-label">Reports</h2>
         <p id="reports-note" class="caption" hidden>Reconstructed from news: Youm7 and Masrawy, 2 Dec 2026. Times are assumed.</p>
@@ -101,6 +119,7 @@
     </aside>
   </main>
 
+  <div id="ops-toast" class="notice notice--ok ops-toast" role="status" aria-live="polite" hidden></div>
   <script type="module" src="/static/ops.js"></script>
 </body>
 </html>
