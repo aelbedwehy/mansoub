@@ -754,16 +754,8 @@
       if (!liveFailed && liveRes && !isFallbackStatus(liveRes.status)) {
         return liveRes;
       }
-      if (liveRes && liveRes.body && typeof liveRes.body.cancel === "function") {
-        try {
-          await liveRes.body.cancel();
-        } catch (_err) {
-          /* Ignore; we are replacing the body with the fixture. */
-        }
-      }
-
       const { method, signal, bodyText } = await extractRequestDetails(input, init);
-      let manifest = null;
+      let manifest;
       try {
         manifest = await loadManifest();
       } catch (_err) {
@@ -777,6 +769,10 @@
           throw new TypeError("Failed to fetch");
         }
         return liveRes;
+      }
+      // Drop the failed live body only once a fixture will replace it.
+      if (liveRes && liveRes.body && typeof liveRes.body.cancel === "function") {
+        liveRes.body.cancel().catch(() => {});
       }
       markServerBusy();
       return serveFixture(match, signal, latencyMs);
