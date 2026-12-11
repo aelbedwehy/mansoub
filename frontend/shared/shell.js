@@ -1,4 +1,5 @@
 import { settings } from "/static/shared/settings.js";
+import { BRAND, setPageTitle } from "/static/shared/brand.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -8,6 +9,13 @@ const NAV_ITEMS = Object.freeze([
   { id: "lab", label: "Scenario Lab", href: "/lab" },
   { id: "resilyx", label: "RESILYX", href: "/resilyx" },
 ]);
+
+const PAGE_TITLES = Object.freeze({
+  home: "",
+  ops: "Ops Room",
+  lab: "Scenario Lab",
+  resilyx: "RESILYX · Greater Cairo heat stress",
+});
 
 const MOTION_OPTIONS = Object.freeze([
   { value: "system", label: "System" },
@@ -108,10 +116,10 @@ function createSvgIcon(kind, className = "sheet-icon") {
   return svg;
 }
 
-// Brand mark: a staff gauge with the water standing at its level (منسوب = water level).
+// Brand mark: a gauge tile. Water stands at the mark, the red dot is the fault.
 function createGaugeMark() {
   const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("viewBox", "0 0 28 28");
+  svg.setAttribute("viewBox", "0 0 32 32");
   svg.setAttribute("aria-hidden", "true");
   svg.setAttribute("class", "sheet-brand__mark");
   const add = (tag, attrs) => {
@@ -121,13 +129,12 @@ function createGaugeMark() {
     }
     svg.append(node);
   };
-  add("rect", { x: 2, y: 17, width: 24, height: 9, style: "fill: var(--color-water-light)" });
-  add("line", { x1: 2, y1: 17, x2: 26, y2: 17, style: "stroke: var(--color-water-deep); stroke-width: 2.5" });
-  const ink = "stroke: var(--color-ink); stroke-width: 2; stroke-linecap: square";
-  add("line", { x1: 9, y1: 2, x2: 9, y2: 26, style: ink });
-  for (const [y, len] of [[4, 8], [8, 5], [12, 8], [16, 5], [20, 8], [24, 5]]) {
-    add("line", { x1: 9, y1: y, x2: 9 + len, y2: y, style: "stroke: var(--color-ink); stroke-width: 1.5" });
+  add("rect", { class: "mark-tile", x: 0, y: 0, width: 32, height: 32, rx: 9 });
+  add("path", { class: "mark-water", d: "M0 19 C5 16 8 22 13 19 S21 16 26 19 S30 20 32 19 V23 a9 9 0 0 1 -9 9 H9 a9 9 0 0 1 -9 -9 Z" });
+  for (const [y, len] of [[7, 8], [11.5, 5], [16, 8]]) {
+    add("line", { class: "mark-tick", x1: 7, y1: y, x2: 7 + len, y2: y });
   }
+  add("circle", { class: "mark-fault", cx: 24, cy: 9, r: 3.4 });
   return svg;
 }
 
@@ -368,6 +375,7 @@ export function mountShell({ page = "ops", mainId = "main" } = {}) {
   }
 
   const unsubscribers = [];
+  if (page in PAGE_TITLES) setPageTitle(PAGE_TITLES[page]);
 
   // Ensure a landmark target exists for the skip link.
   const mainTarget =
@@ -390,10 +398,10 @@ export function mountShell({ page = "ops", mainId = "main" } = {}) {
   // Bilingual lockup with the gauge-tick mark (F52)
   const brand = el(
     "a",
-    { class: "sheet-brand", href: "/", "aria-label": "Mansoub, cover sheet" },
+    { class: "sheet-brand", href: "/", "aria-label": `${BRAND.name}, cover sheet` },
     createGaugeMark(),
-    el("span", { class: "sheet-brand__en", text: "Mansoub" }),
-    el("span", { class: "sheet-brand__ar", lang: "ar", dir: "rtl", text: "منسوب" }),
+    el("span", { class: "sheet-brand__en", text: BRAND.name }),
+    el("span", { class: "sheet-brand__ar", lang: "ar", dir: "rtl", text: BRAND.nameAr }),
   );
 
   // Primary navigation

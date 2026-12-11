@@ -6,6 +6,7 @@
 import { mountShell } from "/static/shared/shell.js";
 import { createWorkbench } from "/static/shared/map.js";
 import { settings } from "/static/shared/settings.js";
+import { BRAND } from "/static/shared/brand.js";
 
 /* All English UI copy lives here. */
 const T = {
@@ -1182,7 +1183,7 @@ function summaryParagraph() {
   const last = state.last;
   if (!last || !last.diagnosis) return "";
   const { diagnosis, plan } = last;
-  const parts = ["Mansoub incident summary, New Cairo, " + REPLAY_INCIDENT + "."];
+  const parts = [BRAND.name + " incident summary, New Cairo, " + REPLAY_INCIDENT + "."];
   if (diagnosis.summary_en) parts.push(diagnosis.summary_en);
   if (state.problems.length) {
     parts.push("Problems found (" + state.problems.length + "): " + state.problems.map((p) => p.title + " (" + p.detail + ")").join("; ") + ".");
@@ -1202,7 +1203,7 @@ function traceLines() {
 
 function reportMarkdown() {
   const { diagnosis, plan } = state.last;
-  const lines = ["# Mansoub incident report: New Cairo, " + REPLAY_INCIDENT, ""];
+  const lines = ["# " + BRAND.name + " incident report: New Cairo, " + REPLAY_INCIDENT, ""];
   lines.push(
     "## Diagnosis", "", (diagnosis.summary_en || "") + " Confidence " + fmtPct(diagnosis.confidence) + ", method: " + diagnosis.method + ".", "",
     "## Problems found (" + state.problems.length + ")", "",

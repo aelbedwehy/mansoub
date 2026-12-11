@@ -663,3 +663,38 @@
     scroll-margin-top: calc(48svh + var(--space-4));
   }
 }
+
+/* ── Rebuild layer (r3) ────────────────────────────────────────────────── */
+.ops-run__row { align-items: stretch; }
+.ops-mode { align-self: center; border-radius: 999px; }
+.ops-empty { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.25; color: var(--color-ink); }
+.ops-count {
+  display: inline-grid; place-items: center; min-width: 1.9em; padding: 0 0.55em; margin-left: 0.4rem;
+  border-radius: 999px; background: var(--color-fault); color: #fff; font-size: 0.9rem; letter-spacing: 0;
+}
+.ops-problem-list { gap: var(--space-3); }
+.ops-problem {
+  grid-template-columns: 4.75rem minmax(0, 1fr) auto;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(40, 28, 8, 0.05);
+  transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
+}
+.ops-problem:hover { background: #fff; transform: translateY(-1px); box-shadow: var(--shadow-card); border-color: rgba(13, 27, 46, 0.4); }
+.ops-problem[aria-pressed="true"] { background: var(--color-info-bg); border-width: 1px; box-shadow: 0 0 0 2px var(--color-water-deep); }
+.ops-problem__sev { border-inline-end: 0; font-size: 0.8125rem; letter-spacing: 0.1em; }
+.ops-problem__body { padding: var(--space-3) 0; gap: 3px; }
+.ops-problem__title { font-size: 1.1875rem; }
+.ops-problem__detail { font-size: 1rem; }
+.ops-problem__go { font-size: 0.9375rem; }
+.ops-problem--critical { border-color: rgba(195, 48, 42, 0.55); background: linear-gradient(90deg, #FCEDEB, #fff 60%); box-shadow: 0 10px 26px -16px rgba(195, 48, 42, 0.6); }
+.ops-problem--critical:hover { background: linear-gradient(90deg, #FCEDEB, #fff 60%); }
+.ops-problem--critical .ops-problem__title { font-size: 1.375rem; font-family: var(--font-display); font-weight: var(--weight-regular); }
+.ops-problem--high .ops-problem__sev { background: var(--color-header); }
+.ops-tool { border-radius: var(--radius-md); }
+.ops-tools__group { border-radius: var(--radius-md); overflow: hidden; }
+.ops-evidence > summary { border-radius: var(--radius-md); }
+.ops-step { border-radius: var(--radius-sm); }
+@media (max-width: 899.98px) { .ops-empty { font-size: 1.25rem; } }

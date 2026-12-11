@@ -1578,3 +1578,29 @@
   font-family: var(--font-semi, "Barlow Semi Condensed", sans-serif);
   font-weight: 600;
 }
+
+/* ── Rebuild layer (r3): softer chrome, graticule demoted, designed controls ── */
+.mwb-root { border: 0; --mwb-ground: #F5F1E6; }
+.mwb-ruler { color: #7A6A4F; font-weight: 500; background: #F5F1E6; }
+.mwb-tick-x::before, .mwb-tick-y::after { background: #B8A98A; }
+.mwb-toolbar {
+  border: 1px solid rgba(40, 28, 8, 0.22);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 8px 20px -10px rgba(40, 28, 8, 0.45);
+}
+.mwb-tool-btn { min-height: 38px; padding: 6px 14px; border-right-color: rgba(40, 28, 8, 0.14); font-size: 14px; }
+.mwb-tool-btn:hover { background: #EDE6D3; }
+.mwb-drawer-toggle {
+  min-height: 38px;
+  padding: 6px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  background: var(--color-header, #0D1B2E);
+  font-size: 14px;
+  box-shadow: 0 10px 22px -10px rgba(5, 12, 24, 0.7);
+}
+.mwb-drawer-toggle:hover { background: var(--color-header-2, #16304F); }
+.mwb-panel { border: 1px solid rgba(40, 28, 8, 0.22); border-radius: 14px; box-shadow: 0 24px 48px -20px rgba(40, 28, 8, 0.5); }
+.mwb-legend-chip { border-radius: 999px; padding: 3px 10px; border-color: rgba(40, 28, 8, 0.25); font-size: 13px; }
+.mwb-legend-chip-block { border-color: transparent; }

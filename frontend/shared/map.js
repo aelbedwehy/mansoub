@@ -17,6 +17,7 @@
  * streets ARE the survey sheet, so they are the default in every mode.
  */
 import { settings } from "/static/shared/settings.js";
+import { BRAND } from "/static/shared/brand.js";
 
 const LAYER_IDS = [
   "catchments",
@@ -530,8 +531,8 @@ export function createWorkbench(container, opts) {
   function setAttribution() {
     const id = wbState.basemap;
     let text = "© OpenStreetMap contributors (ODbL) · Copernicus GLO-30";
-    if (ONLINE_BASEMAPS[id]) text = ONLINE_BASEMAPS[id].options.attribution + " · network: Mansoub derived";
-    else if (id === "none") text = "Mansoub derived network · no basemap";
+    if (ONLINE_BASEMAPS[id]) text = ONLINE_BASEMAPS[id].options.attribution + " · network: " + BRAND.name + " derived";
+    else if (id === "none") text = BRAND.name + " derived network · no basemap";
     marginAttr.textContent = text;
   }
 
