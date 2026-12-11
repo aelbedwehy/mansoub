@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
 """Build the zero-backend static copy of Mansoub for Cloudflare Pages.
 
-    python3 tools/static/build_static.py [--out dist]
-
-Output layout (all URLs match backend/main.py):
-
-    dist/index.html            /            (+ inline redirect for /?autoplay=1 -> /flood-ops)
-    dist/flood-ops.html        /flood-ops   (Pages serves foo.html at /foo, query strings intact)
-    dist/lab.html, resilyx.html, styleguide.html
-    dist/static/...            copy of frontend/ minus the backend-only legacy console
-    dist/404.html, favicon.ico, _headers, _redirects (/map-workbench is dev-only and not shipped)
+    python3 tools/static/build_static.py [--out dist] [--live-api]
 
 Every HTML file gets <meta name="mansoub-static" content="1">, which forces
 demo mode on (frontend/shared/demo.js + settings.js), so no /api call ever
 leaves the browser. Python stdlib only.
+
+With --live-api the browser calls the live API through a Pages Function
+proxy instead: the forced-demo meta is NOT injected;
+<meta name="mansoub-live-fallback" content="1"> is injected, so requests go
+live and fall back to the recorded fixtures only when the API is unreachable
+(502/503/504 or network error). The deploy root build/pages/functions/ is
+copied from cloudflare/functions/ for wrangler (deploy from build/pages).
 """
 
 from __future__ import annotations
@@ -29,6 +28,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 FRONTEND = REPO_ROOT / "frontend"
 
 META = '<meta name="mansoub-static" content="1">'
+LIVE_META = '<meta name="mansoub-live-fallback" content="1">'
+FUNCTIONS_SRC = REPO_ROOT / "cloudflare" / "functions"
 MAX_FILE_BYTES = 25 * 1024 * 1024
 MAX_FILES = 20_000
 
@@ -97,9 +98,9 @@ NOT_FOUND = (
 )
 
 
-def inject_meta(html: str, extra_head: str = "") -> str:
+def inject_meta(html: str, extra_head: str = "", *, meta: str = META) -> str:
     """Insert the static marker (and optional head snippet) right after <head>."""
-    new, n = re.subn(r"(<head[^>]*>)", lambda m: m.group(1) + META + extra_head, html, count=1, flags=re.I)
+    new, n = re.subn(r"(<head[^>]*>)", lambda m: m.group(1) + meta + extra_head, html, count=1, flags=re.I)
     if n != 1:
         raise ValueError("no <head> found")
     return new
@@ -133,13 +134,14 @@ def favicon_ico() -> bytes:
     return header + image
 
 
-def build(out: Path) -> list[Path]:
+def build(out: Path, live: bool = False) -> list[Path]:
     out = out.resolve()
     if out in (REPO_ROOT, FRONTEND) or REPO_ROOT.parent == out or out == Path(out.anchor):
         raise SystemExit(f"refusing to wipe {out}")
     if out.exists():
         shutil.rmtree(out)
     static = out / "static"
+    marker = LIVE_META if live else META
 
     def ignore(directory: str, names: list[str]) -> set[str]:
         at_root = Path(directory) == FRONTEND
@@ -151,28 +153,48 @@ def build(out: Path) -> list[Path]:
     shutil.copytree(FRONTEND, static, ignore=ignore)
 
     for html in static.rglob("*.html"):
-        html.write_text(inject_meta(html.read_text(encoding="utf-8")), encoding="utf-8")
+        html.write_text(inject_meta(html.read_text(encoding="utf-8"), meta=marker), encoding="utf-8")
 
-    home = inject_meta(static_cover((FRONTEND / "home.html").read_text(encoding="utf-8")), ROOT_REDIRECT)
-    (static / "home.html").write_text(inject_meta(static_cover((FRONTEND / "home.html").read_text(encoding="utf-8"))), encoding="utf-8")
+    home = inject_meta(static_cover((FRONTEND / "home.html").read_text(encoding="utf-8")), ROOT_REDIRECT, meta=marker)
+    (static / "home.html").write_text(inject_meta(static_cover((FRONTEND / "home.html").read_text(encoding="utf-8")), meta=marker), encoding="utf-8")
     (out / "index.html").write_text(home, encoding="utf-8")
     for url, src in PAGES.items():
-        (out / f"{url}.html").write_text(inject_meta((FRONTEND / src).read_text(encoding="utf-8")), encoding="utf-8")
+        (out / f"{url}.html").write_text(inject_meta((FRONTEND / src).read_text(encoding="utf-8"), meta=marker), encoding="utf-8")
 
     # Without a 404.html Pages answers unknown paths with index.html (SPA mode, status 200).
-    (out / "404.html").write_text(inject_meta(NOT_FOUND), encoding="utf-8")
+    (out / "404.html").write_text(inject_meta(NOT_FOUND, meta=marker), encoding="utf-8")
     (out / "favicon.ico").write_bytes(favicon_ico())
     (out / "_headers").write_text(HEADERS, encoding="utf-8")
     (out / "_redirects").write_text(REDIRECTS, encoding="utf-8")
-    return sorted(p for p in out.rglob("*") if p.is_file())
+    files = sorted(p for p in out.rglob("*") if p.is_file())
+
+    if live:
+        # Deploy root for `cd build/pages && wrangler pages deploy ../../dist`:
+        # wrangler picks up ./functions from the cwd.
+        deploy_pages = out.parent / "build" / "pages"
+        dest = deploy_pages / "functions"
+        if dest.exists():
+            shutil.rmtree(dest)
+        if not FUNCTIONS_SRC.is_dir():
+            raise SystemExit(f"functions source missing: {FUNCTIONS_SRC}")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(FUNCTIONS_SRC, dest)
+    return files
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", default=str(REPO_ROOT / "dist"), help="output directory (wiped first)")
+    ap.add_argument(
+        "--live-api",
+        action="store_true",
+        help="live API behind a Pages Function proxy with recorded fallback "
+        "(injects mansoub-live-fallback instead of mansoub-static, "
+        "writes build/pages/functions for wrangler)",
+    )
     args = ap.parse_args(argv)
 
-    files = build(Path(args.out))
+    files = build(Path(args.out), live=args.live_api)
     sizes = [(p.stat().st_size, p) for p in files]
     total = sum(s for s, _ in sizes)
     out = Path(args.out).resolve()
