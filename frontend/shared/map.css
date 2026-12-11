@@ -1572,3 +1572,9 @@
     white-space: normal;
   }
 }
+
+/* Leaflet ships a monospace face for the zoom glyphs; keep the sheet's voice. */
+.leaflet-control-zoom a {
+  font-family: var(--font-semi, "Barlow Semi Condensed", sans-serif);
+  font-weight: 600;
+}
