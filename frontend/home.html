@@ -5,21 +5,38 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light">
   <title>Mansoub · منسوب — Agentic flood operations for New Cairo</title>
-  <meta name="description" content="Mansoub cover sheet: one entry to the Ops Room replay, the Scenario Lab and RESILYX. Agentic flood operations for New Cairo, 2 Dec 2026.">
+  <meta name="description" content="Agentic flood operations for New Cairo: many resident reports, one cause. Watch the 2 Dec 2026 replay, open the Scenario Lab or RESILYX.">
   <script src="/static/shared/demo.js"></script>
   <link rel="stylesheet" href="/static/shared/tokens.css">
   <link rel="stylesheet" href="/static/shared/shell.css">
   <link rel="stylesheet" href="/static/home.css">
 </head>
 <body data-page="home">
-  <a class="skip-link" href="#margin">Skip to controls</a>
-  <main class="sheet cover" id="main">
-    <section class="sheet-map cover-plate" aria-labelledby="cover-title">
-      <header class="sheet-titleblock">
-        <h1 class="sheet-title" id="cover-title">Mansoub <span class="title-ar" lang="ar">منسوب</span></h1>
-        <p class="sheet-subtitle">Agentic flood operations for New Cairo · 36 catchments draining to 8 lift stations</p>
-      </header>
-      <div class="sheet-plate cover-figure-wrap">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <main class="cover-page" id="main">
+    <section class="cover-hero" aria-labelledby="cover-title">
+      <div class="cover-hero__copy">
+        <p class="cover-kicker"><span class="cover-kicker__dot" aria-hidden="true"></span>Agentic AI · AOU AI Summit 2026</p>
+        <h1 class="cover-title" id="cover-title"><span data-brand="name">Mansoub</span> <span class="cover-title__ar" lang="ar" data-brand="nameAr">منسوب</span></h1>
+        <p class="cover-promise">Light rain flooded four places that looked unrelated. <em>One lift station at 40%</em> was the cause.</p>
+        <p class="cover-lede"><span data-brand="name">Mansoub</span> reads residents' Arabic reports, traces each one through the drainage network, names the shared fault and sends the trucks. The agent proposes; deterministic rules decide.</p>
+        <div class="cover-ctas">
+          <a class="btn btn--ink btn--lg cover-cta" href="/flood-ops?autoplay=1">
+            <span class="btn__label">Watch the replay</span>
+            <span class="btn__sub">Ops Room · 8 resident reports · about 20 s</span>
+          </a>
+          <a class="btn btn--lg cover-cta cover-cta--alt" href="/lab?preset=dec2-replay"><span class="btn__label">Open the Scenario Lab</span></a>
+          <a class="btn btn--text cover-cta-link" href="/lab?autoplay=east-cell">Try a heavy storm: 45 mm/h, runs at once →</a>
+        </div>
+        <ul class="cover-stats" aria-label="The 2 December story in numbers">
+          <li class="cover-stat cover-stat--fault"><strong>40%</strong><span>City Center station capacity, the one fault</span></li>
+          <li class="cover-stat"><strong>6 of 7</strong><span>placed reports drain through it</span></li>
+          <li class="cover-stat"><strong>4</strong><span>places that looked unrelated</span></li>
+          <li class="cover-stat"><strong>25</strong><span>trucks for 5 flooded places</span></li>
+        </ul>
+      </div>
+      <figure class="cover-figure-card">
+        <div class="cover-figure-wrap">
 <svg class="cover-figure" viewBox="0 0 640 420" role="img" aria-labelledby="coverfig-title coverfig-desc">
 <title id="coverfig-title">Outline of the 36 New Cairo drainage catchments</title>
 <desc id="coverfig-desc">Survey-style outline of 36 catchment polygons draining to 8 lift stations. The City Center catchment is shaded blue; its lift station is marked as the fault.</desc>
@@ -94,96 +111,69 @@
 <g class="fig-plant-off"><path d="M504.5,400.0L510.5,410.0L498.5,410.0Z"><title>Main treatment plant, off sheet to the south</title></path><text x="516.0" y="409.0">To treatment plant</text></g>
 <text class="fig-fault-label" x="320.2" y="209.8">FAULT &#183; City Center</text>
 </svg>
-
-      </div>
-      <footer class="sheet-legend cover-legend">
-        <span class="cover-scale" aria-hidden="true"><span class="cover-scale-bar"></span>2 km</span>
-        <span class="cover-legend-item"><span class="cover-key cover-key-catchment" aria-hidden="true"></span>Catchment boundary</span>
-        <span class="cover-legend-item"><span class="cover-key cover-key-fault" aria-hidden="true"></span>Faulty lift station</span>
-        <span class="cover-legend-item"><span class="cover-key cover-key-city" aria-hidden="true"></span>City Center catchment (its station ran at 40%)</span>
-        <span class="cover-legend-source">Network derived from OpenStreetMap + Copernicus GLO-30 · synthetic, not the city's sewer map</span>
-      </footer>
+        </div>
+        <figcaption class="cover-legend">
+          <span class="cover-legend-item"><span class="cover-key cover-key-fault" aria-hidden="true"></span>Faulty lift station</span>
+          <span class="cover-legend-item"><span class="cover-key cover-key-city" aria-hidden="true"></span>Its catchment, flooded</span>
+          <span class="cover-legend-item"><span class="cover-key cover-key-catchment" aria-hidden="true"></span>36 catchments</span>
+          <span class="cover-legend-source">Network derived from OpenStreetMap + Copernicus GLO-30 · synthetic, not the city's sewer map</span>
+        </figcaption>
+      </figure>
     </section>
 
-    <aside class="sheet-margin cover-margin" id="margin" tabindex="-1" aria-label="Cover entries">
-      <div class="margin-action">
-        <a class="btn btn--ink btn--lg btn--block" href="/flood-ops?autoplay=1">
-          <span class="btn__label">Watch the 2 Dec replay</span>
-          <span class="btn__sub">Ops Room · 8 resident reports · about 20 s</span>
-        </a>
-        <div class="cover-actions">
-          <a class="btn btn--ghost" href="/lab?preset=dec2-replay">
-            <span class="btn__label">Open the Scenario Lab</span>
+    <section class="cover-how" aria-labelledby="cover-how-title">
+      <h2 class="cover-h2" id="cover-how-title">The agent proposes. Rules decide.</h2>
+      <ol class="cover-flow">
+        <li><span class="cover-flow__n">1</span><strong>Read</strong><span>Arabic resident reports become a place and a water depth.</span></li>
+        <li><span class="cover-flow__n">2</span><strong>Trace</strong><span>A tool-using agent follows each report through the drainage network.</span></li>
+        <li><span class="cover-flow__n">3</span><strong>Check</strong><span>Deterministic rules referee every answer against the network.</span></li>
+        <li><span class="cover-flow__n">4</span><strong>Act</strong><span>The shared fault is named and suction trucks are dispatched.</span></li>
+      </ol>
+    </section>
+
+    <section class="cover-rooms" aria-labelledby="cover-rooms-title">
+      <h2 class="cover-h2" id="cover-rooms-title">Three rooms, in story order</h2>
+      <ol class="cover-entries">
+        <li>
+          <a class="cover-card cover-card--lead" href="/flood-ops?autoplay=1">
+            <span class="cover-card-step" aria-hidden="true">01</span>
+            <span class="cover-entry-title">Ops Room</span>
+            <span class="cover-entry-promise">Eight Arabic reports go in; the blocked City Center station comes out, with the trace and the truck plan.</span>
+            <span class="cover-number">8 reports, 1 cause</span>
+            <span class="cover-card-go">Watch the replay <span aria-hidden="true">→</span></span>
           </a>
-          <a class="btn btn--ghost" href="/lab?autoplay=east-cell">
-            <span class="btn__label">Try a heavy storm</span>
-            <span class="btn__sub">45 mm/h cell · runs at once</span>
+        </li>
+        <li>
+          <a class="cover-card" href="/lab?preset=dec2-replay">
+            <span class="cover-card-step" aria-hidden="true">02</span>
+            <span class="cover-entry-title">Scenario Lab</span>
+            <span class="cover-entry-promise">Draw rain cells and station faults, then watch five agents argue with evidence and stamp one prediction.</span>
+            <span class="cover-number">36 catchments, 5 agents</span>
+            <span class="cover-card-go">Convene the council <span aria-hidden="true">→</span></span>
           </a>
-        </div>
-      </div>
+        </li>
+        <li>
+          <a class="cover-card" href="/resilyx">
+            <span class="cover-card-step" aria-hidden="true">03</span>
+            <span class="cover-entry-title">RESILYX</span>
+            <span class="cover-entry-promise">A teammate's heat-stress recovery exercise on a fictional Greater Cairo network, reviewed role by role.</span>
+            <span class="cover-number">Same method, second hazard</span>
+            <span class="cover-card-go">Open the exercise <span aria-hidden="true">→</span></span>
+          </a>
+        </li>
+      </ol>
+    </section>
 
-      <section class="margin-section cover-lede" aria-labelledby="cover-lede-title">
-        <h2 class="section-label" id="cover-lede-title">2 December 2026</h2>
-        <p class="statement">Light rain fell on New Cairo, and flooding reports came in from four places that looked unrelated. Many reports, one cause: the City Center lift station, half-blocked and pumping at 40%.</p>
-        <p class="caption cover-demo"><span class="chip chip--derived">Demo mode</span> Every page also runs from recorded data with no network. Switch it on in Settings, or <a class="cross-link" href="/?demo=1">open the cover in demo mode</a>.</p>
-      </section>
-
-      <section class="margin-section cover-problems" aria-labelledby="cover-problems-title">
-        <h2 class="section-label" id="cover-problems-title">What goes wrong on 2 Dec</h2>
-        <ul class="cover-facts">
-          <li class="cover-fact cover-fact--fault"><strong class="cover-fact-num">40%</strong><span>City Center lift station capacity: the one fault behind everything below.</span></li>
-          <li class="cover-fact"><strong class="cover-fact-num">6 of 7</strong><span>placed reports drain through that station. The seventh does not.</span></li>
-          <li class="cover-fact"><strong class="cover-fact-num">4 places</strong><span>look unrelated: the American University, South of the Academy, the Public Prosecutor, El Mostathmerin.</span></li>
-          <li class="cover-fact"><strong class="cover-fact-num">25 trucks</strong><span>for 5 flooded places, all committed. The hospital is among them.</span></li>
-        </ul>
-      </section>
-
-      <section class="margin-section" aria-labelledby="cover-sheets-title">
-        <h2 class="section-label" id="cover-sheets-title">Three sheets, in story order</h2>
-        <ol class="cover-entries">
-          <li>
-            <a class="cover-card" href="/flood-ops?autoplay=1">
-              <span class="cover-card-step" aria-hidden="true">1</span>
-              <span class="cover-card-body">
-                <span class="cover-entry-title">Ops Room: watch the agent find the cause</span>
-                <span class="cover-entry-promise">Eight Arabic resident reports go in; the blocked City Center station comes out, with the trace and the truck plan. <strong class="cover-number">8 reports, 1 cause.</strong></span>
-              </span>
-              <span class="cover-card-go" aria-hidden="true">→</span>
-            </a>
-          </li>
-          <li>
-            <a class="cover-card" href="/lab?preset=dec2-replay">
-              <span class="cover-card-step" aria-hidden="true">2</span>
-              <span class="cover-card-body">
-                <span class="cover-entry-title">Scenario Lab: draw a storm, convene the council</span>
-                <span class="cover-entry-promise">Draw rain cells and station faults over the catchments, then watch five agents argue with evidence and stamp one prediction. <strong class="cover-number">36 catchments, 5 agents.</strong></span>
-              </span>
-              <span class="cover-card-go" aria-hidden="true">→</span>
-            </a>
-          </li>
-          <li>
-            <a class="cover-card" href="/resilyx">
-              <span class="cover-card-step" aria-hidden="true">3</span>
-              <span class="cover-card-body">
-                <span class="cover-entry-title">RESILYX: same method, second hazard</span>
-                <span class="cover-entry-promise">A teammate's heat-stress recovery exercise on a fictional Greater Cairo network, reviewed role by role. <strong class="cover-number">6 roles, fictional network.</strong></span>
-              </span>
-              <span class="cover-card-go" aria-hidden="true">→</span>
-            </a>
-          </li>
-        </ol>
-      </section>
-
-      <section class="margin-section cover-honesty" aria-labelledby="cover-honesty-title">
-        <h2 class="section-label" id="cover-honesty-title">Provenance</h2>
-        <ul class="cover-honesty-list">
-          <li><span class="chip chip-derived">Derived</span><span>Network: 36 catchments and 8 lift stations from OpenStreetMap + Copernicus GLO-30.</span></li>
-          <li><span class="chip chip-reconstructed">Reconstructed</span><span>The 8 replay reports are rebuilt from Youm7 and Masrawy coverage of 2 Dec 2026.</span></li>
-          <li><span class="chip chip-sourced">Sourced</span><span>27 real public posts, verified verbatim, score the triage eval.</span></li>
-          <li><span class="chip chip-assumed">Assumed</span><span>RESILYX runs on a fictional schematic network, not New Cairo.</span></li>
-        </ul>
-      </section>
-    </aside>
+    <footer class="cover-honesty" aria-labelledby="cover-honesty-title">
+      <h2 class="section-label" id="cover-honesty-title">Provenance</h2>
+      <ul class="cover-honesty-list">
+        <li><span class="chip chip-derived">Derived</span><span>36 catchments and 8 lift stations from OpenStreetMap + Copernicus GLO-30.</span></li>
+        <li><span class="chip chip-reconstructed">Reconstructed</span><span>The 8 replay reports, rebuilt from Youm7 and Masrawy coverage of 2 Dec 2026.</span></li>
+        <li><span class="chip chip-sourced">Sourced</span><span>27 real public posts, verified verbatim, score the triage eval.</span></li>
+        <li><span class="chip chip-assumed">Assumed</span><span>RESILYX runs on a fictional schematic network, not New Cairo.</span></li>
+      </ul>
+      <p class="caption cover-demo"><span class="chip chip--derived">Demo mode</span> Every page also runs from recorded data with no network. Switch it on in Settings, or <a class="cross-link" href="/?demo=1">open the cover in demo mode</a>.</p>
+    </footer>
   </main>
 
   <script type="module" src="/static/home.js"></script>

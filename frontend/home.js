@@ -1,8 +1,11 @@
 import { mountShell } from "/static/shared/shell.js";
+import { BRAND } from "/static/shared/brand.js";
 
-// Cover sheet: the sheet shell owns the header, nav and settings drawer.
-// `page: "home"` matches the design §1 contract; the shell highlights the
-// Cover nav item once P1 adds it. The catchment figure is baked into
-// home.html at build time (from data/new_cairo/catchments.geojson), so this
-// page needs no network and works in demo mode with Wi-Fi off.
+// Cover: the shell owns header, nav, settings and document.title. The catchment
+// figure is baked into home.html (no network, works in demo mode). Brand copy in
+// the hero is filled from BRAND so a rename is one edit in shared/brand.js.
 mountShell({ page: "home" });
+for (const node of document.querySelectorAll("[data-brand]")) {
+  const value = BRAND[node.dataset.brand];
+  if (value) node.textContent = value;
+}
