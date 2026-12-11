@@ -251,7 +251,8 @@ function isDemoMode() {
 }
 
 function resolveBasemap(requested) {
-  if (requested === "auto" || !BASEMAP_IDS.includes(requested)) return "offline-streets";
+  // Auto = satellite when online; demo mode and the recorded copy stay on offline streets.
+  if (requested === "auto" || !BASEMAP_IDS.includes(requested)) return isDemoMode() ? "offline-streets" : "satellite";
   if (isDemoMode() && ONLINE_BASEMAPS[requested]) return "offline-streets";
   return requested;
 }
