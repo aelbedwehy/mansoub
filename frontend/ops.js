@@ -26,6 +26,7 @@ const T = {
   replayError: "Could not load the 2 Dec replay. Check that the server is running, then run it again.",
   networkError: "Could not load the drainage network. Refresh the page to try again.",
   liveEmpty: "Type a report first, in Arabic or English.",
+  triageDemo: "This recorded copy only reads the first three reports of the 2 Dec replay. Run the replay, then paste one of those reports here.",
   triageError: "Could not read that report: the server did not answer. Try again in a moment.",
   diagnoseError: "The report was read, but the new diagnosis failed. Try again in a moment.",
   reportWho: (n) => "Report " + n,
@@ -853,7 +854,7 @@ async function submitLive(text) {
   try {
     tri = await postJson("/api/v1/triage", { text: value });
   } catch {
-    showLiveError(T.triageError);
+    showLiveError(window.MANSOUB_DEMO?.on ? T.triageDemo : T.triageError);
     btn.disabled = false;
     btn.setAttribute("aria-busy", "false");
     return false;

@@ -1,6 +1,11 @@
 export const SETTINGS_STORAGE_KEY = "mansoub.settings.v1";
 export const SETTINGS_EVENT = "mansoub:settings";
 
+// The static (Cloudflare Pages) build injects this meta tag: demo mode is then
+// permanently on and cannot be switched off from Settings or ?demo=0.
+export const STATIC_BUILD =
+  typeof document !== "undefined" && Boolean(document.querySelector('meta[name="mansoub-static"]'));
+
 const DEFAULT_LAYERS = Object.freeze({
   catchments: Object.freeze({ visible: true, opacity: 0.55 }),
   stations: Object.freeze({ visible: true, opacity: 1 }),
@@ -83,6 +88,9 @@ export function createDefaultSettings() {
 
 function normalizeValue(key, value, fallback) {
   if (key === "demoMode") {
+    if (STATIC_BUILD) {
+      return true;
+    }
     return typeof value === "boolean" ? value : fallback;
   }
   if (Object.hasOwn(ENUM_VALUES, key)) {
@@ -166,7 +174,10 @@ function loadInitialState() {
     }
   }
   const demoOverride = readDemoQueryParam();
-  if (demoOverride !== null) {
+  if (STATIC_BUILD) {
+    next.demoMode = true;
+    writeStorage(next);
+  } else if (demoOverride !== null) {
     next.demoMode = demoOverride;
     writeStorage(next);
   }

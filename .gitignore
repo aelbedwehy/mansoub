@@ -28,3 +28,7 @@ verification/evidence/
 data/llm_cache/*
 !data/llm_cache/demo/
 .env.deploy
+
+# Static (Cloudflare Pages) build output
+dist/
+.wrangler/

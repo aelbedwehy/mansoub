@@ -235,6 +235,7 @@ def build_fixtures(out_dir: Path = DEFAULT_OUT_DIR) -> dict[str, Any]:
     routes: dict[str, dict[str, Any]] = {}
     diagnose_by_texts: dict[str, dict[str, Any]] = {}
     lab_presets_meta: list[dict[str, Any]] = []
+    resilyx_grid: list[dict[str, Any]] = []
     file_sizes: dict[str, int] = {}
 
     def record_json(rel_file: str, data: Any) -> str:
@@ -426,6 +427,24 @@ def build_fixtures(out_dir: Path = DEFAULT_OUT_DIR) -> dict[str, Any]:
                 run_data = _normalize_resilyx_run(resp.json())
                 run_rel = record_json("resilyx_run_default.json", run_data)
                 register_route("POST", "/api/v1/resilyx/runs", run_rel, body=default_run_body)
+
+                # Grid for the form's discrete controls so the public static copy can answer
+                # other severity / backup / crew choices (demo.js snaps budget, horizon and
+                # seed to the defaults and picks the nearest recorded run).
+                limits = first_scenario["limits"]
+                for severity in limits["severity"]:
+                    for backup in limits["backup_profile"]:
+                        for crews in range(limits["crews"][0], limits["crews"][1] + 1):
+                            body = {**default_run_body, "severity": severity, "backup_profile": backup, "crews": crews}
+                            if body == default_run_body:
+                                resilyx_grid.append({"input": body, "file": run_rel})
+                                continue
+                            resp = client.post("/api/v1/resilyx/runs", json=body)
+                            resp.raise_for_status()
+                            grid_rel = record_json(
+                                f"resilyx_run_{severity}_{backup}_c{crews}.json", _normalize_resilyx_run(resp.json())
+                            )
+                            resilyx_grid.append({"input": body, "file": grid_rel})
         finally:
             backend_main.limiter.enabled = prev_main_limiter
             resilyx_api.limiter.enabled = prev_resilyx_limiter
@@ -436,6 +455,7 @@ def build_fixtures(out_dir: Path = DEFAULT_OUT_DIR) -> dict[str, Any]:
         "routes": dict(sorted(routes.items())),
         "diagnose_by_texts": dict(sorted(diagnose_by_texts.items())),
         "lab_presets": lab_presets_meta,
+        "resilyx_runs": resilyx_grid,
     }
     manifest_size = _write_json(out_dir / "manifest.json", manifest)
     file_sizes["manifest.json"] = manifest_size

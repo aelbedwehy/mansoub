@@ -1,4 +1,4 @@
-import { settings } from "/static/shared/settings.js";
+import { settings, STATIC_BUILD } from "/static/shared/settings.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -204,6 +204,7 @@ export function buildSettingsBody({ idPrefix = "mansoub-setting", reloadOnDemoTo
       class: "switch",
       role: "switch",
       "aria-checked": settings.get("demoMode") ? "true" : "false",
+      disabled: STATIC_BUILD,
       "aria-labelledby": demoLabelId,
       "aria-describedby": `${demoSwitchId}-hint`,
     },
@@ -239,7 +240,9 @@ export function buildSettingsBody({ idPrefix = "mansoub-setting", reloadOnDemoTo
           el("p", {
             id: `${demoSwitchId}-hint`,
             class: "field__hint",
-            text: "Plays bundled fixtures and local map tiles with no network at all. Turn it on before the venue Wi-Fi lets you down. Switching reloads the page.",
+            text: STATIC_BUILD
+              ? "This public copy runs on recorded data."
+              : "Plays bundled fixtures and local map tiles with no network at all. Turn it on before the venue Wi-Fi lets you down. Switching reloads the page.",
           }),
         ),
         demoSwitch,
@@ -423,8 +426,8 @@ export function mountShell({ page = "ops", mainId = "main" } = {}) {
   );
   const syncMode = (demo) => {
     modeBadge.dataset.mode = demo ? "demo" : "live";
-    modeText.textContent = demo ? "Demo" : "Live";
-    modeWhere.textContent = demo ? " · offline" : " · online";
+    modeText.textContent = STATIC_BUILD ? "Recorded" : demo ? "Demo" : "Live";
+    modeWhere.textContent = STATIC_BUILD ? " · offline-ready" : demo ? " · offline" : " · online";
   };
   syncMode(settings.get("demoMode"));
   unsubscribers.push(settings.subscribe("demoMode", syncMode));

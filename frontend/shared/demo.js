@@ -36,6 +36,13 @@
 
   function resolveDemoMode() {
     const stored = readSettings();
+    // Static public build (meta injected by tools/static/build_static.py): always on.
+    if (document.querySelector('meta[name="mansoub-static"]')) {
+      if (stored.demoMode !== true) {
+        writeSettings({ ...stored, demoMode: true });
+      }
+      return true;
+    }
     const params = new URLSearchParams(window.location.search);
     const param = params.get("demo");
     if (param === "1" || param === "true") {
@@ -443,6 +450,34 @@
           fallbackPreset: null,
           fallbackPresetName: null,
         };
+      }
+
+      if (method === "POST" && pathname === "/api/v1/resilyx/runs" && Array.isArray(manifest.resilyx_runs)) {
+        // Recorded grid covers severity x backup profile x crews; budget/horizon/seed snap to defaults.
+        let best = null;
+        let bestDist = Infinity;
+        for (const run of manifest.resilyx_runs) {
+          const i = run.input;
+          const dist =
+            (i.severity === parsedBody.severity ? 0 : 100) +
+            (i.backup_profile === parsedBody.backup_profile ? 0 : 50) +
+            Math.abs(i.crews - Number(parsedBody.crews));
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = run;
+          }
+        }
+        if (best) {
+          return {
+            file: best.file,
+            url: FIXTURE_BASE + best.file,
+            contentType: "application/json",
+            stream: false,
+            presetId: null,
+            fallbackPreset: null,
+            fallbackPresetName: null,
+          };
+        }
       }
 
       if (method === "POST" && pathname === "/api/v1/incidents/diagnose" && Array.isArray(parsedBody.reports)) {
