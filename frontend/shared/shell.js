@@ -7,14 +7,14 @@ const NAV_ITEMS = Object.freeze([
   { id: "home", label: "Cover", href: "/" },
   { id: "ops", label: "Ops Room", href: "/flood-ops" },
   { id: "lab", label: "Scenario Lab", href: "/lab" },
-  { id: "resilyx", label: "RESILYX", href: "/resilyx" },
+  { id: "resilyx", label: "Heat Recovery", href: "/resilyx" },
 ]);
 
 const PAGE_TITLES = Object.freeze({
   home: "",
   ops: "Ops Room",
   lab: "Scenario Lab",
-  resilyx: "RESILYX · Greater Cairo heat stress",
+  resilyx: "Heat Recovery · Greater Cairo heat stress",
 });
 
 const MOTION_OPTIONS = Object.freeze([

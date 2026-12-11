@@ -1,6 +1,6 @@
 <div align="center">
 
-# Mansoub · منسوب
+# RESILYX Flood Ops · عمليات السيول
 
 **Agentic flood operations for New Cairo. Many reports, one cause.**
 
@@ -9,7 +9,7 @@
 [Decision log](docs/16-decision-log.md) ·
 [Team handoff](docs/17-team-handoff.md)
 
-Built for the **AOU AI Summit 2026 Hackathon**, track *Agentic AI & Autonomous Intelligent Systems*.
+Formerly *Mansoub (منسوب)*. Built for the **AOU AI Summit 2026 Hackathon**, track *Agentic AI & Autonomous Intelligent Systems*.
 
 ![Ops Room: the agent traces eight resident reports to one failing lift station](docs/screenshots/02-ops-room.png)
 
@@ -24,7 +24,7 @@ On **2 December 2026** light rain fell on New Cairo, and four areas that look un
 the American University, South of the Academy, the Public Prosecutor area and El Mostathmerin.
 Officials later named one cause: the **City Center lift station**, partly blocked and pumping at about 40%.
 
-Mansoub shows how an operations room could reach that answer in minutes, from residents' own words,
+RESILYX Flood Ops shows how an operations room could reach that answer in minutes, from residents' own words,
 with no sensors on the network: an agent reads Arabic reports, traces each one through the drainage
 network, finds the shared station, and proposes a truck plan. A second page lets you draw any storm
 and watch five agents on five different models argue their way to a prediction.
@@ -36,7 +36,7 @@ and watch five agents on five different models argue their way to a prediction.
 | [**Cover**](https://resilyx.elbedwehy.tech/) | The story on one sheet, the four numbers that matter, and a way into each page. |
 | [**Ops Room**](https://resilyx.elbedwehy.tech/flood-ops?autoplay=1) | Replay 2 Dec: 8 resident reports → agent trace (tool, input, result, rule check) → diagnosis stamp → **Problems found**, worst first, each one a click away on the map → truck plan. Copy, download or print the report. |
 | [**Scenario Lab**](https://resilyx.elbedwehy.tech/lab?preset=dec2-replay) | Draw rain cells and areas, fail a station, cut the power, change 8 station capacities, trucks and calibrated engine parameters. The engine answers instantly with a **Problems** list and a Δ against 2 Dec. **Convene council** and five agents propose, challenge, vote and stamp one prediction, with every number checked against the engine. |
-| [**RESILYX**](https://resilyx.elbedwehy.tech/resilyx) | A teammate's module: the same council method on a heat-stress recovery exercise over a fictional Greater Cairo network. |
+| [**Heat Recovery**](https://resilyx.elbedwehy.tech/resilyx) | A teammate's module: the same council method on a heat-stress recovery exercise over a fictional Greater Cairo network. |
 
 **Demo mode** (Settings, or `?demo=1`) runs every page from recorded data with zero network requests, for a stage with bad Wi-Fi.
 
@@ -47,7 +47,7 @@ and watch five agents on five different models argue their way to a prediction.
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/04-lab-problems.png" alt="Scenario Lab quick scenarios and problems"><br><sub><b>Scenario Lab.</b> One-click storms, Δ vs 2 Dec, and a ranked problems list.</sub></td>
-<td width="50%"><img src="docs/screenshots/05-resilyx.png" alt="RESILYX"><br><sub><b>RESILYX.</b> Same method, heat-stress hazard, fictional network.</sub></td>
+<td width="50%"><img src="docs/screenshots/05-resilyx.png" alt="Heat Recovery"><br><sub><b>Heat Recovery.</b> Same method, heat-stress hazard, fictional network.</sub></td>
 </tr>
 </table>
 
@@ -99,7 +99,7 @@ npm run lint && npm run spec:validate
 
 ## Team
 
-Abdullah Elbedwehy ([@aelbedwehy](https://github.com/aelbedwehy)) · AATROUSH (RESILYX backend) · Mariam M. Elelidy · and the rest of the Mansoub team.
+Abdullah Elbedwehy ([@aelbedwehy](https://github.com/aelbedwehy)) · AATROUSH (Heat Recovery backend) · Mariam M. Elelidy · and the rest of the team.
 <!-- TODO(team): add every member's full name, university and role before the final. -->
 
 ## Repository map

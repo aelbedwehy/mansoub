@@ -2,8 +2,8 @@
  * cover hero, document.title and the incident report all read from BRAND.
  * Static <title> text in each HTML file is only a pre-JS fallback. */
 export const BRAND = Object.freeze({
-  name: "Mansoub",
-  nameAr: "منسوب",
+  name: "RESILYX Flood Ops",
+  nameAr: "عمليات السيول",
   tagline: "Agentic flood operations for New Cairo",
   short: "Many reports, one cause.",
 });
