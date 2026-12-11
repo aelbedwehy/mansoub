@@ -26,6 +26,12 @@
     </section>
 
     <aside class="sheet-margin" id="margin" tabindex="-1" aria-label="Scenario controls and council">
+      <!-- 0. Quick scenarios: one click loads and simulates -->
+      <section class="margin-section lab-quick" aria-labelledby="quick-heading">
+        <h2 id="quick-heading" class="section-label">Quick scenarios</h2>
+        <div id="quick-row" class="lab-quick__row" role="group" aria-label="Load and simulate a preset scenario"></div>
+      </section>
+
       <div class="margin-action lab-run">
         <div class="lab-actions">
           <button type="button" id="council-btn" class="btn btn--ink btn--lg" disabled>
@@ -56,6 +62,20 @@
         </div>
         <p class="lab-baseline"><span class="chip chip-calibrated">Baseline</span> 2 Dec (calibrated): light rain 6 mm/h for 90 min, City Center at 40%. Every Δ below compares with it.</p>
         <div id="delta-strip" class="lab-delta" aria-label="Change against the 2 Dec baseline" hidden></div>
+      </section>
+
+      <!-- 1b. Problems -->
+      <section id="problems" class="margin-section lab-problems" aria-labelledby="problems-heading" hidden>
+        <h2 id="problems-heading" class="section-label">Problems <span id="problems-count" class="lab-problems__n">0</span></h2>
+        <ul id="problems-list" class="lab-problems__list"></ul>
+        <button type="button" id="problems-more" class="btn btn--ghost lab-problems__more" hidden></button>
+        <div id="problems-fix" class="lab-problems__fix"></div>
+        <div class="lab-result-actions" role="group" aria-label="Result actions">
+          <button type="button" id="zoom-btn" class="btn btn--ghost">Zoom to problems</button>
+          <button type="button" id="copy-btn" class="btn btn--ghost">Copy summary</button>
+          <button type="button" id="download-btn" class="btn btn--ghost">Download scenario</button>
+          <button type="button" id="share-btn" class="btn btn--ghost">Share link</button>
+        </div>
       </section>
 
       <!-- 2. Hazards -->

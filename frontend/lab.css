@@ -791,3 +791,209 @@
 html[data-motion="reduced"] .lab-typing__dots::after {
   animation: none;
 }
+
+/* ── Quick scenarios ───────────────────────────────────────────────────── */
+
+.lab-quick__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: var(--space-2);
+}
+
+.lab-quick__btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-1);
+  min-height: var(--tap);
+  padding: var(--space-3);
+  text-align: left;
+  font-family: var(--font-ui);
+  color: var(--color-ink);
+  background: var(--color-paper);
+  border: var(--rule-base) solid var(--color-ink);
+  cursor: pointer;
+}
+
+.lab-quick__name {
+  font-family: var(--font-cond);
+  font-size: 1.125rem;
+  font-weight: var(--weight-semibold);
+  line-height: 1.1;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-section);
+}
+
+.lab-quick__sub {
+  font-size: var(--text-caption);
+  line-height: var(--leading-compact);
+  color: var(--color-ink-muted);
+}
+
+.lab-quick__btn:hover,
+.lab-quick__btn:focus-visible {
+  background: var(--color-surface-subtle);
+}
+
+.lab-quick__btn[aria-pressed="true"] {
+  background: var(--color-ink);
+  color: var(--color-ink-inverse);
+}
+
+.lab-quick__btn[aria-pressed="true"] .lab-quick__sub {
+  color: var(--color-ink-inverse);
+}
+
+.lab-quick__btn[aria-pressed="true"] .lab-quick__name::before {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-right: 0.4em;
+  background: var(--color-depth-tire);
+}
+
+.lab-quick__btn--clear {
+  border-style: dashed;
+  border-color: var(--color-rule);
+}
+
+/* ── Problems ──────────────────────────────────────────────────────────── */
+
+.lab-problems {
+  border: var(--rule-base) solid var(--color-ink);
+  padding: var(--space-4);
+}
+
+.lab-problems[data-clear="false"] {
+  border-color: var(--color-fault);
+}
+
+.lab-problems__n {
+  display: inline-block;
+  margin-left: var(--space-2);
+  padding: 0 var(--space-2);
+  font-family: var(--font-cond);
+  font-size: 1.25rem;
+  line-height: 1.4;
+  background: var(--color-ink);
+  color: var(--color-ink-inverse);
+}
+
+.lab-problems[data-clear="false"] .lab-problems__n {
+  background: var(--color-fault);
+}
+
+.lab-problems__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.lab-problems__list li:not(:last-child) {
+  border-bottom: var(--rule-thin) solid var(--color-rule-soft);
+}
+
+.lab-prob {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--space-2);
+  text-align: left;
+  font-family: var(--font-ui);
+  color: var(--color-ink);
+  background: transparent;
+  border: var(--rule-thin) solid transparent;
+  cursor: pointer;
+}
+
+.lab-prob:hover,
+.lab-prob:focus-visible {
+  background: var(--color-surface-subtle);
+  border-color: var(--color-ink);
+}
+
+.lab-prob__sw {
+  width: 14px;
+  height: 14px;
+  border: var(--rule-thin) solid var(--color-ink);
+}
+
+.lab-prob__sw.is-station {
+  background: var(--color-fault);
+  border-color: var(--color-fault);
+}
+
+.lab-prob__sw.is-trucks {
+  background: var(--color-paper);
+}
+
+.lab-prob__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.lab-prob__title {
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.lab-prob__detail {
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+}
+
+.lab-prob__val {
+  font-family: var(--font-cond);
+  font-size: 1.375rem;
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.lab-problems__more {
+  margin-top: var(--space-2);
+  width: 100%;
+}
+
+.lab-problems__fix {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border: var(--rule-thin) dashed var(--color-rule);
+}
+
+.lab-problems__fix-title {
+  margin: 0;
+  font-family: var(--font-cond);
+  font-size: var(--text-agent-name);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-section);
+}
+
+.lab-result-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.lab-result-actions .btn {
+  min-height: var(--tap);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lab-quick__btn,
+  .lab-prob {
+    transition: none;
+  }
+}
