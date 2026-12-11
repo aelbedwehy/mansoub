@@ -518,11 +518,19 @@
 
   /* ---------- Activation ---------- */
 
+  // Live-API build (injected by tools/static/build_static.py --live-api): requests
+  // go to the live same-origin API (Pages Function proxy) unless the user has
+  // switched demo mode on; unreachable API (network error / 502/503/504) falls
+  // back to the recorded fixture. Without this meta behaviour is unchanged.
+  const liveFallback = Boolean(document.querySelector('meta[name="mansoub-live-fallback"]'));
+
   const demoOn = resolveDemoMode();
   let manifestData = null;
   let manifestPromise = null;
 
-  if (!demoOn) {
+  const nativeFetch = window.fetch.bind(window);
+
+  if (!demoOn && !liveFallback) {
     window.MANSOUB_DEMO = {
       on: false,
       ready: Promise.resolve(null),
@@ -532,8 +540,6 @@
     };
     return;
   }
-
-  const nativeFetch = window.fetch.bind(window);
 
   function loadManifest() {
     if (manifestData) return Promise.resolve(manifestData);
@@ -648,28 +654,8 @@
     return { rawUrl, method, signal, bodyText };
   }
 
-  window.fetch = async function mansoubDemoFetch(input, init) {
-    const isReq = isRequestLike(input);
-    const rawUrl = isReq ? input.url : String(input);
-    let parsedUrl;
-    try {
-      parsedUrl = new URL(rawUrl, window.location.href);
-    } catch (_err) {
-      return nativeFetch(input, init);
-    }
-
-    if (parsedUrl.origin !== window.location.origin || !parsedUrl.pathname.startsWith("/api/")) {
-      return nativeFetch(input, init);
-    }
-
-    const { method, signal, bodyText } = await extractRequestDetails(input, init);
-    const manifest = await loadManifest();
-    const match = matchFixture(manifest, parsedUrl.href, bodyText, method);
-    const delayKey = method + " " + parsedUrl.pathname + "|" + (bodyText || "");
-    const latencyMs = deterministicLatencyMs(delayKey);
-
+  async function serveFixture(match, signal, latencyMs) {
     if (!match) {
-      console.warn("[mansoub-demo] No fixture for", method, parsedUrl.pathname);
       await sleepWithSignal(latencyMs, signal);
       return new Response(JSON.stringify({ detail: "Not available in demo mode" }), {
         status: 503,
@@ -711,6 +697,125 @@
       statusText: "OK",
       headers: buildHeaders(match),
     });
+  }
+
+  // Live-fallback mode: flip the shell.js header badge (rendered as .mode-chip
+  // with .mode-chip__where) to "Recorded · server busy" once a request falls
+  // back to fixtures. Best-effort DOM update; no shell.js changes needed.
+  function markServerBusy() {
+    try {
+      const badge = document.querySelector(".mode-chip");
+      if (!badge || badge.dataset.serverBusy === "1") {
+        return;
+      }
+      badge.dataset.serverBusy = "1";
+      badge.dataset.mode = "demo";
+      const where = badge.querySelector(".mode-chip__where");
+      if (where) {
+        if (where.previousElementSibling) {
+          where.previousElementSibling.textContent = "Recorded";
+        }
+        where.textContent = " · server busy";
+      }
+    } catch (_err) {
+      /* Badge update is decorative; the fixture response still stands. */
+    }
+  }
+
+  function isFallbackStatus(status) {
+    return status === 502 || status === 503 || status === 504;
+  }
+
+  // Live-first transport (--live-api build): try the live API, fall back to
+  // the recorded fixture demo mode would serve when the server is unreachable.
+  if (!demoOn && liveFallback) {
+    window.fetch = async function mansoubLiveFetch(input, init) {
+      const isReq = isRequestLike(input);
+      const rawUrl = isReq ? input.url : String(input);
+      let parsedUrl;
+      try {
+        parsedUrl = new URL(rawUrl, window.location.href);
+      } catch (_err) {
+        return nativeFetch(input, init);
+      }
+
+      if (parsedUrl.origin !== window.location.origin || !parsedUrl.pathname.startsWith("/api/")) {
+        return nativeFetch(input, init);
+      }
+
+      let liveRes = null;
+      let liveFailed = false;
+      try {
+        liveRes = await nativeFetch(input, init);
+      } catch (_err) {
+        liveFailed = true;
+      }
+
+      if (!liveFailed && liveRes && !isFallbackStatus(liveRes.status)) {
+        return liveRes;
+      }
+      if (liveRes && liveRes.body && typeof liveRes.body.cancel === "function") {
+        try {
+          await liveRes.body.cancel();
+        } catch (_err) {
+          /* Ignore; we are replacing the body with the fixture. */
+        }
+      }
+
+      const { method, signal, bodyText } = await extractRequestDetails(input, init);
+      let manifest = null;
+      try {
+        manifest = await loadManifest();
+      } catch (_err) {
+        manifest = null;
+      }
+      const match = matchFixture(manifest, parsedUrl.href, bodyText, method);
+      const delayKey = method + " " + parsedUrl.pathname + "|" + (bodyText || "");
+      const latencyMs = deterministicLatencyMs(delayKey);
+      if (!match) {
+        if (liveFailed) {
+          throw new TypeError("Failed to fetch");
+        }
+        return liveRes;
+      }
+      markServerBusy();
+      return serveFixture(match, signal, latencyMs);
+    };
+
+    window.MANSOUB_DEMO = {
+      on: false,
+      ready: readyPromise,
+      fixtureFor(url, body, method) {
+        return matchFixture(manifestData, url, body, method);
+      },
+    };
+    return;
+  }
+
+  window.fetch = async function mansoubDemoFetch(input, init) {
+    const isReq = isRequestLike(input);
+    const rawUrl = isReq ? input.url : String(input);
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(rawUrl, window.location.href);
+    } catch (_err) {
+      return nativeFetch(input, init);
+    }
+
+    if (parsedUrl.origin !== window.location.origin || !parsedUrl.pathname.startsWith("/api/")) {
+      return nativeFetch(input, init);
+    }
+
+    const { method, signal, bodyText } = await extractRequestDetails(input, init);
+    const manifest = await loadManifest();
+    const match = matchFixture(manifest, parsedUrl.href, bodyText, method);
+    const delayKey = method + " " + parsedUrl.pathname + "|" + (bodyText || "");
+    const latencyMs = deterministicLatencyMs(delayKey);
+
+    if (!match) {
+      console.warn("[mansoub-demo] No fixture for", method, parsedUrl.pathname);
+    }
+    return serveFixture(match, signal, latencyMs);
   };
 
   window.MANSOUB_DEMO = {

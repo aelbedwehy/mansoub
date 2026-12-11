@@ -31,4 +31,5 @@ data/llm_cache/*
 
 # Static (Cloudflare Pages) build output
 dist/
+build/
 .wrangler/
