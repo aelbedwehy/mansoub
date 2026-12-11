@@ -2,7 +2,7 @@
  * streamed five-agent council, on the shared sheet shell (ui-polish P4).
  * Plain ES module, no build step. Dynamic text goes through textContent /
  * TextNode only (never innerHTML). */
-import { mountShell } from "/static/shared/shell.js";
+import { mountShell, showToast } from "/static/shared/shell.js";
 import { createWorkbench } from "/static/shared/map.js";
 
 const MAX_HZ = 12;
@@ -60,6 +60,7 @@ const S = {
   tool: null, draw: null, baseline: null, last: null, simSeq: 0, simAbort: null, autoTimer: 0, simCount: 0,
   abort: null, lastPhase: null, lastRound: null, voted: new Set(), lastEntry: new Map(), pendingTools: new Map(),
   queue: [], rafId: 0, msgCount: 0, follow: true, autoplayDone: false, agents: null,
+  geo: new Map(), problems: [], showAll: false, prevention: null,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -351,7 +352,7 @@ function renderHazards() {
 
 /* Every edit lands here: count, buttons, map shapes, then auto-simulate. */
 function changed(scenarioEdit) {
-  if (scenarioEdit && S.presetId) { S.presetId = ""; $("preset-select").value = ""; $("sheet-scenario").textContent = "Custom scenario"; }
+  if (scenarioEdit && S.presetId) { S.presetId = ""; $("preset-select").value = ""; $("sheet-scenario").textContent = "Custom scenario"; syncQuick(); }
   const n = hazardCount();
   $("hazard-count").textContent = n + " / " + MAX_HZ;
   $("simulate-btn").disabled = $("council-btn").disabled = n === 0;
@@ -393,6 +394,7 @@ function applyPreset(id) {
   renderHazards();
   if (S.model) renderCapacity();
   changed(false);
+  syncQuick();
   return true;
 }
 
@@ -457,6 +459,8 @@ function clearResults() {
   S.wb?.setStale?.(false);
   S.wb?.setVerdict?.("Nothing to simulate · draw rain or lower a station's capacity");
   $("delta-strip").hidden = true;
+  $("problems").hidden = true;
+  S.problems = [];
   $("run-status").textContent = "not run yet";
 }
 
@@ -502,6 +506,7 @@ function applyEngine(eng) {
   S.wb?.setVerdict?.(verdictText(eng));
   renderDelta(eng);
   renderResults(eng);
+  renderProblems(eng);
 }
 
 function metrics(eng) {
@@ -577,6 +582,178 @@ function renderResults(eng) {
   $("assumptions-list").replaceChildren(...(asmp.length
     ? asmp.map((a) => { const li = el("li", null, el("span", "lab-asm__name", a.name || "param"), el("span", "lab-num", String(a.value)), provChip(a.provenance)); li.title = a.note || ""; return li; })
     : [el("li", null, "No assumptions reported.")]));
+}
+
+/* ─── Problems panel, quick scenarios and result actions ─────────────── */
+
+const DEPTH_RANK = { ankle: 1, tire: 2, knee: 3, car_seat: 4 };
+const PROBLEM_ROWS = 8;
+const hasRefs = (r) => (r?.catchments?.length || 0) + (r?.stations?.length || 0) > 0;
+
+/* Everything below is derived from the simulate response; nothing is hardcoded. */
+function collectProblems(eng) {
+  const out = [];
+  for (const s of Array.isArray(eng?.stations) ? eng.stations : []) {
+    const failed = s.status === "failed" || !fin(s.load_ratio);
+    const working = fin(s.effective_capacity_lps) && fin(s.capacity_lps) && s.capacity_lps > 0 ? s.effective_capacity_lps / s.capacity_lps : 1;
+    const faulty = working < 0.999;
+    const over = failed || s.load_ratio > 1;
+    if (!over && !faulty) continue;
+    const bits = [];
+    if (failed) bits.push("failed, not pumping");
+    else if (over) bits.push("overloaded");
+    if (faulty && !failed) bits.push("working at " + Math.round(working * 100) + "% capacity");
+    out.push({ kind: "station", sev: failed ? 1000 : 300 + (faulty ? 100 - working * 100 : 0) + (fin(s.load_ratio) ? s.load_ratio * 20 : 0),
+      title: stShort(s.id), detail: bits.join(", "), value: failed ? "failed" : fmt(s.load_ratio, 2) + "×", refs: { stations: [s.id] } });
+  }
+  for (const c of floodedOf(eng)) {
+    out.push({ kind: "district", depth: c.depth_class, sev: (DEPTH_RANK[c.depth_class] || 1) * 100 + (c.depth_cm || 0) / 10,
+      title: c.id, detail: (DEPTH_LBL[c.depth_class] || c.depth_class) + (c.time_to_flood_min != null ? ", floods after " + c.time_to_flood_min + " min" : ""),
+      value: fmt(c.depth_cm, 1) + " cm", refs: { catchments: [c.id] } });
+  }
+  const need = eng?.totals?.trucks_needed;
+  const have = S.trucks ?? S.model?.trucks_available?.default ?? eng?.totals?.trucks_assigned;
+  if (fin(need) && fin(have) && need > have) {
+    out.push({ kind: "trucks", sev: 150, title: "Suction trucks short by " + (need - have), detail: need + " needed, " + have + " available",
+      value: "−" + (need - have), refs: { catchments: (eng.dispatch || []).map((d) => d.catchment_id).filter(Boolean) } });
+  }
+  return out.sort((a, b) => b.sev - a.sev);
+}
+
+function problemRow(p) {
+  const sw = el("span", "lab-prob__sw" + (p.kind === "district" ? " chip-depth-" + String(p.depth).replace("_", "-") : " is-" + p.kind));
+  sw.setAttribute("aria-hidden", "true");
+  const b = el("button", "lab-prob", sw,
+    el("span", "lab-prob__text", el("span", "lab-prob__title", p.title), el("span", "lab-prob__detail", p.detail)),
+    el("span", "lab-prob__val lab-num", p.value));
+  b.type = "button";
+  if (hasRefs(p.refs)) {
+    b.setAttribute("aria-label", p.title + ", " + p.detail + ", " + p.value + ". Show on the map.");
+    hoverLink(b, p.refs);
+    b.addEventListener("click", () => flyTo(p.refs));
+  } else b.disabled = true;
+  return el("li", null, b);
+}
+
+function renderFixLine() {
+  const box = $("problems-fix");
+  const cons = $("consensus-block");
+  const prev = S.prevention && !cons.hidden && !cons.dataset.stale ? S.prevention : null;
+  const lead = el("p", "lab-problems__fix-title", "What would fix it");
+  if (!prev) { box.replaceChildren(lead, el("p", "lab-note", "Convene the council to compute the minimum station restoration (min_fix) for this scenario.")); return; }
+  const fixes = Array.isArray(prev.fixes) ? prev.fixes.filter((f) => f?.station_id) : [];
+  box.replaceChildren(lead, fixes.length
+    ? el("ul", "lab-list", ...fixes.map((fx) => hoverLink(el("li", null, "Restore " + stShort(fx.station_id) + " from " + pct(fx.from_pct) + " to " + pct(fx.to_pct) + " capacity"), { stations: [fx.station_id] })))
+    : el("p", "lab-note", prev.possible === false ? "Fixing stations alone cannot prevent this flood: the rain exceeds full capacity." : "No station change needed."));
+}
+
+function renderProblems(eng) {
+  S.problems = collectProblems(eng);
+  const n = S.problems.length;
+  $("problems").hidden = false;
+  $("problems").dataset.clear = String(n === 0);
+  $("problems-count").textContent = String(n);
+  const shown = S.showAll ? S.problems : S.problems.slice(0, PROBLEM_ROWS);
+  $("problems-list").replaceChildren(...(n ? shown.map(problemRow) : [el("li", "lab-note", "No problems: every district stays dry and no station is over capacity.")]));
+  const more = $("problems-more");
+  more.hidden = n <= PROBLEM_ROWS;
+  more.textContent = S.showAll ? "Show top " + PROBLEM_ROWS : "Show all " + n;
+  more.setAttribute("aria-expanded", String(S.showAll));
+  renderFixLine();
+  $("zoom-btn").disabled = !problemRefs().length;
+}
+
+const problemRefs = () => S.problems.filter((p) => p.kind === "district").flatMap((p) => p.refs.catchments);
+
+function boundsOf(refs) {
+  const pts = [];
+  for (const id of refs.catchments || []) {
+    const f = S.geo.get(id);
+    if (f) { const b = L.geoJSON(f).getBounds(); if (b.isValid()) pts.push(b.getSouthWest(), b.getNorthEast()); }
+  }
+  for (const id of refs.stations || []) { const st = S.net.get(id); if (st) pts.push([st.lat, st.lon]); }
+  return pts.length ? L.latLngBounds(pts) : null;
+}
+
+function flyTo(refs) {
+  const b = boundsOf(refs);
+  if (!b || !S.wb) return;
+  S.wb.map.flyToBounds(b, { padding: [48, 48], maxZoom: 15, duration: 0.6 });
+  S.wb.pulse?.(refs, PULSE_MS);
+}
+
+function scenarioSummary() {
+  const eng = S.last;
+  const name = S.presets.find((p) => p.id === S.presetId)?.name || "Custom scenario";
+  const hz = S.hazards.map(hzLabel).concat(faultList().map((st) => stShort(st.id) + " at " + S.caps[st.id] + "% capacity"));
+  const over = (eng.stations || []).filter((s) => s.status === "overloaded" || s.status === "failed");
+  const top = peakStation(eng);
+  const t = eng.totals || {};
+  return name + " (" + hz.join("; ") + "): " + verdictText(eng).replace(/ · /g, ", ") + ". "
+    + over.length + " of " + (eng.stations || []).length + " lift stations overloaded" + (top ? ", peak " + stShort(top.id) + " " + loadTxt(top) : "") + ". "
+    + fmt(t.overflow_m3, 0) + " m³ overflow, " + (t.trucks_needed ?? "—") + " suction trucks needed, " + (t.critical_sites_at_risk ?? 0) + " critical sites at risk.";
+}
+
+async function copyText(text, okTitle, okMsg) {
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast({ title: okTitle, message: okMsg, tone: "ok" });
+  } catch {
+    showToast({ title: "Could not copy", message: "The browser blocked clipboard access.", tone: "fault" });
+  }
+}
+
+function downloadScenario() {
+  const doc = { exported_at: new Date().toISOString(), preset: S.presetId || null, scenario: payload(), result: S.last };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(doc, null, 2)], { type: "application/json" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: "mansoub-scenario-" + (S.presetId || "custom") + ".json" });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast({ title: "Scenario downloaded", message: a.download, tone: "ok" });
+}
+
+function shareLink() {
+  const base = window.location.origin + "/lab";
+  if (S.presetId) return copyText(base + "?preset=" + encodeURIComponent(S.presetId), "Link copied", "Opens the " + (S.presets.find((p) => p.id === S.presetId)?.name || S.presetId) + " preset.");
+  return copyText(base, "Lab link copied", "Custom scenarios cannot be linked yet: this opens the baseline. Use Download scenario to keep yours.");
+}
+
+function clearMap() {
+  clearTool();
+  S.hazards = [];
+  S.caps = {};
+  S.showAll = false;
+  renderHazards();
+  if (S.model) renderCapacity();
+  S.presetId = "";
+  $("preset-select").value = "";
+  $("sheet-scenario").textContent = "Empty scenario";
+  changed(false);
+  syncQuick();
+  showToast({ title: "Map cleared", message: "All hazards and station faults removed.", tone: "info" });
+}
+
+function renderQuick() {
+  const row = $("quick-row");
+  const items = S.presets.map((p) => {
+    const [head, ...rest] = p.name.split(/\s+[—–-]\s+/);
+    const b = el("button", "lab-quick__btn", el("span", "lab-quick__name", head), rest.length > 0 && el("span", "lab-quick__sub", rest.join(" · ")));
+    b.type = "button";
+    b.dataset.preset = p.id;
+    b.addEventListener("click", async () => { S.showAll = false; if (applyPreset(p.id)) await runSimulate(); });
+    return b;
+  });
+  const clear = el("button", "lab-quick__btn lab-quick__btn--clear", el("span", "lab-quick__name", "Clear map"), el("span", "lab-quick__sub", "Remove all hazards"));
+  clear.type = "button";
+  clear.addEventListener("click", clearMap);
+  row.replaceChildren(...items, clear);
+  syncQuick();
+}
+
+function syncQuick() {
+  for (const b of qa(".lab-quick__btn[data-preset]")) b.setAttribute("aria-pressed", String(b.dataset.preset === S.presetId));
 }
 
 /* F18: anything naming a catchment or station lights it on the map. */
@@ -708,7 +885,7 @@ function stampNodes(ev) {
 
 function markCouncilStale() {
   const block = $("consensus-block");
-  if (!block.hidden) block.dataset.stale = "true";
+  if (!block.hidden) { block.dataset.stale = "true"; renderFixLine(); }
 }
 
 function resetCouncil() {
@@ -717,6 +894,7 @@ function resetCouncil() {
   $("council-feed").replaceChildren();
   $("council-empty").hidden = true;
   $("consensus-block").hidden = true;
+  S.prevention = null;
   delete $("consensus-block").dataset.stale;
   showTyping(null); setStepper(null);
 }
@@ -760,7 +938,8 @@ function handle(ev, add) {
     block.replaceChildren(...stampNodes(ev));
     delete block.dataset.stale;
     block.hidden = false;
-    if (ev.engine) applyEngine(ev.engine); else paintMap(null, ev.prediction || null);
+    S.prevention = ev.prediction?.prevention || null;
+    if (ev.engine) applyEngine(ev.engine); else { paintMap(null, ev.prediction || null); renderFixLine(); }
     const refs = { catchments: [], stations: strs([ev.prediction?.root_cause_station]) };
     if (refs.stations.length) S.wb?.pulse(refs, PULSE_MS * 2);
     if (S.follow) window.requestAnimationFrame(() => block.scrollIntoView({ block: "nearest", behavior: "smooth" }));
@@ -852,6 +1031,14 @@ function wireControls() {
   for (const b of qa(".lab-tool")) b.addEventListener("click", () => activateTool(b.dataset.tool));
   document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && S.tool) clearTool(); });
   $("simulate-btn").addEventListener("click", () => runSimulate());
+  $("problems-more").addEventListener("click", () => { S.showAll = !S.showAll; if (S.last) renderProblems(S.last); });
+  $("zoom-btn").addEventListener("click", () => {
+    const ids = problemRefs();
+    if (ids.length) flyTo({ catchments: ids }); else showToast({ title: "Nothing to zoom to", message: "No district has standing water.", tone: "info" });
+  });
+  $("copy-btn").addEventListener("click", () => { if (S.last) copyText(scenarioSummary(), "Summary copied", "Scenario and result, one paragraph."); });
+  $("download-btn").addEventListener("click", () => { if (S.last) downloadScenario(); });
+  $("share-btn").addEventListener("click", shareLink);
   $("council-btn").addEventListener("click", runCouncil);
   // Stop following the council once the reader scrolls the margin themselves.
   for (const t of ["wheel", "touchmove"]) $("margin").addEventListener(t, () => { if (S.abort) S.follow = false; }, { passive: true });
@@ -878,6 +1065,7 @@ async function loadPresets() {
     const list = Array.isArray(raw) ? raw : Array.isArray(raw?.presets) ? raw.presets : [];
     S.presets = list.filter((p) => p?.id && Array.isArray(p.hazards)).map((p) => ({ id: p.id, name: p.name || p.id, hazards: p.hazards }));
     for (const p of S.presets) $("preset-select").appendChild(Object.assign(el("option", null, p.name), { value: p.id }));
+    renderQuick();
   } catch { showErr("Could not load the presets. You can still draw hazards."); }
 }
 
@@ -891,6 +1079,7 @@ async function loadNetwork() {
       const [lon, lat] = f.geometry?.coordinates || [];
       if (p.id && fin(lat) && fin(lon)) S.net.set(p.id, { ...p, lat, lon });
     }
+    for (const f of feats(net.catchments)) if (f?.properties?.id) S.geo.set(f.properties.id, f);
     const lifts = [...S.net.values()].filter((s) => s.kind !== "treatment_plant").length;
     $("sheet-stats").textContent = feats(net.catchments).length + " districts · " + lifts + " lift stations · modelled depth (engine)";
     S.wb = createWorkbench($("map-mount"), { page: "lab", network: net });
